@@ -8147,6 +8147,12 @@ msgstr ""
 "تدفع الآن ثمن الشعار فقط. وبعد أن تختار شعارك يمكنك إنشاء باقي القطع بدفعة "
 "واحدة."
 
+msgid "You have it"
+msgstr "عندك"
+
+msgid "Create a new one"
+msgstr "أنشئ جديداً"
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك المروس."
 

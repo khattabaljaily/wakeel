@@ -76,6 +76,17 @@ class PriceTests(Base):
                     self.assertEqual(Job.objects.get().charge_txn.delta, -shown.total)
                     Wallet.objects.filter(company=self.company).update(balance=before)
 
+    def test_what_the_company_already_has_is_shown_on_its_card(self):
+        url = reverse('brand:studio')
+        self.assertNotContains(self.client.get(url), 'data-owned=')            # default colours and fonts are not "theirs"
+        self.company.primary_color, self.company.logo = '#123456', 'logos/mine.png'
+        self.company.save()
+        page = self.client.get(url)
+        self.assertContains(page, 'data-owned="logo"')
+        self.assertContains(page, 'data-owned="colors"')
+        self.assertContains(page, self.company.logo.url)
+        self.assertNotContains(page, 'data-owned="typography"')
+
     def test_every_price_is_on_the_page_before_anything_is_pressed(self):
         page = self.client.get(reverse('brand:studio'), headers={'accept-language': 'en'}).content.decode()
         for element in service.ELEMENTS:

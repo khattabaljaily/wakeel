@@ -5,6 +5,7 @@ import zipfile
 from django.contrib import messages
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
@@ -14,6 +15,7 @@ from apps.companies.decorators import company_required
 from apps.credits.charging import get_wallet
 from apps.credits.catalog import money
 from apps.credits.jobs import expected_points
+from apps.identity.models import LetterheadVariant
 
 from . import service
 from .models import BrandAsset, BrandFile
@@ -53,11 +55,30 @@ def preview_of(asset):
     return next((f for f in files if f.name.endswith('.png')), None)
 
 
+def owned_by(company):
+    """What the company already has of its identity, uploaded or chosen by itself: shown on that element's card, so nobody
+    is offered to buy something without seeing what they have. A colour or font nobody changed is not theirs yet."""
+    owned = {}
+    if company.logo:
+        owned['logo'] = {'image': company.logo.url, 'url': reverse('companies:brand')}
+    if company.letterhead:
+        owned['letterhead'] = {'image': reverse('identity:letterhead_main'), 'url': reverse('identity:letterheads')}
+    elif (variant := LetterheadVariant.objects.first()):
+        owned['letterhead'] = {'image': reverse('identity:letterhead_file', args=[variant.language]), 'url': reverse('identity:letterheads')}
+    changed = lambda *names: any(getattr(company, n) != company._meta.get_field(n).default for n in names)
+    if changed('primary_color', 'secondary_color', 'accent_color'):
+        owned['colors'] = {'colors': [company.primary_color, company.secondary_color, company.accent_color], 'url': reverse('companies:brand')}
+    if changed('heading_font', 'body_font'):
+        owned['typography'] = {'fonts': [company.get_heading_font_display(), company.get_body_font_display()], 'url': reverse('companies:brand')}
+    return owned
+
+
 @_editors
 def studio(request):
     kit = service.get_kit()
     company = request.company
     sections, made = [], 0
+    owned = owned_by(company)
     for group in service.GROUPS:
         cards = []
         for key, (g, _en, _ar, _ai) in service.ELEMENTS.items():
@@ -69,7 +90,7 @@ def studio(request):
             cards.append({'key': key, 'icon': ICONS[key], 'name': NAMES[key], 'asset': done, 'preview': preview_of(done) if done else None, 'working': working,
                           'locked': key in service.NEEDS_SYMBOL and not kit.symbol,
                           'prices': [(t, label, service.quote(key, t), n) for (t, label), n in zip(BrandAsset.TIERS, NOTES.get(key, NOTES['default']))],
-                          'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo'})
+                          'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo', 'owned': None if done else owned.get(key)})
         sections.append((GROUP_NAMES[group], cards))
     palette = [(k, v) for k, v in (kit.palette or {}).items() if v]
     remaining = [e for e in service.ELEMENTS if e != 'logo' and not BrandAsset.objects.filter(element=e, status__in=['done', 'queued', 'running']).exists()]

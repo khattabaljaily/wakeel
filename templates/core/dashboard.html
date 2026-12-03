@@ -42,7 +42,11 @@
 <section class="wk-card mb-4" aria-labelledby="quickTitle">
     <div class="wk-card-head"><h2 id="quickTitle"><i class="bi bi-lightning-charge text-warning"></i> {% translate "ابدأ من هنا" %}</h2></div>
     <div class="wk-card-body d-flex flex-wrap gap-2">
-        {% if membership.can_edit %}<a class="btn btn-light" href="{% url 'library:upload' %}"><i class="bi bi-cloud-upload"></i> {% translate "ارفع ورقة" %}</a>
+        {# the same order as the menu: the company first, then its identity, its mail and its documents #}
+        {% if membership.can_manage %}<a class="btn btn-light" href="{% url 'companies:brand' %}"><i class="bi bi-palette"></i> {% translate "بيانات الشركة وهويتها" %}</a>{% endif %}
+        {% if membership.can_edit %}<a class="btn btn-light" href="{% url 'brand:studio' %}"><i class="bi bi-bezier2"></i> {% translate "Company identity" context "navigation" %}</a>
+        <a class="btn btn-light" href="{% url 'mail:home' %}"><i class="bi bi-envelope"></i> {% translate "E-mail" context "navigation" %}</a>
+        <a class="btn btn-light" href="{% url 'library:upload' %}"><i class="bi bi-cloud-upload"></i> {% translate "ارفع ورقة" %}</a>
         <a class="btn btn-light" href="{% url 'documents:templates' %}"><i class="bi bi-file-earmark-plus"></i> {% translate "أنشئ مستنداً" %}</a>
         <a class="btn btn-light" href="{% url 'services:hub' %}"><i class="bi bi-translate"></i> {% translate "ترجمة وتلخيص واستخراج" %}</a>
         <a class="btn btn-light" href="{% url 'tasks:new' %}"><i class="bi bi-check2-square"></i> {% translate "مهمة جديدة" %}</a>
@@ -60,7 +64,7 @@
             <h2 class="mb-2">{% translate "لا توجد خطة محتوى لهذا الشهر بعد" %}</h2>
             <p>{% blocktranslate trimmed with name=company.name %}دع وكيل يدرس هوية {{ name }} ويعدّ استراتيجية الشهر وكل المنشورات وتصاميمها خلال دقائق.{% endblocktranslate %}</p>
         </div>
-        <div class="col-lg-4 text-lg-start"><a href="{% url 'content:plan_create' %}" class="btn btn-light btn-lg"><i class="bi bi-magic"></i> {% translate "أعدّ خطة الشهر" %}</a></div>
+        <div class="col-lg-4 text-lg-end"><a href="{% url 'content:plan_create' %}" class="btn btn-light btn-lg"><i class="bi bi-magic"></i> {% translate "أعدّ خطة الشهر" %}</a></div>
     </div>
 </div>
 {% endif %}

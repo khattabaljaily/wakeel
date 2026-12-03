@@ -31,17 +31,17 @@
   {% for c in cards %}
   <div class="col-sm-6 col-xl-4"><div class="wk-card h-100 {% if c.locked %}opacity-75{% endif %}">
     <div class="d-flex align-items-center justify-content-center bg-light rounded-top-4" style="height:150px;overflow:hidden">
-      {% if c.preview %}<img src="{% url 'brand:file' c.asset.pk c.preview.name %}?w=520" alt="{{ c.name }}" loading="lazy" style="max-width:100%;max-height:150px">{% else %}<i class="bi {{ c.icon }} fs-1 text-muted"></i>{% endif %}
+      {% if c.preview %}<img src="{% url 'brand:file' c.asset.pk c.preview.name %}?w=520" alt="{{ c.name }}" loading="lazy" style="max-width:100%;max-height:150px">{% elif c.owned.image %}<img src="{{ c.owned.image }}" alt="{{ c.name }}" loading="lazy" style="max-width:90%;max-height:134px">{% elif c.owned.colors %}<span class="d-flex gap-2">{% for hex in c.owned.colors %}<i class="d-inline-block rounded-circle border" style="width:44px;height:44px;background:{{ hex }}" title="{{ hex }}"></i>{% endfor %}</span>{% elif c.owned.fonts %}<span class="text-center fw-bold fs-5" dir="ltr">{% for f in c.owned.fonts %}{{ f }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</span>{% else %}<i class="bi {{ c.icon }} fs-1 text-muted"></i>{% endif %}
     </div>
     <div class="wk-card-body">
-      <h3 class="h6 d-flex justify-content-between"><span>{{ c.name }}</span>{% if c.working %}<span class="badge text-bg-info">{% translate "Working" %}</span>{% elif c.asset %}<span class="badge text-bg-success">{{ c.asset.get_tier_display }}</span>{% endif %}</h3>
+      <h3 class="h6 d-flex justify-content-between"><span>{{ c.name }}</span>{% if c.working %}<span class="badge text-bg-info">{% translate "Working" %}</span>{% elif c.asset %}<span class="badge text-bg-success">{{ c.asset.get_tier_display }}</span>{% elif c.owned %}<span class="badge text-bg-success" data-owned="{{ c.key }}">{% translate "You have it" %}</span>{% endif %}</h3>
       <div class="d-flex flex-wrap gap-2 mb-2" data-card-prices="{{ c.key }}">{% for value, label, quote, note in c.prices %}<span class="badge text-bg-light border fw-normal">{{ label }}: <b>{{ quote.amount }}</b></span>{% endfor %}</div>
       <div class="d-flex flex-wrap gap-2">
         {% if c.working %}<a class="btn btn-sm btn-light" href="{% url 'brand:detail' c.working.pk %}">{% translate "Open" context "open the result" %}</a>
         {% else %}
-          {% if c.asset %}<a class="btn btn-sm btn-primary" href="{% url 'brand:detail' c.asset.pk %}">{% translate "Open" context "open the result" %}</a>{% endif %}
+          {% if c.asset %}<a class="btn btn-sm btn-primary" href="{% url 'brand:detail' c.asset.pk %}">{% translate "Open" context "open the result" %}</a>{% elif c.owned %}<a class="btn btn-sm btn-primary" href="{{ c.owned.url }}">{% translate "Open" context "open the result" %}</a>{% endif %}
           {% if c.locked %}<span class="small-muted align-self-center">{% translate "Choose your logo first" %}</span>
-          {% else %}<button type="button" class="btn btn-sm {% if c.asset %}btn-light{% else %}btn-primary{% endif %}" data-bs-toggle="modal" data-bs-target="#d-{{ c.key }}">{% if c.asset %}{% translate "Create again" %}{% else %}{% translate "Create" %}{% endif %}</button>{% endif %}
+          {% else %}<button type="button" class="btn btn-sm {% if c.asset or c.owned %}btn-light{% else %}btn-primary{% endif %}" data-bs-toggle="modal" data-bs-target="#d-{{ c.key }}">{% if c.asset %}{% translate "Create again" %}{% elif c.owned %}{% translate "Create a new one" %}{% else %}{% translate "Create" %}{% endif %}</button>{% endif %}
         {% endif %}
       </div>
     </div>

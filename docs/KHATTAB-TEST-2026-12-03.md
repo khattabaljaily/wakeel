@@ -185,3 +185,15 @@
   يبقى أن يكون هو المنشور.
 
 موافقة المالك على الإطلاق: ……… التاريخ: ………
+
+## النشر (2026-12-03، بموافقة المالك)
+| الخطوة | النتيجة |
+|---|---|
+| الدفع إلى GitHub | `462b964..a532413` |
+| النسخة الاحتياطية | `manage.py backup` → `20261203-2226.sql.gz`، و`secrets.json.predeploy-20261203` |
+| nginx | نسخة `/etc/nginx/wakeelservice.bak-20261203`. أُضيف إلى `sites-available/wakeelservice` إعداد العنوان الحقيقي من Cloudflare (22 `set_real_ip_from` و`real_ip_header CF-Connecting-IP`، منسوخة من موقع BananAuto)، ثم `nginx -t` وإعادة التحميل |
+| secrets.json | `"CLIENT_IP_HEADER": "X-Real-IP"` |
+| `./deploy.sh` | `a532413` على الخادم، ولا ترحيلات، والخدمتان تعملان، والموقع 200 |
+| بعد النشر | المكتبات: pypdf 6.21.4، وPillow 13.0.0، وDRF 3.18.2، وdnspython 2.9.2. لا أخطاء في السجلات. ترويسة `Permissions-Policy` تعمل، وصفحة 404 الجديدة ظاهرة. nginx يسجل عنوان الزائر الحقيقي لا عنوان Cloudflare. `sec_web.py`: TLS 1.3، وكوكيز Secure، وثلاث ملاحظات KT-17 فقط (CSP وHSTS و`/admin/`) |
+
+**الرجوع إن لزم:** `sudo cp /etc/nginx/wakeelservice.bak-20261203 /etc/nginx/sites-available/wakeelservice && sudo systemctl reload nginx`، ثم `git checkout 462b964` على الخادم وإعادة تشغيل الخدمتين، والنسخة الاحتياطية أعلاه للقاعدة.

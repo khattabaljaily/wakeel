@@ -17,7 +17,7 @@
   </div>
   <div>
     {% if not kit.symbol and has_name %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#kitModal"><i class="bi bi-stars"></i> {% translate "Create the whole kit" %}</button>
-      <div class="small-muted mt-1">{% blocktranslate with n=discount %}{{ n }}% off everything{% endblocktranslate %}</div>
+      {% if discount %}<div class="small-muted mt-1">{% blocktranslate with n=discount %}{{ n }}% off everything{% endblocktranslate %}</div>{% endif %}
     {% elif kit.symbol and remaining %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#restModal"><i class="bi bi-stars"></i> {% translate "Make the rest of the kit" %}</button>
       <div class="small-muted mt-1">{% blocktranslate with n=remaining %}{{ n }} pieces left{% endblocktranslate %}</div>
     {% elif kit.symbol %}<span class="badge text-bg-success">{% translate "Your kit is complete" %}</span>{% endif %}
@@ -77,12 +77,12 @@
   <input type="hidden" name="expected_points" value="">
   <div class="modal-header"><h2 class="modal-title h5">{% translate "Create the whole kit" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
   <div class="modal-body">
-    <p class="small-muted">{% blocktranslate with n=discount %}It starts with your logo: three concepts to choose from. Once you choose, you can make every other piece at {{ n }}% off in one click.{% endblocktranslate %}</p>
+    {% if discount %}<p class="small-muted">{% blocktranslate with n=discount %}It starts with your logo: three concepts to choose from. Once you choose, you can make every other piece at {{ n }}% off in one click.{% endblocktranslate %}</p>{% endif %}
     <fieldset class="mb-3"><legend class="h6">{% translate "Quality" context "presentation quality" %}</legend>
       {% for value, label, total, logo in totals %}
       <label class="d-flex gap-2 align-items-start border rounded-3 p-3 mb-2"><input type="radio" class="form-check-input mt-1" name="tier" value="{{ value }}" data-points="{{ logo.total }}"{% if value == 'premium' %} checked{% endif %}>
         <span class="flex-grow-1"><span class="d-flex justify-content-between"><b>{{ label }}</b><span class="badge text-bg-light border" dir="ltr">{{ logo.amount }}</span></span>
-          <small class="small-muted">{% blocktranslate with t=total %}Today you pay for the logo; the whole kit comes to {{ t }} with the discount.{% endblocktranslate %}</small></span></label>
+          <small class="small-muted">{% if discount %}{% blocktranslate with t=total %}Today you pay for the logo; the whole kit comes to {{ t }} with the discount.{% endblocktranslate %}{% else %}{% translate "Your brand kit" %}: {{ total }}{% endif %}</small></span></label>
       {% endfor %}
     </fieldset>
     <label class="form-label" for="kit-note">{% translate "Anything to tell the designer?" %}</label><textarea class="form-control" id="kit-note" name="note" rows="3" maxlength="500" dir="auto"></textarea>
@@ -94,12 +94,12 @@
   <input type="hidden" name="expected_points" value="">
   <div class="modal-header"><h2 class="modal-title h5">{% translate "Make the rest of the kit" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
   <div class="modal-body">
-    <p class="small-muted">{% blocktranslate with n=remaining d=discount balance=balance %}{{ n }} pieces will be designed from your logo, {{ d }}% off. Your balance: {{ balance }}.{% endblocktranslate %}</p>
+    {% if discount %}<p class="small-muted">{% blocktranslate with n=remaining d=discount balance=balance %}{{ n }} pieces will be designed from your logo, {{ d }}% off. Your balance: {{ balance }}.{% endblocktranslate %}</p>{% else %}<p class="small-muted">{% translate "Balance" %}: {{ balance }}</p>{% endif %}
     <fieldset class="mb-3"><legend class="h6">{% translate "Quality" context "presentation quality" %}</legend>
       {% for value, label, quote in rest %}
       <label class="d-flex gap-2 align-items-start border rounded-3 p-3 mb-2"><input type="radio" class="form-check-input mt-1" name="tier" value="{{ value }}" data-points="{{ quote.total }}"{% if value == 'premium' %} checked{% endif %}>
         <span class="flex-grow-1"><span class="d-flex justify-content-between"><b>{{ label }}</b><span class="badge text-bg-light border" dir="ltr">{{ quote.amount }}</span></span>
-          <small class="small-muted">{% translate "Everything that is left, with the discount" %}</small></span></label>
+          {% if discount %}<small class="small-muted">{% translate "Everything that is left, with the discount" %}</small>{% endif %}</span></label>
       {% endfor %}
     </fieldset>
   </div>

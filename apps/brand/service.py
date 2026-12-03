@@ -2,7 +2,8 @@
 
 Every element comes from enjaz-docai (brand.py): only the logo uses the AI model, the rest is designed from the brand kit with real
 fonts and layouts. Prices are fixed values set by the owner (credits/pricing_v1.json `price_overrides`), charged when the job is
-queued at the quote shown and given back if it fails. A whole kit costs 20% less."""
+queued at the quote shown and given back if it fails. A discount on a whole kit comes from
+`brand_kit_discount` in the same file (0 = none)."""
 import base64
 import io
 import logging
@@ -39,7 +40,7 @@ def option_key(element, tier):
 
 
 def units(bundle=False):
-    """The share of the price paid: 1, or 0.8 for a design that is part of the whole kit."""
+    """The share of the price paid: 1, less the kit discount for a design that is part of the whole kit."""
     return (Decimal(1) - KIT_DISCOUNT) if bundle else Decimal(1)
 
 

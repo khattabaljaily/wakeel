@@ -1,0 +1,5 @@
+{% extends "errors/_page.html" %}{% load i18n %}
+{% block title %}{% translate "تعذّر فهم الطلب" %}{% endblock %}{% block code %}400{% endblock %}
+{% block body %}<h1>{% translate "تعذّر فهم الطلب" %}</h1>
+<p>{% translate "وصل الطلب ناقصاً أو بصيغة غير صحيحة. ارجع إلى الصفحة السابقة وحاول مرة أخرى." %}</p>
+<a class="btn" href="/">{% translate "الصفحة الرئيسية" %}</a>{% endblock %}

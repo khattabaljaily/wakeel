@@ -41,6 +41,8 @@ def enabled(company):
 def ad_accounts(company):
     """The ad accounts the connected Facebook user can use: [{id, name, currency}]."""
     account = facebook_account(company)
+    if not (account and account.user_token):           # Facebook not connected (or without the ads permission): nothing to list
+        return []
     body = _call('GET', 'me/adaccounts', params={'access_token': account.user_token, 'fields': 'id,name,currency,account_status', 'limit': 50})
     return [{'id': a['id'], 'name': a.get('name') or a['id'], 'currency': a.get('currency', 'USD')}
             for a in body.get('data', []) if a.get('account_status') == 1]

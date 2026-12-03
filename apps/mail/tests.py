@@ -3,7 +3,7 @@ from email.message import EmailMessage
 from unittest import mock
 
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -265,6 +265,7 @@ class ParseTests(SimpleTestCase):
 class MailBase(TestCase):
     def setUp(self):
         cache.clear()
+        caches['counters'].clear()
         client.drop_connections()
         self.addCleanup(client.drop_connections)
         self.server = FakeServer()

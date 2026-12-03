@@ -31,6 +31,13 @@ class AuditEvent(CompanyScopedModel):
     ANNOUNCEMENT_PUBLISHED, ANNOUNCEMENT_UPDATED = 'announcement.published', 'announcement.updated'
     ANNOUNCEMENT_DELETED = 'announcement.deleted'
     ASSISTANT_ACTION, ASSISTANT_ASKED = 'assistant.action', 'assistant.ask_document'
+    # Every delete leaves a line (Khattab Test KT-05).
+    DOC_DELETED, TEMPLATE_DELETED, AI_RESULT_DELETED = 'document.deleted', 'template.deleted', 'ai_result.deleted'
+    LETTERHEAD_DELETED, MEDIA_DELETED, POST_DELETED, PLAN_DELETED = 'letterhead.deleted', 'media.deleted', 'post.deleted', 'plan.deleted'
+    COMPETITOR_DELETED, AD_DELETED, MAIL_TEMPLATE_DELETED = 'competitor.deleted', 'ad.deleted', 'mail_template.deleted'
+    FORM_RESPONSE_DELETED, FORM_QUESTION_DELETED, CONTACT_LOG_DELETED = 'form.response_deleted', 'form.question_deleted', 'contact.log_deleted'
+    BRAND_CREATED, BRAND_KIT_STARTED, BRAND_KIT_REST = 'brand.created', 'brand.kit_started', 'brand.kit_rest'
+    BRAND_LOGO_CHOSEN, BRAND_DELETED, BRAND_LETTERHEAD = 'brand.logo_chosen', 'brand.deleted', 'brand.letterhead_adopted'
     ACTIONS = {
         DOC_QR_CHANGED: _('Added or removed the verification QR code of a document'),
         DOC_PRINTED_VERIFIABLE: _('Opened a document with a verification QR code for printing'),
@@ -84,6 +91,25 @@ class AuditEvent(CompanyScopedModel):
         ANNOUNCEMENT_DELETED: _('Deleted an announcement'),
         ASSISTANT_ACTION: _('Approved a suggestion of Marid'),
         ASSISTANT_ASKED: _('Asked Marid a question about a document'),
+        DOC_DELETED: _('Deleted a document that was never issued'),
+        TEMPLATE_DELETED: _('Deleted a document template'),
+        AI_RESULT_DELETED: _('Deleted a result of the AI services'),
+        LETTERHEAD_DELETED: _('Deleted a letterhead'),
+        MEDIA_DELETED: _('Deleted a photo from the media library'),
+        POST_DELETED: _('Deleted a post'),
+        PLAN_DELETED: _('Deleted a content plan'),
+        COMPETITOR_DELETED: _('Deleted a competitor'),
+        AD_DELETED: _('Deleted a promotion draft'),
+        MAIL_TEMPLATE_DELETED: _('Deleted an e-mail template'),
+        FORM_RESPONSE_DELETED: _('Deleted an answer of a form'),
+        FORM_QUESTION_DELETED: _('Deleted a question of a form'),
+        CONTACT_LOG_DELETED: _('Deleted a note from the history of a contact'),
+        BRAND_CREATED: _('Ordered a piece of the company identity'),
+        BRAND_KIT_STARTED: _('Started the whole identity kit'),
+        BRAND_KIT_REST: _('Ordered the rest of the identity kit'),
+        BRAND_LOGO_CHOSEN: _('Chose the company logo (its colours and fonts became the identity)'),
+        BRAND_DELETED: _('Deleted a piece of the company identity'),
+        BRAND_LETTERHEAD: _('Made a studio design the company letterhead'),
     }
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')

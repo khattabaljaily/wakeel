@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from apps.audit import log as audit
 from apps.companies.decorators import company_required
 from apps.companies.models import Membership
+from apps.audit.models import AuditEvent
 
 from .forms import ContactForm, InteractionForm
 from .models import Contact, Interaction
@@ -121,5 +122,6 @@ def interaction_delete(request, pk):
     if not (request.membership.can_manage or item.author_id == request.user.pk):
         raise PermissionDenied
     contact_pk = item.contact_id
+    audit.record(request, AuditEvent.CONTACT_LOG_DELETED, f'Contact {contact_pk}', kind=item.kind)
     item.delete()
     return redirect('contacts:detail', pk=contact_pk)

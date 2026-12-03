@@ -23,4 +23,6 @@ class LanguageMiddleware:
         request.LANGUAGE_CODE = language
         response = self.get_response(request)
         response.headers.setdefault('Content-Language', language)
+        # The app never uses the camera, microphone, location, payments or USB: no page (or anything injected into one) may ask.
+        response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
         return response

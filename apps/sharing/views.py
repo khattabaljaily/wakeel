@@ -69,7 +69,7 @@ def listing(request):
     now = timezone.now()
     rows = ShareLink.objects.select_related('created_by').annotate(
         views=Count('accesses', filter=Q(accesses__action=ShareAccess.VIEW)),
-        last_seen=Max('accesses__created_at', filter=Q(accesses__action=ShareAccess.VIEW)))
+        last_seen=Max('accesses__created_at', filter=Q(accesses__action=ShareAccess.VIEW))).order_by('-created_at', '-id')   # a grouped query drops Meta.ordering
     page = Paginator(rows, 25).get_page(request.GET.get('page'))
     new = ShareLink.objects.filter(pk=request.GET['new']).first() if request.GET.get('new', '').isdigit() else None
     return render(request, 'sharing/list.html', {'page': page, 'now': now, 'new': new,

@@ -24,6 +24,9 @@ from PIL import Image
 
 from apps.ai.brand import BRAND_SCHEMA, draft_brand
 from apps.ai.client import AIError
+from apps.audit import log as audit
+from apps.audit.models import AuditEvent
+from apps.core.redirects import safe_next
 
 from . import tables
 from .decorators import company_required
@@ -105,7 +108,7 @@ def brand(request):
 def switch(request, pk):
     membership = get_object_or_404(Membership, company_id=pk, user=request.user)
     request.session[SESSION_KEY] = membership.company_id
-    return redirect(request.POST.get('next') or 'core:dashboard')
+    return safe_next(request, 'core:dashboard')
 
 
 @company_required
@@ -170,7 +173,9 @@ def media(request):
 @company_required(edit=True)
 @require_POST
 def media_delete(request, pk):
-    get_object_or_404(MediaAsset, pk=pk, company=request.company).delete()
+    media = get_object_or_404(MediaAsset, pk=pk, company=request.company)
+    audit.record(request, AuditEvent.MEDIA_DELETED, f'Photo {media.pk}', title=(media.title or media.file.name)[:100])
+    media.delete()
     messages.success(request, _('تم حذف الصورة.'))
     return redirect('companies:media')
 
@@ -279,6 +284,7 @@ def delete_company(request):
         messages.error(request, _('الاسم المكتوب لا يطابق اسم الشركة، فلم يُحذف شيء.'))
         return redirect('companies:brand')
     name = company.name
+    logger.warning('Company %s (%s) deleted by its owner %s', company.pk, name, request.user.email)    # its own log goes with it
     company.delete()
     request.session.pop(SESSION_KEY, None)
     messages.success(request, _('تم حذف «%(name)s» وكل بياناتها نهائياً.') % {'name': name})

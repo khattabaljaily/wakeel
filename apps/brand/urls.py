@@ -13,5 +13,6 @@ urlpatterns = [
     path('<int:pk>/choose/<int:n>/', views.choose, name='choose'),
     path('<int:pk>/file/<path:name>', views.file, name='file'),
     path('<int:pk>/zip/', views.zip_all, name='zip'),
+    path('<int:pk>/letterhead/', views.adopt_letterhead, name='adopt_letterhead'),
     path('<int:pk>/delete/', views.delete, name='delete'),
 ]

@@ -6,7 +6,7 @@
 {% block actions %}
   <a class="btn btn-light" href="{% url 'library:list' %}?rec={{ record.pk }}">← {{ record.title }}</a>
   {% for fmt in formats %}<a class="btn {% if forloop.first %}btn-primary{% else %}btn-light{% endif %}" href="{% url 'docops:download' op.pk fmt %}"><i class="bi bi-download"></i> {% if fmt == 'file' %}{% if op.kind == 'word' %}Word{% else %}PDF{% endif %}{% elif fmt == 'designed-pdf' %}{% translate "Designed PDF" %}{% elif fmt == 'designed-docx' %}{% translate "Designed Word" %}{% elif fmt == 'txt' %}{% translate "Text" %}{% elif fmt == 'docx' %}Word{% else %}PDF{% endif %}</a>{% endfor %}
-  {% if membership.can_edit and not op.is_working %}<form method="post" action="{% url 'docops:delete' op.pk %}" data-confirm="{% translate 'This result will be deleted for good.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger">{% translate "Delete" %}</button></form>{% endif %}
+  {% if membership.can_manage and not op.is_working %}<form method="post" action="{% url 'docops:delete' op.pk %}" data-confirm="{% translate 'This result will be deleted for good.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger">{% translate "Delete" %}</button></form>{% endif %}
 {% endblock %}
 {% block content %}
 {% if op.is_working %}

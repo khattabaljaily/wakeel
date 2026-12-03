@@ -1,0 +1,5 @@
+{% extends "errors/_page.html" %}{% load i18n %}
+{% block title %}{% translate "انتهت صلاحية الصفحة" %}{% endblock %}{% block code %}403{% endblock %}
+{% block body %}<h1>{% translate "انتهت صلاحية الصفحة" %}</h1>
+<p>{% translate "بقيت الصفحة مفتوحة مدة طويلة، أو سُجّل الخروج في نافذة أخرى، فلم يُحفظ ما أرسلته. ارجع إلى الصفحة وحدّثها، ثم أرسل مرة أخرى." %}</p>
+<a class="btn" href="/app/">{% translate "لوحة التحكم" %}</a> <a class="alt" href="/accounts/login/">{% translate "تسجيل الدخول" %}</a>{% endblock %}

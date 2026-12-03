@@ -6,7 +6,7 @@
 {% block actions %}
   <a class="btn btn-light" href="{% url 'brand:studio' %}">← {% translate "Company identity" context "navigation" %}</a>
   {% if a.status == 'done' %}<a class="btn btn-primary" href="{% url 'brand:zip' a.pk %}"><i class="bi bi-download"></i> {% translate "Download everything (ZIP)" %}</a>{% endif %}
-  {% if not a.is_working %}<form method="post" action="{% url 'brand:delete' a.pk %}" data-confirm="{% translate 'This design will be deleted for good.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i> {% translate "Delete" %}</button></form>{% endif %}
+  {% if not a.is_working and membership.can_manage %}<form method="post" action="{% url 'brand:delete' a.pk %}" data-confirm="{% translate 'This design will be deleted for good.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i> {% translate "Delete" %}</button></form>{% endif %}
 {% endblock %}
 {% block content %}
 {% if a.is_working %}
@@ -26,6 +26,7 @@
       {% if c.dark %}<img class="img-fluid rounded mb-2" src="{% url 'brand:file' a.pk c.dark.name %}?w=700" alt="">{% endif %}
       <h3 class="h6" dir="auto">{{ c.name }}</h3><p class="small-muted" dir="auto">{{ c.idea }}</p>
       {% if a.chosen == c.n %}<span class="badge text-bg-success">{% translate "Your logo" %}</span>
+      {% elif not membership.can_manage %}<span class="small-muted">{% translate "The owner or an administrator chooses the logo." %}</span>
       {% else %}<form method="post" action="{% url 'brand:choose' a.pk c.n %}" data-once>{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">{% translate "Choose this logo" %}</button></form>{% endif %}
     </div></div>
     {% endfor %}
@@ -40,11 +41,14 @@
       {% for f in d.images %}<img class="img-fluid rounded mb-2" src="{% url 'brand:file' a.pk f.name %}?w=700" alt="{{ d.style }}" loading="lazy">{% endfor %}
       <h3 class="h6">{% blocktranslate with n=d.n %}Design {{ n }}{% endblocktranslate %} · {{ d.style }}</h3>
       {% if d.pdf %}<a class="btn btn-sm btn-light" href="{% url 'brand:file' a.pk d.pdf.name %}?download=1"><i class="bi bi-download"></i> {% translate "Print-ready PDF" %}</a>{% endif %}
+      {% if adopt %}{% with f=d.images.0 %}{% if f %}{% include "brand/_adopt_letterhead.html" %}{% endif %}{% endwith %}{% endif %}
     </div></div>
     {% endfor %}
   </div>
 </div></div>
 {% endif %}
+{% if adopt and not designs %}{% for f in images %}{% if forloop.first %}<div class="wk-card mb-3"><div class="wk-card-body"><h2 class="h5">{% translate "Print your documents on it" %}</h2>
+  <p class="small-muted">{% translate "Documents are printed on the company letterhead of their language. Choose the language this letterhead is for." %}</p>{% include "brand/_adopt_letterhead.html" %}</div></div>{% endif %}{% endfor %}{% endif %}
 {% if files %}
 <div class="wk-card"><div class="wk-card-body"><h2 class="h5">{% translate "Files" %}</h2>
   <div class="row g-3">

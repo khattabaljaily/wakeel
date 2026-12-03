@@ -1,0 +1,311 @@
+{
+ "base": "http://127.0.0.1:8765",
+ "engines": [
+  "chromium"
+ ],
+ "screens": [
+  "desktop",
+  "laptop",
+  "tablet-land",
+  "tablet",
+  "mobile",
+  "mobile-small"
+ ],
+ "variants": [
+  {
+   "name": "ar",
+   "lang": "ar",
+   "cookies": {
+    "wakeel_lang": "ar"
+   }
+  },
+  {
+   "name": "en",
+   "lang": "en",
+   "cookies": {
+    "wakeel_lang": "en"
+   }
+  }
+ ],
+ "sessions": {
+  "owner": {
+   "wakeel_sessionid": "<from kt.U(email)>"
+  },
+  "editor": {
+   "wakeel_sessionid": "<from kt.U(email)>"
+  },
+  "viewer": {
+   "wakeel_sessionid": "<from kt.U(email)>"
+  },
+  "client": {
+   "wakeel_sessionid": "<from kt.U(email)>"
+  },
+  "root": {
+   "wakeel_sessionid": "<from kt.U(email)>"
+  },
+  "anon": {}
+ },
+ "pages": {
+  "owner": [
+   [
+    "dashboard",
+    "/app/"
+   ],
+   [
+    "company",
+    "/company/brand/"
+   ],
+   [
+    "identity-studio",
+    "/app/ai/identity/"
+   ],
+   [
+    "identity-colors",
+    "/app/ai/identity/6/"
+   ],
+   [
+    "identity-card",
+    "/app/ai/identity/3/"
+   ],
+   [
+    "identity-letterhead",
+    "/app/ai/identity/4/"
+   ],
+   [
+    "identity-logo-failed",
+    "/app/ai/identity/5/"
+   ],
+   [
+    "letterheads",
+    "/company/letterheads/"
+   ],
+   [
+    "library",
+    "/app/documents/"
+   ],
+   [
+    "library-upload",
+    "/app/documents/upload/"
+   ],
+   [
+    "library-edit",
+    "/app/documents/1/"
+   ],
+   [
+    "issued",
+    "/app/documents/d/issued/"
+   ],
+   [
+    "doc-new-ai",
+    "/app/documents/d/new/letter/"
+   ],
+   [
+    "doc-new-manual",
+    "/app/documents/d/new/letter/?manual=1"
+   ],
+   [
+    "doc-edit",
+    "/app/documents/d/3/"
+   ],
+   [
+    "doc-templates",
+    "/app/documents/d/templates/"
+   ],
+   [
+    "ai-hub",
+    "/app/ai/"
+   ],
+   [
+    "ai-translate",
+    "/app/ai/translate/"
+   ],
+   [
+    "ai-result",
+    "/app/ai/result/2/"
+   ],
+   [
+    "presentations",
+    "/app/ai/presentations/"
+   ],
+   [
+    "presentation-new",
+    "/app/ai/presentations/new/"
+   ],
+   [
+    "presentation-failed",
+    "/app/ai/presentations/1/"
+   ],
+   [
+    "marid",
+    "/app/ai/marid/"
+   ],
+   [
+    "share-list",
+    "/app/documents/share/"
+   ],
+   [
+    "wallet",
+    "/company/wallet/"
+   ],
+   [
+    "team",
+    "/company/team/"
+   ],
+   [
+    "tasks",
+    "/app/tasks/"
+   ],
+   [
+    "contacts",
+    "/app/contacts/"
+   ],
+   [
+    "plans",
+    "/app/plans/"
+   ],
+   [
+    "posts",
+    "/app/posts/"
+   ],
+   [
+    "calendar",
+    "/app/calendar/"
+   ],
+   [
+    "mail",
+    "/app/mail/"
+   ],
+   [
+    "forms",
+    "/app/forms/"
+   ],
+   [
+    "assets",
+    "/app/assets/"
+   ],
+   [
+    "notes",
+    "/app/notes/"
+   ],
+   [
+    "announcements",
+    "/app/announcements/"
+   ],
+   [
+    "activity",
+    "/company/activity/"
+   ],
+   [
+    "notifications",
+    "/notifications/"
+   ],
+   [
+    "missing-page",
+    "/app/no-such-page/"
+   ]
+  ],
+  "editor": [
+   [
+    "identity-studio",
+    "/app/ai/identity/"
+   ],
+   [
+    "dashboard",
+    "/app/"
+   ],
+   [
+    "library",
+    "/app/documents/"
+   ]
+  ],
+  "viewer": [
+   [
+    "dashboard",
+    "/app/"
+   ],
+   [
+    "library",
+    "/app/documents/"
+   ],
+   [
+    "forbidden",
+    "/company/brand/"
+   ]
+  ],
+  "client": [
+   [
+    "dashboard",
+    "/app/"
+   ],
+   [
+    "forbidden",
+    "/app/documents/"
+   ]
+  ],
+  "root": [
+   [
+    "ops",
+    "/ops/"
+   ],
+   [
+    "ops-subs",
+    "/ops/subscriptions/"
+   ]
+  ],
+  "anon": [
+   [
+    "home",
+    "/"
+   ],
+   [
+    "login",
+    "/accounts/login/"
+   ],
+   [
+    "register",
+    "/accounts/register/"
+   ],
+   [
+    "reset",
+    "/accounts/password/reset/"
+   ],
+   [
+    "about",
+    "/about/"
+   ],
+   [
+    "terms",
+    "/terms/"
+   ],
+   [
+    "privacy",
+    "/privacy/"
+   ],
+   [
+    "share-bad",
+    "/s/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/"
+   ],
+   [
+    "verify-bad",
+    "/v/ABCDEF123456/"
+   ]
+  ]
+ },
+ "expect_status": {
+  "missing-page": 404,
+  "forbidden": 403,
+  "share-bad": 404,
+  "verify-bad": 404
+ },
+ "ignore_console": [
+  "favicon"
+ ],
+ "settle_ms": 700,
+ "allow_text": [
+  "English",
+  "العربية",
+  "Wakeel",
+  "kt",
+  "Kt"
+ ]
+}

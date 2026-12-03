@@ -23,6 +23,7 @@ from django.views.decorators.http import require_POST
 from apps.audit import log as audit
 from apps.audit.models import AuditEvent
 from apps.companies.decorators import company_required
+from apps.core import throttle
 from apps.credits.jobs import expected_points
 from apps.identity import letterheads
 from apps.jobs.models import Job
@@ -343,19 +344,6 @@ def download_docx(request, pk):
     return response
 
 
-@member
-def download_docx(request, pk):
-    """The document as a Word file."""
-    document = get_object_or_404(Document, pk=pk)
-    if blocked := _blocked_until_approved(request, document):
-        return blocked
-    response = HttpResponse(_docx_bytes(request, document),
-                            content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
-    response['Content-Disposition'] = f'attachment; filename="{_pdf_name(document)[:-4]}.docx"'
-    response['Cache-Control'] = 'private, no-store'
-    return response
-
-
 EMAILS_PER_HOUR = 10
 
 
@@ -375,9 +363,7 @@ def email_document(request, pk):
         return redirect('documents:edit', pk=document.pk)
     if not pdf_tools.available():
         raise Http404
-    key = f'doc-mail:{request.user.pk}'
-    cache.add(key, 0, 3600)
-    if cache.incr(key) > EMAILS_PER_HOUR:
+    if throttle.hit(throttle.key('doc-mail', request.user.pk), 3600) > EMAILS_PER_HOUR:
         messages.error(request, _('You have sent many documents in the last hour. Try again later.'))
         return redirect('documents:edit', pk=document.pk)
     try:
@@ -402,10 +388,16 @@ def email_document(request, pk):
     return redirect('documents:edit', pk=document.pk)
 
 
-@editor
+@manager
 @require_POST
 def delete(request, pk):
-    get_object_or_404(Document, pk=pk).delete()
+    """A document that was never issued (a draft, one waiting or refused): owners and administrators. An issued one is cancelled."""
+    document = get_object_or_404(Document, pk=pk)
+    if document.is_issued:
+        messages.error(request, _('An issued document is not deleted: cancel it instead, so whoever holds it can still check it.'))
+        return redirect('documents:edit', pk=document.pk)
+    audit.record(request, AuditEvent.DOC_DELETED, f'Document {document.pk}', title=document.title[:100], status=document.status)
+    document.delete()
     messages.success(request, _('Deleted.'))
     return redirect('documents:issued')
 
@@ -551,10 +543,12 @@ def template_use(request, pk):
         'template': template, 'fields': [(i, name, values.get(name, '')) for i, name in enumerate(names)]})
 
 
-@editor
+@manager
 @require_POST
 def template_delete(request, pk):
-    get_object_or_404(DocumentTemplate, pk=pk).delete()
+    template = get_object_or_404(DocumentTemplate, pk=pk)
+    audit.record(request, AuditEvent.TEMPLATE_DELETED, f'Template {template.pk}', title=template.name[:100])
+    template.delete()
     messages.success(request, _('Deleted.'))
     return redirect('documents:templates')
 

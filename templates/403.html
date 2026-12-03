@@ -1,0 +1,5 @@
+{% extends "errors/_page.html" %}{% load i18n %}
+{% block title %}{% translate "لا تملك صلاحية فتح هذه الصفحة" %}{% endblock %}{% block code %}403{% endblock %}
+{% block body %}<h1>{% translate "لا تملك صلاحية فتح هذه الصفحة" %}</h1>
+<p>{% translate "هذه الصفحة لدور آخر في الشركة. إن كنت تحتاجها فاطلب من مالك الشركة أو مديرها تغيير دورك." %}</p>
+<a class="btn" href="/app/">{% translate "لوحة التحكم" %}</a>{% endblock %}

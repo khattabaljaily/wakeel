@@ -8,6 +8,7 @@ from apps.companies.decorators import company_required
 from apps.jobs.models import Job
 from apps.social.meta import MetaError
 from apps.social.models import SocialAccount
+from apps.core.redirects import safe_next
 
 from . import services
 from .models import InboxItem
@@ -48,7 +49,7 @@ def item_reply(request, pk):
             messages.error(request, str(exc))
         else:
             messages.success(request, _('تم إرسال الرد.'))
-    return redirect(request.POST.get('next') or 'inbox:inbox')
+    return safe_next(request, 'inbox:inbox')
 
 
 @company_required(edit=True)
@@ -57,7 +58,7 @@ def item_dismiss(request, pk):
     item = get_object_or_404(InboxItem, pk=pk, company=request.company)
     item.status = InboxItem.Status.NEW if request.POST.get('undo') else InboxItem.Status.DISMISSED
     item.save(update_fields=['status'])
-    return redirect(request.POST.get('next') or 'inbox:inbox')
+    return safe_next(request, 'inbox:inbox')
 
 
 @company_required(edit=True)

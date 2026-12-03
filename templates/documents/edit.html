@@ -97,18 +97,20 @@
   <a class="btn btn-light" href="{% url 'sharing:new' 'document' document.pk %}"><i class="bi bi-link-45deg"></i> {% translate "Share with someone outside the company" %}</a>
   <a class="btn btn-link" href="{% url 'sharing:list' %}">{% translate "Sharing links" %}</a></div></div>
 {% endif %}
-{% if document.verify_code and membership.can_manage %}
+{% if document.is_issued and membership.can_manage %}
 <form method="post" action="{% url 'documents:revoke' document.pk %}" class="wk-card mb-3" data-confirm="{% if document.revoked_at %}{% translate 'The document will be valid again.' %}{% else %}{% translate 'Its verification page will say that this document is cancelled.' %}{% endif %}" data-confirm-yes="{% if document.revoked_at %}{% translate 'Reinstate' %}{% else %}{% translate 'Cancel the document' %}{% endif %}">{% csrf_token %}
   <div class="wk-card-head"><h2>{% translate "Validity" %}</h2></div><div class="wk-card-body">
   {% if document.revoked_at %}<p class="small-muted">{% blocktranslate with date=document.revoked_at|date:"Y-m-d" %}This document was cancelled on {{ date }}. Anyone who scans its QR code sees that.{% endblocktranslate %}</p>
   <input type="hidden" name="undo" value="1"><button type="submit" class="btn btn-light">{% translate "Reinstate" %}</button>
-  {% else %}<p class="small-muted">{% translate "If this printed document must no longer be trusted, cancel it: its QR code will say so." %}</p>
+  {% elif document.verify_code %}<p class="small-muted">{% translate "If this printed document must no longer be trusted, cancel it: its QR code will say so." %}</p>
+  <button type="submit" class="btn btn-outline-danger">{% translate "Cancel the document" %}</button>
+  {% else %}<p class="small-muted">{% translate "An issued document is not deleted. If it must no longer be used, cancel it: it stays in the list, marked as cancelled." %}</p>
   <button type="submit" class="btn btn-outline-danger">{% translate "Cancel the document" %}</button>{% endif %}
   </div>
 </form>
 {% endif %}
-<form method="post" action="{% url 'documents:delete' document.pk %}" data-confirm="{% translate 'This document will be deleted for good.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}
-  <button type="submit" class="btn btn-outline-danger">{% translate "Delete" %}</button></form>
+{% if membership.can_manage and not document.is_issued %}<form method="post" action="{% url 'documents:delete' document.pk %}" data-confirm="{% translate 'This document will be deleted for good.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}
+  <button type="submit" class="btn btn-outline-danger">{% translate "Delete" %}</button></form>{% endif %}
 {% endif %}
 </div>
 {% if document.pk %}<aside class="col-xl-5" aria-label="{% translate 'Preview' %}"><div class="wk-card overflow-hidden" style="position:sticky;top:1rem">

@@ -69,3 +69,50 @@ class AuditLogTests(Base):
         self.assertNotIn('beta-letter', page)
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 302)
+
+
+class ClientIpBehindProxyTests(TestCase):
+    """Khattab Test KT-04: behind the proxy the visitor's own address is used, so one visitor's tries never block another."""
+
+    def test_header_named_in_settings_is_the_address(self):
+        from django.test import RequestFactory, override_settings
+        from .log import client_ip
+        request = RequestFactory().get('/', REMOTE_ADDR='127.0.0.1', HTTP_CF_CONNECTING_IP='203.0.113.7')
+        self.assertEqual(client_ip(request), '127.0.0.1')               # no proxy configured: the header is not trusted
+        with override_settings(CLIENT_IP_HEADER='CF-Connecting-IP'):
+            self.assertEqual(client_ip(request), '203.0.113.7')
+            bad = RequestFactory().get('/', REMOTE_ADDR='127.0.0.1', HTTP_CF_CONNECTING_IP='not-an-ip')
+            self.assertEqual(client_ip(bad), '127.0.0.1')
+
+    def test_shared_link_brake_is_per_visitor_behind_the_proxy(self):
+        from django.core.cache import caches
+        from django.test import override_settings
+        from apps.core import throttle
+        from django.test import RequestFactory
+        caches['counters'].clear()
+        with override_settings(CLIENT_IP_HEADER='CF-Connecting-IP'):
+            attacker = RequestFactory().get('/', REMOTE_ADDR='127.0.0.1', HTTP_CF_CONNECTING_IP='203.0.113.66')
+            visitor = RequestFactory().get('/', REMOTE_ADDR='127.0.0.1', HTTP_CF_CONNECTING_IP='203.0.113.77')
+            for _ in range(10):
+                throttle.over(attacker, 'share', (5, 60))
+            self.assertTrue(throttle.over(attacker, 'share', (5, 60)))
+            self.assertFalse(throttle.over(visitor, 'share', (5, 60)))
+
+
+class EveryDeleteIsLoggedTests(TestCase):
+    """Khattab Test KT-05: every view that deletes something of a company writes it to the activity log."""
+
+    def test_each_delete_view_records_an_audit_event(self):
+        import glob
+        import re
+        missing = []
+        for path in sorted(glob.glob('apps/*/views.py') + ['apps/identity/letterheads.py']):
+            src = open(path, encoding='utf-8').read()
+            for m in re.finditer(r'\ndef ((?!_)\w*delete\w*)\(request[^\n]*\n(.*?)(?=\n(?:@|def |class )|\Z)', src, re.S):
+                name, body = m.groups()
+                if path.startswith(('apps/accounts/', 'apps/ops/', 'apps/notes/')) or name == 'delete_company':
+                    continue            # the account itself, the platform console (its own log), personal notes (private to their
+                                        # writer), and the company itself (its log goes with it; the server log keeps the line)
+                if 'audit' not in body and 'AuditEvent' not in body:
+                    missing.append(f'{path}:{name}')
+        self.assertEqual(missing, [])

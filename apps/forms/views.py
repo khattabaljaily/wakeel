@@ -98,7 +98,7 @@ def toggle(request, pk):
     return redirect('forms:detail', pk=pk)
 
 
-@_editors
+@company_required(manage=True)
 @require_POST
 def delete(request, pk):
     form = _get(pk)
@@ -154,7 +154,10 @@ def question_move(request, pk, qid):
 @_editors
 @require_POST
 def question_delete(request, pk, qid):
-    get_object_or_404(_get(pk).questions, pk=qid).delete()
+    form = _get(pk)
+    question = get_object_or_404(form.questions, pk=qid)
+    audit.record(request, 'form.question_deleted', form.title[:100], question=question.text[:100])
+    question.delete()
     messages.success(request, _('Deleted.'))
     return redirect('forms:detail', pk=pk)
 
@@ -177,9 +180,11 @@ def results_csv(request, pk):
     return response
 
 
-@_editors
+@company_required(manage=True)
 @require_POST
 def response_delete(request, pk, rid):
-    get_object_or_404(_get(pk).responses, pk=rid).delete()
+    form = _get(pk)
+    get_object_or_404(form.responses, pk=rid).delete()
+    audit.record(request, 'form.response_deleted', form.title[:100], response=rid)
     messages.success(request, _('Deleted.'))
     return redirect('forms:results', pk=pk)

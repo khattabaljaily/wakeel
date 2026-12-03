@@ -10,7 +10,6 @@ from django.contrib import messages
 from django.core.serializers.json import DjangoJSONEncoder
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, Q
@@ -22,6 +21,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts import approval
 from apps.accounts.models import User
+from apps.core import throttle
 from apps.ai.pricing import DEEPSEEK_PRICES, deepseek_tier
 from apps.companies import subscriptions as subscriptions_service
 from apps.companies.middleware import SESSION_KEY as COMPANY_SESSION_KEY
@@ -35,6 +35,7 @@ from apps.jobs.runner import worker_alive
 from enjaz_operators import registry, web as operator_names
 
 from apps.companies import operators as operators_service
+from apps.core.redirects import safe_next
 
 from . import purge, stats, tables
 from .forms import SubscriptionCreateForm, SubscriptionEditForm
@@ -192,7 +193,7 @@ def subscriptions(request, create_form=None, edit_form=None, edit_target=None):
         'filters': STATUS_FILTERS,
         'stats': {key: _status_filter(all_companies, key).count() for key, _ in STATUS_FILTERS},
         'create_form': create_form or SubscriptionCreateForm(initial={'timezone': 'Asia/Qatar'}),
-        'edit_form': edit_form or SubscriptionEditForm(), 'edit_target': edit_target,
+        'edit_form': edit_form or SubscriptionEditForm(auto_id='edit_%s'), 'edit_target': edit_target,   # its own ids: the add form is on the same page
     }, status=400 if (create_form or edit_form) else 200)
 
 
@@ -224,7 +225,7 @@ def _back_to(request, pk):
 
 
 def _back(request):
-    return redirect(request.POST.get('next') or 'ops:subscriptions')
+    return safe_next(request, 'ops:subscriptions')
 
 
 @superuser_required
@@ -251,7 +252,7 @@ def subscription_create(request):
 @require_POST
 def subscription_update(request, pk):
     company = get_object_or_404(Company, pk=pk)
-    form = SubscriptionEditForm(request.POST, instance=company)
+    form = SubscriptionEditForm(request.POST, instance=company, auto_id='edit_%s')
     if not form.is_valid():
         return subscriptions(request, edit_form=form, edit_target=company)
     form.save()
@@ -355,7 +356,7 @@ def company_detail(request, pk):
         'jobs_table': tables.jobs(company),
         'data': _subscription_data(company, owner, company.memberships.count(), company.posts.count(),
                                    catalog.money(charging.get_wallet(company).balance)),
-        'edit_form': SubscriptionEditForm(),
+        'edit_form': SubscriptionEditForm(auto_id='edit_%s'),
         'members': company.memberships.select_related('user').order_by('created_at'),
         'plans': company.plans.annotate(n=Count('posts'))[:12],
         'posts_by_status': {Post.Status(s).label: n for s, n in
@@ -478,15 +479,15 @@ def _page(request, queryset):
 
 def _password_ok(request) -> bool:
     """The superuser's own password, asked again before anything is deleted for good (a few tries, then a pause)."""
-    key = f'ops-delete-fails-{request.user.pk}'
-    fails = cache.get(key, 0)
+    key = throttle.key('ops-delete-fails', request.user.pk)
+    fails = throttle.count(key)
     if fails >= PASSWORD_TRIES:
         messages.error(request, _('محاولات خاطئة كثيرة. حاول بعد دقائق. لم يُحذف شيء.'))
         return False
     if request.user.check_password(request.POST.get('password', '')):
-        cache.delete(key)
+        throttle.clear(key)
         return True
-    cache.set(key, fails + 1, PASSWORD_WINDOW)
+    throttle.hit(key, PASSWORD_WINDOW)
     messages.error(request, _('كلمة المرور غير صحيحة. لم يُحذف شيء.'))
     return False
 

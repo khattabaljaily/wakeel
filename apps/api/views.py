@@ -16,6 +16,8 @@ from apps.content.services import set_status
 from apps.credits.jobs import expected_points
 from apps.jobs.models import Job
 from apps.jobs.runner import worker_alive
+from apps.audit import log as audit
+from apps.audit.models import AuditEvent
 
 from .permissions import InCompany, InCompanyAnyRole
 
@@ -105,6 +107,7 @@ def posts_bulk_delete(request):
     ids = [int(i) for i in request.data.get('ids', []) if str(i).isdigit()]
     deleted = 0
     for post in Post.objects.filter(company=_company(request), pk__in=ids):
+        audit.record(request, AuditEvent.POST_DELETED, f'Post {post.pk}', title=(post.title or '')[:100])
         post.delete()  # one by one so each image file is removed too
         deleted += 1
     return Response({'deleted': deleted})

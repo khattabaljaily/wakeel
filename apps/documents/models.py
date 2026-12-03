@@ -59,6 +59,12 @@ class Document(CompanyScopedModel):
     ADDRESSED_ALREADY = ('to ', 'dear ', 'attn', 'إلى', 'الى', 'السادة', 'السيد', 'السيدة', 'الأستاذ', 'الاستاذ', 'لدى', 'عناية')
 
     @property
+    def is_issued(self):
+        """Approved for use, or carrying a verification code (its QR may be on a paper already). An issued document is never
+        deleted, only cancelled, so what was handed out can always be checked (owner's decision, Khattab Test 2026-12-03)."""
+        return self.status == self.APPROVED or bool(self.verify_code)
+
+    @property
     def addressed_to(self):
         """The addressee as printed above the text: "من يهمه الأمر" becomes "إلى من يهمه الأمر"."""
         name = (self.recipient or '').strip()

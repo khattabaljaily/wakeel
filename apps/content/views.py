@@ -28,6 +28,9 @@ from . import learning
 from .models import ContentPlan, Platform, Post
 from .occasions import between as in_range
 from apps.social.services import PUBLISHABLE_FORMATS, targets as publish_targets
+from apps.audit import log as audit
+from apps.audit.models import AuditEvent
+from apps.core.redirects import safe_next
 
 from .review import share_url
 from .services import default_size, start_post_from_document
@@ -99,6 +102,7 @@ def plan_regenerate(request, pk):
 @require_POST
 def plan_delete(request, pk):
     plan = get_object_or_404(ContentPlan, pk=pk, company=request.company)
+    audit.record(request, AuditEvent.PLAN_DELETED, f'Plan {plan.pk}', title=str(plan)[:100], posts=plan.posts.count())
     plan.posts.all().delete()
     plan.delete()
     messages.success(request, _('تم حذف الخطة ومنشوراتها.'))
@@ -283,9 +287,11 @@ def post_edit(request, pk):
 @company_required(edit=True)
 @require_POST
 def post_delete(request, pk):
-    get_object_or_404(Post, pk=pk, company=request.company).delete()
+    post = get_object_or_404(Post, pk=pk, company=request.company)
+    audit.record(request, AuditEvent.POST_DELETED, f'Post {post.pk}', title=(post.title or '')[:100])
+    post.delete()
     messages.success(request, _('تم حذف المنشور.'))
-    return redirect(request.POST.get('next') or 'content:post_list')
+    return safe_next(request, 'content:post_list')
 
 
 @company_required

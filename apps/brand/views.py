@@ -43,7 +43,10 @@ ICONS = {'logo': 'bi-bezier2', 'logo_variants': 'bi-bezier2', 'colors': 'bi-pale
 PREVIEWS = ('preview-on-white.png', 'c1_preview-on-white.png', 'logo-horizontal.png', 'colors.png', 'typography.png', 'letterhead.png')
 
 
-_editors = company_required(edit=True)         # owners, administrators and editors build the brand (it spends the company's balance)
+_editors = company_required(edit=True)         # owners, administrators and editors make single pieces (it spends the company's balance)
+# What decides the company's identity, or spends on the whole kit, or throws a paid design away, is for owners and administrators:
+# the company's own identity page is theirs too (owner's decision, Khattab Test 2026-12-03).
+_managers = company_required(manage=True)
 
 
 def preview_of(asset):
@@ -92,7 +95,7 @@ def studio(request):
                           'prices': [(t, label, service.quote(key, t), n) for (t, label), n in zip(BrandAsset.TIERS, NOTES.get(key, NOTES['default']))],
                           'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo', 'owned': None if done else owned.get(key)})
         sections.append((GROUP_NAMES[group], cards))
-    palette = [(k, v) for k, v in (kit.palette or {}).items() if v]
+    palette = [('primary', company.primary_color), ('secondary', company.secondary_color), ('accent', company.accent_color)] if kit.symbol else []   # the company's colours: the one source
     remaining = [e for e in service.ELEMENTS if e != 'logo' and not BrandAsset.objects.filter(element=e, status__in=['done', 'queued', 'running']).exists()]
     kit_logo = {t: service.quote('logo', t, True) for t, _label in BrandAsset.TIERS}          # the logo at the kit's discount: the kit starts with it
     # what starting the kit costs: the logo now, then the pieces not made yet; the total is their sum
@@ -125,7 +128,7 @@ def create(request, element):
     return redirect('brand:detail', pk=asset.pk)
 
 
-@_editors
+@_managers
 @require_POST
 def kit_start(request):
     """Begin a whole kit: the logo now at the kit's discount; after the owner chooses it, 'make the rest' orders everything else."""
@@ -142,7 +145,7 @@ def kit_start(request):
     return redirect('brand:detail', pk=asset.pk)
 
 
-@_editors
+@_managers
 @require_POST
 def kit_rest(request):
     tier = request.POST.get('tier') if request.POST.get('tier') in dict(BrandAsset.TIERS) else BrandAsset.STANDARD
@@ -178,11 +181,14 @@ def detail(request, pk):
                for (n, style), fs in sorted(groups.items())] if len(groups) > 1 else []
     grouped = {f.pk for d in designs for f in d['images'] + ([d['pdf']] if d['pdf'] else [])}
     shown = [f for f in shown if f.pk not in grouped]
-    return render(request, 'brand/detail.html', {'a': asset, 'name': NAMES[asset.element], 'files': shown, 'concepts': concepts, 'designs': designs,
+    from django.conf import settings
+    adopt = asset.element == 'letterhead' and asset.status == BrandAsset.DONE and request.membership.can_manage
+    return render(request, 'brand/detail.html', {'adopt': adopt, 'languages': settings.LANGUAGES, 'main_language': request.company.main_language,
+                                                  'a': asset, 'name': NAMES[asset.element], 'files': shown, 'concepts': concepts, 'designs': designs,
                                                   'images': [f for f in shown if f.name.endswith('.png')], 'others': [f for f in shown if not f.name.endswith('.png')]})
 
 
-@_editors
+@_managers
 @require_POST
 def choose(request, pk, n):
     asset = _asset(pk)
@@ -239,7 +245,28 @@ def zip_all(request, pk):
     return _attachment(out.getvalue(), f'{NAMES[asset.element]}.zip'.replace('/', ' '), 'application/zip', False)
 
 
-@_editors
+@_managers
+@require_POST
+def adopt_letterhead(request, pk):
+    """A letterhead designed in the studio becomes the company's letterhead in a language: the one documents are printed on
+    (Khattab Test KT-11). Only a PNG page of this design can be chosen."""
+    from django.conf import settings
+    from django.core.files.base import ContentFile
+    from apps.identity import letterheads
+    asset = _asset(pk)
+    name = request.POST.get('name', '')
+    f = asset.files.filter(name=name).first() if asset.element == 'letterhead' and asset.status == BrandAsset.DONE and name.endswith('.png') else None
+    language = request.POST.get('language') or request.company.main_language
+    if f is None or language not in dict(settings.LANGUAGES):
+        raise Http404
+    with f.file.storage.open(f.file.name, 'rb') as handle:
+        letterheads.save(request.company, language, ContentFile(handle.read()), 'letterhead.png', 'created')
+    audit.record(request, 'brand.letterhead_adopted', f'{asset.pk}:{name}', language=language)
+    messages.success(request, _('This is now your letterhead: documents in this language are printed on it.'))
+    return redirect('identity:letterheads')
+
+
+@_managers
 @require_POST
 def delete(request, pk):
     asset = _asset(pk)

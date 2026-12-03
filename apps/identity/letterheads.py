@@ -9,6 +9,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.companies.decorators import company_required
+from apps.audit import log as audit
+from apps.audit.models import AuditEvent
 
 from . import ai, safearea
 from .forms import LetterheadUploadForm
@@ -135,6 +137,7 @@ def detect(request):
 @require_POST
 def delete(request, language):
     company = request.company
+    audit.record(request, AuditEvent.LETTERHEAD_DELETED, f'Letterhead {language}', language=language)
     if language == company.main_language and company.letterhead:
         company.letterhead.delete(save=False)
         company.asset_sources = {k: v for k, v in company.asset_sources.items() if k != 'letterhead'}

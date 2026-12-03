@@ -17,7 +17,7 @@
                             <strong lang="{{ row.language }}">{{ row.name }}</strong>
                             <span>
                                 {% if row.main %}<span class="adm-pill adm-pill--info">{% translate "main" %}</span>{% endif %}
-                                {% if row.source == 'created' %}<span class="adm-pill">AI</span>{% elif row.source == 'uploaded' %}<span class="adm-pill">{% translate "uploaded" %}</span>{% endif %}
+                                {% if row.source == 'created' %}<span class="adm-pill">{% translate "made by the AI" %}</span>{% elif row.source == 'uploaded' %}<span class="adm-pill">{% translate "uploaded" %}</span>{% endif %}
                                 {% if can_manage %}
                                 <form method="post" action="{% url 'identity:letterhead_delete' row.language %}" class="d-inline">{% csrf_token %}
                                     <button class="btn btn-sm btn-light text-danger" data-confirm-title="{% translate "Delete" %}" data-confirm="{% translate 'This letterhead will be deleted for good.' %}" data-confirm-ok="{% translate 'Delete' %}"><i class="bi bi-trash"></i></button>

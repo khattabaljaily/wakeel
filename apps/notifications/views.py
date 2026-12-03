@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
 from apps.companies.middleware import SESSION_KEY
+from apps.core.redirects import safe_next
 
 from .models import Notification, PushSubscription
 
@@ -39,7 +40,7 @@ def notification_open(request, pk):
 @require_POST
 def notification_read_all(request):
     Notification.objects.filter(user=request.user, read_at__isnull=True).update(read_at=timezone.now())
-    return redirect(request.POST.get('next') or 'notifications:list')
+    return safe_next(request, 'notifications:list')
 
 
 @login_required

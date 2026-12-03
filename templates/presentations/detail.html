@@ -6,7 +6,7 @@
 {% block actions %}
   <a class="btn btn-light" href="{% url 'presentations:list' %}">← {% translate "Smart presentations" context "navigation" %}</a>
   {% if p.status == 'done' %}<a class="btn btn-primary" href="{% url 'presentations:file' p.pk 'pptx' %}"><i class="bi bi-download"></i> PowerPoint</a>{% endif %}
-  {% if not p.is_working %}<form method="post" action="{% url 'presentations:delete' p.pk %}" data-confirm="{% translate 'This presentation will be deleted for good.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i> {% translate "Delete" %}</button></form>{% endif %}
+  {% if not p.is_working and membership.can_manage %}<form method="post" action="{% url 'presentations:delete' p.pk %}" data-confirm="{% translate 'This presentation will be deleted for good.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i> {% translate "Delete" %}</button></form>{% endif %}
 {% endblock %}
 {% block content %}
 {% if p.is_working %}

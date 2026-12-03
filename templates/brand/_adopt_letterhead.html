@@ -1,0 +1,6 @@
+{% load i18n %}<form method="post" action="{% url 'brand:adopt_letterhead' a.pk %}" class="d-flex flex-wrap gap-2 align-items-center mt-2" data-once>{% csrf_token %}
+  <input type="hidden" name="name" value="{{ f.name }}">
+  <label class="visually-hidden" for="lh-lang-{{ f.pk }}">{% translate "Language" %}</label>
+  <select id="lh-lang-{{ f.pk }}" name="language" class="form-select form-select-sm w-auto">{% for code, label in languages %}<option value="{{ code }}"{% if code == main_language %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check2-circle"></i> {% translate "Make it the company letterhead" %}</button>
+</form>

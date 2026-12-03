@@ -1,4 +1,5 @@
 """`record(request, action, target, **detail)`: write one audit event for the active company."""
+import ipaddress
 import logging
 
 from django.conf import settings
@@ -9,13 +10,27 @@ logger = logging.getLogger(__name__)
 
 
 def client_ip(request):
-    """The visitor's address. Behind our proxy (Cloudflare and Nginx) the real one is in a header; without a proxy the
-    header could be forged by the visitor, so it is trusted only when secrets.json says we are behind one."""
-    if getattr(settings, 'USE_X_FORWARDED_HOST', False):
+    """The visitor's address. Behind our proxy (Cloudflare and Nginx) every request comes from the proxy, so the real address is
+    read from the header the proxy sets (settings.CLIENT_IP_HEADER, e.g. "CF-Connecting-IP"). Without a proxy that header could
+    be forged by the visitor, so it is read only when secrets.json names it."""
+    header = getattr(settings, 'CLIENT_IP_HEADER', '')
+    if header:
+        value = request.META.get('HTTP_' + header.upper().replace('-', '_'), '').split(',')[0].strip()
+        if _is_ip(value):
+            return value
+    elif getattr(settings, 'USE_X_FORWARDED_HOST', False):      # the older switch, still honoured
         forwarded = request.META.get('HTTP_CF_CONNECTING_IP') or request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0]
-        if forwarded.strip():
+        if _is_ip(forwarded.strip()):
             return forwarded.strip()
     return request.META.get('REMOTE_ADDR') or None
+
+
+def _is_ip(value):
+    try:
+        ipaddress.ip_address(value)
+        return True
+    except ValueError:
+        return False
 
 
 def record(request, action, target='', company=None, **detail):

@@ -4,7 +4,7 @@ import datetime
 from unittest import mock
 
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -21,6 +21,7 @@ from .models import Answer, Form, Question, Response
 class Base(TestCase):
     def setUp(self):
         cache.clear()
+        caches['counters'].clear()
         self.company = make_company('Alpha')
         self.other = make_company('Beta')
         self.owner = make_user('owner@example.com', self.company)

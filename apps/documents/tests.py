@@ -31,6 +31,8 @@ def result(data):
 
 class Base(TestCase):
     def setUp(self):
+        from django.core.cache import caches
+        caches['counters'].clear()          # the brakes of an earlier test must not hold this one back
         self.company = make_company('A')
         self.other = make_company('B')
         self.owner = make_user('o@example.com', self.company)
@@ -290,7 +292,7 @@ class AccessAndStorageTests(Base):
         self.client.force_login(self.viewer)
         self.assertEqual(self.client.get(reverse('documents:issued')).status_code, 200)
         self.assertEqual(self.client.get(reverse('documents:edit', args=[doc.pk])).status_code, 302)
-        self.assertEqual(self.client.post(reverse('documents:delete', args=[doc.pk])).status_code, 302)
+        self.assertIn(self.client.post(reverse('documents:delete', args=[doc.pk])).status_code, (302, 403))
         self.assertTrue(Document.all_companies.filter(pk=doc.pk).exists())
         self.client.force_login(self.stranger)
         self.assertEqual(self.client.get(reverse('documents:print', args=[doc.pk])).status_code, 404)
@@ -396,8 +398,9 @@ class VerifyTests(Base):
         self.client.force_login(self.member)
         self.assertEqual(self.client.post(reverse('documents:revoke', args=[doc.pk])).status_code, 403)
 
-    @override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'verify-rate'}})
     def test_the_page_is_rate_limited(self):
+        from django.core.cache import caches
+        caches['counters'].clear()
         self.client.logout()
         codes = [self.client.get(reverse('verify', args=['abcdefgh%02d' % i])).status_code for i in range(33)]
         self.assertEqual(codes[-1], 429)
@@ -427,3 +430,75 @@ class PdfTests(Base):
         self.assertEqual(mail.outbox[0].to, ['bank@example.com'])
         self.assertEqual(mail.outbox[0].attachments[0][0], 'letter.pdf')
         self.assertTrue(AuditEvent.all_companies.filter(company=self.company, action=AuditEvent.DOC_EMAILED).exists())
+
+
+class DeleteTests(Base):
+    """Khattab Test KT-03 / KT-05: an issued document is never deleted, only cancelled; deleting is for owners and administrators
+    and always leaves a line in the activity log."""
+
+    def test_an_editor_cannot_delete_a_document(self):
+        doc = self.document(status=Document.DRAFT)
+        self.client.force_login(self.member)
+        self.client.post(reverse('documents:delete', args=[doc.pk]))
+        self.assertTrue(Document.all_companies.filter(pk=doc.pk).exists())
+
+    def test_an_issued_document_is_cancelled_never_deleted_and_its_qr_still_answers(self):
+        doc = self.document(include_qr=True)
+        code = doc.ensure_code()
+        response = self.client.post(reverse('documents:delete', args=[doc.pk]))
+        self.assertRedirects(response, reverse('documents:edit', args=[doc.pk]))
+        self.assertTrue(Document.all_companies.filter(pk=doc.pk).exists())
+        page = self.client.get(reverse('documents:edit', args=[doc.pk]))
+        self.assertNotContains(page, reverse('documents:delete', args=[doc.pk]))
+        self.assertContains(page, reverse('documents:revoke', args=[doc.pk]))
+        self.client.post(reverse('documents:revoke', args=[doc.pk]))
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('verify', args=[code])).status_code, 200)
+
+    def test_an_approved_document_without_qr_can_be_cancelled_too(self):
+        doc = self.document()
+        self.assertTrue(doc.is_issued)
+        self.assertContains(self.client.get(reverse('documents:edit', args=[doc.pk])), reverse('documents:revoke', args=[doc.pk]))
+
+    def test_a_manager_deletes_a_draft_and_it_is_logged(self):
+        doc = self.document(status=Document.DRAFT)
+        self.client.post(reverse('documents:delete', args=[doc.pk]))
+        self.assertFalse(Document.all_companies.filter(pk=doc.pk).exists())
+        self.assertTrue(AuditEvent.all_companies.filter(action=AuditEvent.DOC_DELETED, target=f'Document {doc.pk}').exists())
+
+    def test_templates_are_deleted_by_managers_only_and_logged(self):
+        t = self.template()
+        self.client.force_login(self.member)
+        self.client.post(reverse('documents:template_delete', args=[t.pk]))
+        self.assertTrue(DocumentTemplate.all_companies.filter(pk=t.pk).exists())
+        self.client.force_login(self.owner)
+        self.client.post(reverse('documents:template_delete', args=[t.pk]))
+        self.assertFalse(DocumentTemplate.all_companies.filter(pk=t.pk).exists())
+        self.assertTrue(AuditEvent.all_companies.filter(action=AuditEvent.TEMPLATE_DELETED).exists())
+
+    def test_kt24_a_redesign_whose_template_was_deleted_fails_plainly_and_is_refunded(self):
+        t = self.template()
+        before = self.balance()
+        self.client.post(reverse('documents:template_redesign', args=[t.pk]), {'notes': 'x'})
+        t.delete()
+        job = Job.objects.order_by('-pk').first()
+        run_job(job)
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.FAILED)
+        self.assertIn('deleted', job.error_detail)
+        self.assertNotIn('Traceback', job.error_detail)
+        self.assertEqual(self.balance(), before)
+
+
+class NewTypeNeedsTemplateTests(Base):
+    """Khattab Test KT-10: a type without a template only offers to make the template (owner's decision 2026-12-03); the
+    "write it for me" button, which did nothing there, is not shown."""
+
+    def test_only_the_template_action_is_offered(self):
+        page = self.client.post(reverse('documents:new', args=['document']), {**AI_FORM, 'action': 'write'})
+        self.assertContains(page, 'value="write_new_template"')
+        self.assertNotContains(page, 'value="write"')
+        self.assertEqual(Job.objects.count(), 0)
+        self.template()
+        page = self.client.get(reverse('documents:new', args=['document']))
+        self.assertContains(page, 'value="write"')

@@ -10,6 +10,8 @@ from apps.credits.jobs import expected_points
 from apps.content.models import Post
 from apps.jobs.models import Job
 from apps.social.meta import MetaError
+from apps.audit import log as audit
+from apps.audit.models import AuditEvent
 
 from . import services
 from .models import AdDraft
@@ -72,6 +74,9 @@ def ad_list(request):
 @require_POST
 def choose_account(request):
     company = request.company
+    if not services.enabled(company):
+        messages.error(request, _('اربط صفحة فيسبوك بصلاحية الإعلانات أولاً.'))
+        return redirect('ads:list')
     chosen = next((a for a in services.ad_accounts(company) if a['id'] == request.POST.get('account')), None)
     if chosen:
         company.ad_account_id, company.ad_account_currency = chosen['id'], chosen['currency'][:3]
@@ -129,5 +134,7 @@ def create(request, pk):
 @company_required(edit=True)
 @require_POST
 def delete(request, pk):
-    get_object_or_404(AdDraft, pk=pk, company=request.company).delete()
+    draft = get_object_or_404(AdDraft, pk=pk, company=request.company)
+    audit.record(request, AuditEvent.AD_DELETED, f'Promotion {draft.pk}', post=draft.post_id)
+    draft.delete()
     return redirect('ads:list')

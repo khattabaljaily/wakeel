@@ -72,20 +72,41 @@ def _logo_png(company):
         return b''
 
 
+# The studio's font pairings name their Arabic fonts; the company's identity has its own list (Company.Font). The ones both know:
+STUDIO_TO_COMPANY_FONT = {'cairo': 'cairo', 'tajawal': 'tajawal', 'almarai': 'almarai', 'plex': 'plex', 'amiri': 'amiri',
+                          'elmessiri': 'messiri', 'notokufi': 'kufi'}
+
+
+def fonts_of(pairing):
+    """(heading, body) of a studio pairing as the company's font choices; None for a font the company list does not have."""
+    from enjaz_docai import brand_fonts
+    arabic = (brand_fonts.PAIRINGS.get(pairing) or {}).get('arabic') or {}
+    return tuple(STUDIO_TO_COMPANY_FONT.get((arabic.get(part) or ('',))[0]) for part in ('heading', 'body'))
+
+
+def pairing_for(company, chosen):
+    """The pairing the studio draws in: the chosen one while its headings are still the company's heading font; after the owner
+    picked another heading font on the company page, a pairing with that font (the company's identity wins)."""
+    from enjaz_docai import brand_fonts
+    if fonts_of(chosen)[0] in (None, company.heading_font) and chosen:
+        return chosen
+    return next((key for key in brand_fonts.PAIRINGS if fonts_of(key)[0] == company.heading_font), chosen)
+
+
 def kit_dict(company, kit) -> dict:
     """What enjaz-docai is told about the brand: who it is, and what is already decided."""
     language = company.main_language or 'en'
     alt = next((v.get('name') for v in (company.other_names or {}).values() if v.get('name')), '')
-    palette = dict(kit.palette or {})
     logo_b64 = ''
     if not kit.symbol:
         png = _logo_png(company)
         logo_b64 = base64.b64encode(png).decode() if png and len(png) < 280_000 else ''
     return {'logo_png_b64': logo_b64, 'name': company.name_for(language) or company.name, 'name_alt': alt, 'language': language,
             'tone': company.tone, 'primary': company.primary_color, 'secondary': company.secondary_color,
-            'palette': {'primary': palette.get('primary') or company.primary_color, 'secondary': palette.get('secondary') or company.secondary_color,
-                        'accent': palette.get('accent')},
-            'pairing': kit.pairing, 'symbol': kit.symbol, 'keywords': kit.keywords, 'personality': kit.personality,
+            # The company's identity is the one source: choosing a logo writes its colours and fonts there, and a colour the owner
+            # changes later on the company page is the one every new piece is made in (Khattab Test KT-13).
+            'palette': {'primary': company.primary_color, 'secondary': company.secondary_color, 'accent': company.accent_color},
+            'pairing': pairing_for(company, kit.pairing), 'symbol': kit.symbol, 'keywords': kit.keywords, 'personality': kit.personality,
             'contacts': {'phone': company.phone, 'email': company.official_email or company.email, 'website': company.website,
                          'address': company.address_for(language), 'cr': company.cr_number, 'tax': company.tax_number}}
 
@@ -163,7 +184,8 @@ def run_asset(job):
 # ── choosing the logo, and the rest of the kit ───────────────────────────────────────────────────────────────────────
 def choose_concept(company, asset, n):
     """The owner chooses one of the logo concepts: its symbol, colours and fonts become the brand kit, and the logo and the colours go to the
-    company's identity (what letters, documents and presentations are built from). Returns '' or an error message."""
+    company's identity (what letters, documents and presentations are built from): the logo, the three colours and the fonts.
+    Returns '' or an error message."""
     concepts = {c['n']: c for c in (asset.design or {}).get('concepts', [])}
     if asset.element != 'logo' or asset.status != BrandAsset.DONE or n not in concepts:
         return _('This logo cannot be chosen.')
@@ -177,9 +199,15 @@ def choose_concept(company, asset, n):
     logo = BrandFile.objects.filter(asset=asset, name=f'c{n}_logo-horizontal.png').first()
     if logo:
         with logo.file.storage.open(logo.file.name, 'rb') as handle:
-            company.logo.save('logo.png', ContentFile(handle.read()), save=False)
+            data = handle.read()
+        if company.logo:
+            company.logo.delete(save=False)          # the old file would stay on disk with nothing pointing at it
+        company.logo.save('logo.png', ContentFile(data), save=False)
     company.primary_color = kit.palette.get('primary') or company.primary_color
     company.secondary_color = kit.palette.get('secondary') or company.secondary_color
+    company.accent_color = kit.palette.get('accent') or company.accent_color
+    heading, body = fonts_of(kit.pairing)
+    company.heading_font, company.body_font = heading or company.heading_font, body or company.body_font
     company.save()
     BrandAsset.objects.filter(pk=asset.pk).update(chosen=n)
     return ''

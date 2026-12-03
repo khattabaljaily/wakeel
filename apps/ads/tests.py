@@ -88,3 +88,18 @@ class AdsTests(TestCase):
         draft = AdDraft.objects.create(company=other, post=post)
         self.assertEqual(self.client.get(reverse('ads:draft', args=[draft.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse('ads:suggest', args=[post.pk])).status_code, 404)
+
+
+class ChooseAccountWithoutFacebookTests(TestCase):
+    """Khattab Test KT-06: choosing an ad account before Facebook is connected was a server error (500)."""
+
+    def test_it_says_what_to_do_instead_of_failing(self):
+        company = make_company()
+        self.client.force_login(make_user('n@example.com', company))
+        for scopes in ([], ['ads_management']):
+            with override_settings(META_ADS_SCOPES=scopes):
+                response = self.client.post(reverse('ads:account'), {'account': 'act_1'})
+                self.assertRedirects(response, reverse('ads:list'), fetch_redirect_response=False)
+        self.assertEqual(services.ad_accounts(company), [])
+        company.refresh_from_db()
+        self.assertEqual(company.ad_account_id, '')

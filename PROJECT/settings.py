@@ -59,6 +59,11 @@ if get_secret('USE_REVERSE_PROXY_SSL_HEADER', False):
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+# HTTPS hardening from secrets.json, off unless set (the proxy may already do it; Khattab Test KT-17): "SECURE_HSTS_SECONDS":
+# 31536000 tells browsers to use HTTPS only for a year; "SECURE_SSL_REDIRECT": true sends plain HTTP to HTTPS.
+SECURE_HSTS_SECONDS = int(get_secret('SECURE_HSTS_SECONDS', 0))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = bool(get_secret('SECURE_HSTS_INCLUDE_SUBDOMAINS', False))
+SECURE_SSL_REDIRECT = bool(get_secret('SECURE_SSL_REDIRECT', False))
 
 
 # Application definition
@@ -258,6 +263,22 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Caches. 'default' stays in each process's memory: it holds rendered PDFs of documents, which must never be written to disk in
+# the clear. 'counters' holds only the brakes against guessing (logins, shared-link passwords, public pages): they must be the
+# same for every gunicorn worker, so they live in files (apps.core.throttle).
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    'counters': {'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+                 'LOCATION': get_secret('COUNTERS_DIR', str(BASE_DIR / 'counters')), 'OPTIONS': {'MAX_ENTRIES': 20000}},
+}
+if RUNNING_TESTS:
+    CACHES['counters'] = {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'counters'}
+
+# The visitor's real address. Behind a proxy every request comes from the proxy, so the address is read from the header the
+# proxy sets: "CF-Connecting-IP" behind Cloudflare, "X-Real-IP" behind nginx alone. Empty = no proxy (REMOTE_ADDR). Set it only
+# when the server cannot be reached around the proxy, or a visitor could write the header himself.
+CLIENT_IP_HEADER = get_secret('CLIENT_IP_HEADER', '')
 
 # The design preview is shown in a same-origin iframe inside the post editor.
 X_FRAME_OPTIONS = 'SAMEORIGIN'

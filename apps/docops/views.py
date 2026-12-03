@@ -10,6 +10,8 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.audit import log as audit
+from apps.audit.models import AuditEvent
 from apps.companies.decorators import company_required
 from apps.credits.jobs import expected_points
 from apps.library.models import Record
@@ -53,11 +55,12 @@ def result(request, pk):
                                                   'formats': formats_of(operation)})
 
 
-@_editor
+@company_required(manage=True)
 @require_POST
 def delete(request, pk):
     operation = get_object_or_404(Operation, pk=pk)
     record_pk = operation.record_id
+    audit.record(request, AuditEvent.AI_RESULT_DELETED, f'Result {operation.pk}', kind=operation.kind, record=record_pk)
     operation.delete()
     messages.success(request, _('Deleted.'))
     return redirect(f"{reverse('library:list')}?rec={record_pk}")

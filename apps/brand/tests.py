@@ -232,3 +232,92 @@ class AccessTests(Base):
             self.assertNotIn(b'PNG', raw.read(16))
         self.client.post(reverse('brand:delete', args=[asset.pk]))
         self.assertEqual((BrandAsset.all_companies.count(), BrandFile.all_companies.count()), (0, 0))
+
+
+class IdentityLinkTests(Base):
+    """Khattab Test 2026-12-03: what the studio decides belongs to the company's identity, and only its managers decide it."""
+
+    def logo_asset(self):
+        self.create('logo', 'standard')
+        self.work({**LOGO_RESULT, 'pairing': 'classic-elegant'})
+        return BrandAsset.all_companies.get(element='logo')
+
+    def test_kt02_an_editor_cannot_change_the_company_identity_or_order_the_kit(self):
+        asset = self.logo_asset()
+        editor = make_user('e@example.com', self.company, Membership.Role.EDITOR)
+        self.client.force_login(editor)
+        before = (self.company.primary_color, self.company.logo.name)
+        for url in [reverse('brand:choose', args=[asset.pk, 1]), reverse('brand:kit_start'), reverse('brand:kit_rest'),
+                    reverse('brand:delete', args=[asset.pk])]:
+            self.assertIn(self.client.post(url, {'tier': 'standard'}).status_code, (302, 403))
+        self.company.refresh_from_db()
+        self.assertEqual((self.company.primary_color, self.company.logo.name), before)
+        self.assertTrue(BrandAsset.all_companies.filter(pk=asset.pk).exists())
+        self.assertEqual(BrandAsset.all_companies.count(), 1)
+        page = self.client.get(reverse('brand:detail', args=[asset.pk]))
+        self.assertNotContains(page, reverse('brand:choose', args=[asset.pk, 1]))
+        # a single piece is still the editor's to make
+        self.assertEqual(self.create('colors').status_code, 302)
+        self.assertEqual(BrandAsset.all_companies.count(), 2)
+
+    def test_kt12_choosing_the_logo_brings_all_three_colours_and_the_fonts(self):
+        asset = self.logo_asset()
+        self.client.post(reverse('brand:choose', args=[asset.pk, 1]))
+        self.company.refresh_from_db()
+        self.assertEqual((self.company.primary_color, self.company.secondary_color, self.company.accent_color), ('#112233', '#445566', '#778899'))
+        self.assertEqual((self.company.heading_font, self.company.body_font), ('amiri', 'amiri'))
+
+    def test_kt13_a_colour_changed_on_the_company_page_is_the_one_new_pieces_use(self):
+        asset = self.logo_asset()
+        self.client.post(reverse('brand:choose', args=[asset.pk, 1]))
+        self.company.refresh_from_db()
+        self.company.primary_color, self.company.heading_font = '#00AA00', 'cairo'
+        self.company.save()
+        data = service.kit_dict(self.company, BrandKit.all_companies.get())
+        self.assertEqual(data['palette']['primary'], '#00AA00')
+        self.assertEqual(service.fonts_of(data['pairing'])[0], 'cairo')
+
+    def test_kt11_a_studio_letterhead_becomes_the_company_letterhead(self):
+        self.create('letterhead')
+        self.work({'ok': True, 'files': {'letterhead.png': png('blue'), 'letterhead.pdf': b'%PDF-1.4'}})
+        asset = BrandAsset.all_companies.get(element='letterhead')
+        self.assertContains(self.client.get(reverse('brand:detail', args=[asset.pk])), reverse('brand:adopt_letterhead', args=[asset.pk]))
+        self.assertFalse(self.company.letterhead)
+        self.client.post(reverse('brand:adopt_letterhead', args=[asset.pk]), {'name': 'letterhead.png', 'language': self.company.main_language})
+        self.company.refresh_from_db()
+        self.assertTrue(self.company.letterhead)
+        self.assertEqual(self.company.asset_sources.get('letterhead'), 'created')
+        from apps.identity import letterheads
+        self.assertTrue(letterheads.for_document(self.company, self.company.main_language)['exact'])
+        # another language becomes a variant; a file that is not a page of this design is refused
+        self.client.post(reverse('brand:adopt_letterhead', args=[asset.pk]), {'name': 'letterhead.png', 'language': 'en'})
+        from apps.identity.models import LetterheadVariant
+        self.assertTrue(LetterheadVariant.all_companies.filter(company=self.company, language='en').exists())
+        self.assertEqual(self.client.post(reverse('brand:adopt_letterhead', args=[asset.pk]), {'name': 'letterhead.pdf'}).status_code, 404)
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.post(reverse('brand:adopt_letterhead', args=[asset.pk]), {'name': 'letterhead.png'}).status_code, 404)
+
+
+class StudioHygieneTests(Base):
+    def test_kt16_viewers_do_not_see_the_studio_in_the_menu(self):
+        self.client.force_login(self.viewer)
+        self.assertNotContains(self.client.get(reverse('core:dashboard')), reverse('brand:studio'))
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(reverse('core:dashboard')), reverse('brand:studio'))
+
+    def test_kt18_the_old_logo_file_is_removed_when_another_is_chosen(self):
+        self.create('logo', 'standard')
+        self.work(LOGO_RESULT)
+        asset = BrandAsset.all_companies.get()
+        self.client.post(reverse('brand:choose', args=[asset.pk, 1]))
+        self.company.refresh_from_db()
+        storage = self.company.logo.storage
+        folder = self.company.logo.name.rsplit('/', 1)[0]
+        before = set(storage.listdir(folder)[1])
+        for n in (2, 1, 2):                                     # choosing again and again leaves one file, not one per choice
+            self.client.post(reverse('brand:choose', args=[asset.pk, n]))
+        self.company.refresh_from_db()
+        after = set(storage.listdir(folder)[1])
+        self.assertLessEqual(len(after), len(before))
+        self.assertTrue(storage.exists(self.company.logo.name))
+        storage.delete(self.company.logo.name)

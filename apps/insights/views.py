@@ -18,6 +18,8 @@ from apps.social.models import SocialAccount
 
 from apps.content.copies import candidates
 from apps.content.models import Post
+from apps.audit import log as audit
+from apps.audit.models import AuditEvent
 
 from . import competitors, services, tasks
 from .models import Competitor, CompetitorAnalysis, MonthlyReport, PostInsight
@@ -181,7 +183,9 @@ def competitor_list(request):
 @company_required(edit=True)
 @require_POST
 def competitor_delete(request, pk):
-    get_object_or_404(Competitor, pk=pk, company=request.company).delete()
+    competitor = get_object_or_404(Competitor, pk=pk, company=request.company)
+    audit.record(request, AuditEvent.COMPETITOR_DELETED, f'Competitor {competitor.pk}', title=competitor.name[:100])
+    competitor.delete()
     messages.success(request, _('تم حذف المنافس.'))
     return redirect('competitors:list')
 

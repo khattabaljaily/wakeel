@@ -92,7 +92,7 @@ def file(request, pk, kind):
     return response
 
 
-@_editors
+@company_required(manage=True)
 @require_POST
 def delete(request, pk):
     p = get_object_or_404(Presentation, pk=pk)

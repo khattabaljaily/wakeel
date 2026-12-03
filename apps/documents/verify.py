@@ -2,13 +2,12 @@
 whole document as it was issued, so whoever holds the paper can compare the two (a changed text is a forged paper).
 The code is random and printed only on that paper. Never shown: who issued it inside the company. Rate limited per
 address and kept out of search engines."""
-from django.core.cache import cache
 from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.utils import translation
 
-from apps.audit.log import client_ip
+from apps.core import throttle
 
 from .models import Document
 
@@ -16,13 +15,7 @@ LIMIT, WINDOW = 30, 60          # requests per address per minute
 
 
 def verify(request, code):
-    key = f'verify:{client_ip(request)}'
-    cache.add(key, 0, WINDOW)
-    try:
-        count = cache.incr(key)
-    except ValueError:
-        count = 1
-    if count > LIMIT:
+    if throttle.over(request, 'verify', (LIMIT, WINDOW)):
         return HttpResponse('Too many requests. Please wait a minute.', status=429)
     document = Document.all_companies.select_related('company').filter(verify_code=code).first() if 8 <= len(code) <= 24 else None
     if document is None:

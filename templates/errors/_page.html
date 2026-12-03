@@ -1,0 +1,23 @@
+{% load i18n static %}{% get_current_language as LANG %}{% get_current_language_bidi as RTL %}<!doctype html>
+<html lang="{{ LANG|default:'ar' }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>{% block title %}{% endblock %} · {% translate "وكيل" %}</title>
+<link rel="icon" href="{% static 'img/icon-64.png' %}">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f5ff;color:#1d1b3a;
+       font-family:"Tajawal","Segoe UI",Tahoma,Arial,sans-serif;padding:24px;box-sizing:border-box}
+  .box{max-width:480px;width:100%;background:#fff;border-radius:20px;box-shadow:0 10px 40px rgba(60,50,160,.12);padding:36px 28px;text-align:center}
+  .code{font-size:56px;font-weight:800;color:#6d5ef8;line-height:1;margin:12px 0 6px}
+  h1{font-size:22px;margin:8px 0 10px} p{color:#5b5a76;line-height:1.8;margin:0 0 18px}
+  a.btn{display:inline-block;background:#6d5ef8;color:#fff;text-decoration:none;padding:10px 22px;border-radius:12px;font-weight:700}
+  a.alt{display:inline-block;margin-inline-start:10px;color:#6d5ef8;text-decoration:none}
+  .other{margin-top:22px;padding-top:16px;border-top:1px solid #eee;color:#8a89a3;font-size:14px;line-height:1.7}
+</style>
+</head>
+<body><main class="box" role="main">
+  <img src="{% static 'img/logo.svg' %}" alt="{% translate 'وكيل' %}" width="56" height="56">
+  <div class="code">{% block code %}{% endblock %}</div>
+  {% block body %}{% endblock %}
+</main></body>
+</html>

@@ -1272,7 +1272,7 @@ msgstr "الخطوط"
 #: apps/brand/views.py:23 apps/identity/forms.py:153 apps/identity/steps.py:12
 #: apps/identity/templates/identity/_letterheads.html:28
 msgid "Letterhead"
-msgstr "الورق المروس"
+msgstr "الورق الرسمي"
 
 #: apps/brand/views.py:23
 msgid "Business card"
@@ -2219,14 +2219,14 @@ msgstr "كل مستند في مكان واحد، مع خط زمني ينبّهك
 
 #: apps/core/templates/core/landing.html:13
 msgid "Print on your letterhead"
-msgstr "اطبعه على ورقك المروس"
+msgstr "اطبعه على ورقك الرسمي"
 
 #: apps/core/templates/core/landing.html:13
 msgid ""
 "Open any document on your own letterhead, with a QR code that lets anyone "
 "check it when you ask for one."
 msgstr ""
-"افتح أي مستند على ورقك المروس، مع رمز QR يتيح لأي شخص التحقق منه عندما تطلبه."
+"افتح أي مستند على ورقك الرسمي، مع رمز QR يتيح لأي شخص التحقق منه عندما تطلبه."
 
 #: apps/core/templates/core/landing.html:17
 #: apps/team/templates/team/accept.html:16 templates/accounts/login.html:3
@@ -2264,7 +2264,7 @@ msgstr "هويتك أولًا"
 #: apps/core/templates/core/landing.html:43
 msgid ""
 "Logo and letterhead. Upload what you have, or let us create them for you."
-msgstr "الشعار والورق المروس. ارفع ما لديك، أو دعنا ننشئهما لك."
+msgstr "الشعار والورق الرسمي. ارفع ما لديك، أو دعنا ننشئهما لك."
 
 #: apps/core/templates/core/landing.html:45 apps/library/models.py:34
 msgid "Letters and certificates"
@@ -2273,7 +2273,7 @@ msgstr "الخطابات والشهادات"
 #: apps/core/templates/core/landing.html:45
 msgid ""
 "Describe what you need and get a finished text, printed on your letterhead."
-msgstr "صف ما تحتاجه واحصل على نص جاهز، مطبوع على ورقك المروس."
+msgstr "صف ما تحتاجه واحصل على نص جاهز، مطبوع على ورقك الرسمي."
 
 #: apps/core/templates/core/legal/privacy.html:3
 #: apps/core/templates/core/legal/terms.html:7
@@ -2315,7 +2315,7 @@ msgid ""
 "letterheads, the activity log and the ledger."
 msgstr ""
 "ملف ZIP واحد يضم بيانات الشركة والقوالب وكل مستند صادر (بياناته وصفحة قابلة "
-"للطباعة وملفات PDF) والأوراق التي تحتفظ بها والشعار والورق المروس وسجل "
+"للطباعة وملفات PDF) والأوراق التي تحتفظ بها والشعار والورق الرسمي وسجل "
 "النشاط وسجل الحساب."
 
 #: apps/core/templates/core/workspace.html:11
@@ -3492,7 +3492,7 @@ msgstr "فتح المستند"
 
 #: apps/documents/templates/documents/print.html:69
 msgid "There is no letterhead in this language, so the main one is used."
-msgstr "لا يوجد ورق مروس بهذه اللغة، لذا سيتم استخدام الورق المروس الرئيسي."
+msgstr "لا يوجد ورق رسمي بهذه اللغة، لذا سيتم استخدام الورق الرسمي الرئيسي."
 
 #: apps/documents/templates/documents/print.html:69
 msgid "Add one"
@@ -4170,7 +4170,7 @@ msgstr ""
 
 #: apps/identity/letterheads.py:92
 msgid "The letterhead is saved."
-msgstr "تم حفظ الورق المروس."
+msgstr "تم حفظ الورق الرسمي."
 
 #: apps/identity/letterheads.py:127
 msgid "Choose a language."
@@ -4238,7 +4238,7 @@ msgstr "الشعار"
 
 #: apps/identity/models.py:56 apps/identity/models.py:105
 msgid "letterhead"
-msgstr "الورق المروس"
+msgstr "الورق الرسمي"
 
 #: apps/identity/steps.py:10 apps/identity/templates/identity/profile.html:18
 msgid "Company details"
@@ -4274,7 +4274,7 @@ msgstr "التسجيل"
 
 #: apps/identity/templates/identity/_basics.html:20
 msgid "Shown in the letterhead footer when you have them."
-msgstr "يظهر في تذييل الورق المروس إن توفّر."
+msgstr "يظهر في تذييل الورق الرسمي إن توفّر."
 
 #: apps/identity/templates/identity/_basics.html:26
 msgid "Contact"
@@ -4282,7 +4282,7 @@ msgstr "التواصل"
 
 #: apps/identity/templates/identity/_letterheads.html:3
 msgid "Letterheads by language"
-msgstr "الورق المروس حسب اللغة"
+msgstr "الورق الرسمي حسب اللغة"
 
 #: apps/identity/templates/identity/_letterheads.html:4
 #, python-format
@@ -4290,12 +4290,12 @@ msgid ""
 "A letter is printed on the letterhead of its own language. Your main "
 "language is %(language)s; add one for every other language you write in."
 msgstr ""
-"تُطبع الرسالة على الورق المروس الخاص بلغتها. لغتك الرئيسية هي %(language)s؛ "
-"أضف ورقًا مروسًا لكل لغة أخرى تكتب بها."
+"تُطبع الرسالة على الورق الرسمي الخاص بلغتها. لغتك الرئيسية هي %(language)s؛ "
+"أضف ورقًا رسميًا لكل لغة أخرى تكتب بها."
 
 #: apps/identity/templates/identity/_letterheads.html:11
 msgid "This letterhead will be deleted for good."
-msgstr "سيتم حذف هذا الورق المروس نهائيًا."
+msgstr "سيتم حذف هذا الورق الرسمي نهائيًا."
 
 #: apps/identity/templates/identity/_letterheads.html:15
 msgid "main"
@@ -4308,7 +4308,7 @@ msgstr "مرفوع"
 
 #: apps/identity/templates/identity/_letterheads.html:20
 msgid "No letterhead yet."
-msgstr "لا يوجد ورق مروس بعد."
+msgstr "لا يوجد ورق رسمي بعد."
 
 #: apps/identity/templates/identity/_letterheads.html:25
 #: apps/identity/templates/identity/setup.html:42
@@ -4345,7 +4345,7 @@ msgstr "كل ما يُطبع على الخطاب أو الشهادة يأتي م
 
 #: apps/identity/templates/identity/profile.html:11
 msgid "Logo and letterheads"
-msgstr "الشعار والورق المروس"
+msgstr "الشعار والورق الرسمي"
 
 #: apps/identity/templates/identity/profile.html:12
 msgid "Make it in the studio"
@@ -4356,7 +4356,7 @@ msgid ""
 "The logo, the letterheads in every language and the guided setup are in the "
 "AI studio, under Company identity."
 msgstr ""
-"الشعار والورق المروس بكل لغة والإعداد الموجَّه كلها في استوديو الذكاء "
+"الشعار والورق الرسمي بكل لغة والإعداد الموجَّه كلها في استوديو الذكاء "
 "الاصطناعي، تحت هوية الشركة."
 
 #: apps/identity/templates/identity/profile.html:23 apps/mail/forms.py:86
@@ -4403,11 +4403,11 @@ msgstr "ارفع الموجود لديك، أو دعنا ننشئه لك."
 
 #: apps/identity/templates/identity/setup.html:39
 msgid "This is the letterhead of your main language."
-msgstr "هذا هو الورق المروس للغتك الرئيسية."
+msgstr "هذا هو الورق الرسمي للغتك الرئيسية."
 
 #: apps/identity/templates/identity/setup.html:39
 msgid "Letterheads in other languages"
-msgstr "الورق المروس باللغات الأخرى"
+msgstr "الورق الرسمي باللغات الأخرى"
 
 #: apps/identity/templates/identity/setup.html:53
 #, python-format
@@ -4422,7 +4422,7 @@ msgstr "تخطَّ الآن"
 #: apps/identity/templates/identity/studio.html:7
 msgid ""
 "The logo and the letterheads that every letter and certificate is printed on."
-msgstr "الشعار والورق المروس الذي تُطبع عليه كل رسالة وشهادة."
+msgstr "الشعار والورق الرسمي الذي تُطبع عليه كل رسالة وشهادة."
 
 #: apps/identity/templates/identity/studio.html:15
 msgid "Identity files"
@@ -7446,7 +7446,7 @@ msgid ""
 "Shall I make a template of it for your company, in its identity? After that, "
 "each time you need a «%(name)s», you pay only %(later)s for the writing."
 msgstr ""
-"هل أصمّم لها قالباً لشركتك بهويتها؟ بعد ذلك، كلما احتجت «%(name)s» تدفع $"
+"هل أصمّم لها قالباً لشركتك بهويتها؟ بعد ذلك، كلما احتجت «%(name)s» تدفع "
 "%(later)s فقط للكتابة."
 
 msgid "Document services"
@@ -8151,10 +8151,144 @@ msgid "You have it"
 msgstr "عندك"
 
 msgid "Create a new one"
-msgstr "أنشئ جديداً"
+msgstr "أنشئ مجدداً"
+
+msgid "%(who)s joined the company"
+msgstr "انضم %(who)s إلى الشركة"
+
+msgid ""
+"An issued document is not deleted. If it must no longer be used, cancel it: "
+"it stays in the list, marked as cancelled."
+msgstr ""
+"المستند الصادر لا يُحذف. إن لم يعد صالحاً للاستعمال فألغه: يبقى في القائمة "
+"موسوماً بأنه ملغى."
+
+msgid ""
+"An issued document is not deleted: cancel it instead, so whoever holds it "
+"can still check it."
+msgstr "المستند الصادر لا يُحذف، بل يُلغى، ليبقى من يحمله قادراً على التحقق منه."
+
+msgid "Automatic"
+msgstr "تلقائي"
+
+msgid "Chose the company logo (its colours and fonts became the identity)"
+msgstr "اختار شعار الشركة (وصارت ألوانه وخطوطه هوية الشركة)"
+
+msgid "Deleted a competitor"
+msgstr "حذف منافساً"
+
+msgid "Deleted a content plan"
+msgstr "حذف خطة محتوى"
+
+msgid "Deleted a document template"
+msgstr "حذف قالب مستند"
+
+msgid "Deleted a document that was never issued"
+msgstr "حذف مستنداً لم يصدر"
+
+msgid "Deleted a letterhead"
+msgstr "حذف ورقاً رسمياً"
+
+msgid "Deleted a note from the history of a contact"
+msgstr "حذف ملاحظة من سجل جهة اتصال"
+
+msgid "Deleted a photo from the media library"
+msgstr "حذف صورة من مكتبة الوسائط"
+
+msgid "Deleted a piece of the company identity"
+msgstr "حذف عنصراً من هوية الشركة"
+
+msgid "Deleted a post"
+msgstr "حذف منشوراً"
+
+msgid "Deleted a promotion draft"
+msgstr "حذف مسودة ترويج"
+
+msgid "Deleted a question of a form"
+msgstr "حذف سؤالاً من نموذج"
+
+msgid "Deleted a result of the AI services"
+msgstr "حذف نتيجة من الخدمات الذكية"
+
+msgid "Deleted an answer of a form"
+msgstr "حذف إجابة من نموذج"
+
+msgid "Deleted an e-mail template"
+msgstr "حذف قالب بريد"
+
+msgid "Developed by"
+msgstr "تم التطوير بواسطة"
+
+msgid ""
+"Documents are printed on the company letterhead of their language. Choose "
+"the language this letterhead is for."
+msgstr ""
+"يُطبع كل مستند على الورق الرسمي للغته. اختر اللغة التي صُمّم لها هذا الورق."
+
+msgid "Made a studio design the company letterhead"
+msgstr "اعتمد تصميماً من الاستوديو ورقاً رسمياً للشركة"
+
+msgid "Make it the company letterhead"
+msgstr "اعتمده ورقاً رسمياً للشركة"
+
+msgid "Managed and operated by"
+msgstr "تُديره وتشغّله"
+
+msgid "Ordered a piece of the company identity"
+msgstr "طلب عنصراً من هوية الشركة"
+
+msgid "Ordered the rest of the identity kit"
+msgstr "طلب بقية حزمة الهوية"
+
+msgid "Print your documents on it"
+msgstr "اطبع مستنداتك عليه"
+
+msgid "Registered office"
+msgstr "المقر المسجّل"
+
+msgid "Set by hand"
+msgstr "مُدخل يدوياً"
+
+msgid "Started the whole identity kit"
+msgstr "بدأ حزمة الهوية كاملة"
+
+msgid ""
+"The monthly report was not made: the balance is %(balance)s and it needs "
+"%(needed)s"
+msgstr "لم يُعدّ التقرير الشهري: الرصيد %(balance)s ويحتاج إلى %(needed)s"
+
+msgid "The owner or an administrator chooses the logo."
+msgstr "يختار المالك أو المدير الشعار."
+
+msgid ""
+"The owner or an administrator orders the whole kit and chooses the logo. You "
+"can make single pieces below."
+msgstr ""
+"يطلب المالك أو المدير الحزمة كاملة ويختار الشعار. ويمكنك إنشاء العناصر "
+"منفردة أدناه."
+
+msgid "The template was deleted before the work began. You were not charged."
+msgstr "حُذف القالب قبل بدء العمل. لم يُخصم منك شيء."
+
+msgid ""
+"This is now your letterhead: documents in this language are printed on it."
+msgstr "صار هذا ورقك الرسمي: تُطبع عليه مستندات هذه اللغة."
+
+msgid "Website"
+msgstr "الموقع الإلكتروني"
+
+msgid ""
+"Your balance is not enough: this needs %(cost)s and your balance is "
+"%(balance)s. Top up to continue."
+msgstr ""
+"رصيدك لا يكفي: يحتاج هذا إلى %(cost)s ورصيدك %(balance)s. اشحن رصيدك "
+"للمتابعة."
+
+msgid "made by the AI"
+msgstr "صنعه الذكاء الاصطناعي"
 
 #~ msgid "Identity, letters and certificates, on your own letterhead."
-#~ msgstr "الهوية والخطابات والشهادات، على ورقك المروس."
+#~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 
 #~ msgid "Upload what you have, or let us create it"
 #~ msgstr "ارفع ما لديك أو دعنا ننشئه"

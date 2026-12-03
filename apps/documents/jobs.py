@@ -6,6 +6,7 @@ import datetime
 from django.db import IntegrityError
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.ai.client import AIError
 from apps.core.tenancy import company_context
@@ -81,7 +82,9 @@ def queue_redesign(company, user, expected_points, template, notes):
 def redesign_template(job):
     company = job.company
     with company_context(company):
-        template = DocumentTemplate.objects.get(pk=job.params['template_id'])
+        template = DocumentTemplate.objects.filter(pk=job.params['template_id']).first()
+        if template is None:            # deleted while the work waited: a plain failure (refunded), not an error for the support team
+            raise AIError(_('The template was deleted before the work began. You were not charged.'), 'template deleted')
         notes = job.params.get('notes', '')
         if not template.is_designed and template.body:      # an older text template is designed now, keeping its wording
             notes = (notes + '\n\n' if notes else '') + 'Keep the wording of this text, designed as a page:\n' + template.subject + '\n' + template.body[:12000]

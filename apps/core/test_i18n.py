@@ -95,3 +95,41 @@ class TwoLanguagesTests(TestCase):
             self.client.post(reverse('core:set_language'), {'language': code})
             page = self.client.get(reverse('accounts:login'))
             self.assertContains(page, f'lang="{code}" dir="{"rtl" if rtl else "ltr"}"')
+
+
+class CatalogueTests(TestCase):
+    """Khattab Test KT-14 / KT-20: every Arabic text of the screens has its English, and no translation carries a stray symbol."""
+
+    def _catalogue(self, language):
+        import gettext
+        from django.conf import settings
+        path = settings.BASE_DIR / 'locale' / language / 'LC_MESSAGES' / 'django.mo'
+        with open(path, 'rb') as handle:
+            return gettext.GNUTranslations(handle)._catalog
+
+    def test_every_arabic_text_on_a_screen_has_its_english(self):
+        import glob
+        import re
+        from django.conf import settings
+        english = self._catalogue('en')
+        pattern = re.compile(r'{%\s*translate\s+"([^"]+)"|\b_\(\s*\'([^\']+)\'\s*\)')
+        missing = set()
+        base = str(settings.BASE_DIR)
+        for path in glob.glob(base + '/templates/**/*.html', recursive=True) + glob.glob(base + '/apps/**/*.html', recursive=True) + \
+                glob.glob(base + '/apps/**/*.py', recursive=True):
+            if '/designs/' in path or 'test' in path.rsplit('/', 1)[-1] or '/migrations/' in path:
+                continue
+            for m in pattern.finditer(open(path, encoding='utf-8').read()):
+                text = m.group(1) or m.group(2)
+                if re.search('[؀-ۿ]', text) and not english.get(text):
+                    missing.add(f'{path[len(base) + 1:]}: {text}')
+        self.assertEqual(sorted(missing), [])
+
+    def test_no_currency_sign_appears_that_the_original_does_not_have(self):
+        arabic = self._catalogue('ar')
+        stray = [v for k, v in arabic.items() if isinstance(k, str) and '$' in str(v) and '$' not in k]
+        self.assertEqual(stray, [])
+
+    def test_the_letterhead_has_one_name(self):
+        arabic = self._catalogue('ar')
+        self.assertEqual([v for v in arabic.values() if 'مروس' in str(v)], [])

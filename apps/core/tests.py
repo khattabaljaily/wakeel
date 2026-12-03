@@ -239,3 +239,44 @@ class AboutPageTests(TestCase):
             self.client.post(reverse('core:set_language'), {'language': 'en'})
             self.assertContains(self.client.get(reverse('core:about')), 'developed by Banan for Information Technology W.L.L. and operated by Enjaz Information Technology')
         self.assertContains(self.client.get(reverse('core:privacy')), reverse('core:about'))
+
+
+class ErrorPagesTests(TestCase):
+    """Khattab Test KT-07: 404, 403, 400, 500 and a failed CSRF check show Wakeel's own page in the visitor's language, never
+    Django's English page or a technical detail."""
+
+    def test_each_error_page_is_ours(self):
+        from django.test import Client
+        from django.test.utils import override_settings
+        from django.template.loader import render_to_string
+        with override_settings(DEBUG=False):
+            response = self.client.get('/no-such-page/')
+            self.assertEqual(response.status_code, 404)
+            self.assertContains(response, 'الصفحة غير موجودة', status_code=404)
+            self.assertNotContains(response, 'Not Found', status_code=404)
+            self.client.cookies['wakeel_lang'] = 'en'
+            response = self.client.get('/no-such-page/')
+            self.assertNotContains(response, 'الصفحة غير موجودة', status_code=404)
+            csrf = Client(enforce_csrf_checks=True).post('/accounts/login/', {'username': 'x', 'password': 'y'})
+            self.assertEqual(csrf.status_code, 403)
+            self.assertContains(csrf, 'انتهت صلاحية الصفحة', status_code=403)
+            self.assertNotContains(csrf, 'CSRF', status_code=403)
+        for name in ('400.html', '403.html', '500.html'):
+            page = render_to_string(name)
+            self.assertIn('وكيل', page)
+            self.assertNotIn('Traceback', page)
+
+
+class SafeNextTests(TestCase):
+    """Khattab Test KT-09: after an action, `next` may only lead to a page of this site."""
+
+    def test_next_never_leaves_the_site(self):
+        from apps.content.tests import make_company, make_user
+        company = make_company('A')
+        self.client.force_login(make_user('o@example.com', company))
+        for url in (reverse('notifications:read_all'), reverse('companies:switch', args=[company.pk])):
+            for bad in ('https://evil.example/x', '//evil.example/x', 'javascript:alert(1)'):
+                response = self.client.post(url, {'next': bad})
+                self.assertEqual(response.status_code, 302)
+                self.assertFalse(response['Location'].startswith(('http', '//', 'javascript')), (url, bad, response['Location']))
+            self.assertEqual(self.client.post(url, {'next': '/app/tasks/'})['Location'], '/app/tasks/')

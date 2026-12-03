@@ -546,6 +546,8 @@ def template_default(request, pk):
 @manager
 @require_POST
 def template_delete(request, pk):
-    get_object_or_404(MailTemplate, pk=pk).delete()
+    template = get_object_or_404(MailTemplate, pk=pk)
+    audit.record(request, AuditEvent.MAIL_TEMPLATE_DELETED, f'Mail template {template.pk}', title=template.name[:100])
+    template.delete()
     messages.success(request, _('Deleted.'))
     return redirect('mail:templates')

@@ -1,0 +1,5 @@
+{% extends "errors/_page.html" %}{% load i18n %}
+{% block title %}{% translate "الصفحة غير موجودة" %}{% endblock %}{% block code %}404{% endblock %}
+{% block body %}<h1>{% translate "الصفحة غير موجودة" %}</h1>
+<p>{% translate "ربما نُقلت الصفحة أو حُذفت، أو أن الرابط غير صحيح. وإن كان رابط مشاركة أو تحقق، فقد تكون مدته انتهت أو أُلغي." %}</p>
+<a class="btn" href="/">{% translate "الصفحة الرئيسية" %}</a>{% endblock %}

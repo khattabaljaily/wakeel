@@ -6751,3 +6751,150 @@ msgstr "Your company deserves a team that never sleeps"
 
 msgid "عقد توريد"
 msgstr "Supply agreement"
+
+msgid "أدخل مبلغاً صحيحاً بالريال (حتى 5000)."
+msgstr "Enter a whole amount in riyals (up to 5000)."
+
+msgid "إضافة رصيد (ريال، سالب للسحب)"
+msgstr "Add balance (riyals; negative to withdraw)"
+
+msgid "اختر ملفاً أولاً."
+msgstr "Choose a file first."
+
+msgid "اربط صفحة فيسبوك بصلاحية الإعلانات أولاً."
+msgstr "Connect a Facebook Page with the ads permission first."
+
+msgid ""
+"ارفع سجلاً تجارياً أو شهادة ضريبية أو بطاقة عمل، وسيقرأ وكيل بياناتها ويملأ "
+"الحقول الفارغة. تراجعها بعد ذلك قبل الحفظ، ولا يُخصم منك إلا إذا قُرئت."
+msgstr ""
+"Upload a commercial registration, a tax certificate or a business card: "
+"Wakeel reads its details and fills the empty fields. You review them before "
+"saving, and you are charged only if it was read."
+
+msgid "السعر"
+msgstr "Price"
+
+msgid "الصفحة غير موجودة"
+msgstr "Page not found"
+
+msgid "المبلغ (ريال، سالب للسحب)"
+msgstr "Amount (riyals; negative to withdraw)"
+
+msgid "المتأخرة عن موعدها فقط"
+msgstr "Overdue only"
+
+msgid "الورق الرسمي"
+msgstr "Letterhead"
+
+msgid "املأ من الورقة"
+msgstr "Fill from the paper"
+
+msgid "انتهت صلاحية الصفحة"
+msgstr "This page has expired"
+
+msgid ""
+"بقيت الصفحة مفتوحة مدة طويلة، أو سُجّل الخروج في نافذة أخرى، فلم يُحفظ ما "
+"أرسلته. ارجع إلى الصفحة وحدّثها، ثم أرسل مرة أخرى."
+msgstr ""
+"The page was open for a long time, or you signed out in another window, so "
+"what you sent was not saved. Go back, reload the page and send it again."
+
+msgid "بيان"
+msgstr "Statement"
+
+msgid "تجاوز موعد نشره"
+msgstr "Past its publishing time"
+
+msgid "تعذّر فهم الطلب"
+msgstr "The request could not be understood"
+
+msgid "تعذّرت قراءة الورقة. لم يُخصم منك شيء."
+msgstr "The paper could not be read. You were not charged."
+
+msgid "تهنئة"
+msgstr "Greeting"
+
+msgid "حالة طلب حذف البيانات"
+msgstr "Data deletion request status"
+
+msgid "حذف البيانات"
+msgstr "Data deletion"
+
+msgid "حقولك ممتلئة أصلاً، فلم يُغيَّر شيء."
+msgstr "Your fields are already filled, so nothing was changed."
+
+msgid "خطوات وقائمة"
+msgstr "Steps and list"
+
+msgid "رأي عميل"
+msgstr "Customer review"
+
+msgid ""
+"ربما نُقلت الصفحة أو حُذفت، أو أن الرابط غير صحيح. وإن كان رابط مشاركة أو "
+"تحقق، فقد تكون مدته انتهت أو أُلغي."
+msgstr ""
+"The page may have moved or been deleted, or the link is wrong. If it is a "
+"sharing or verification link, it may have expired or been cancelled."
+
+msgid "رمز التأكيد:"
+msgstr "Confirmation code:"
+
+msgid "طلب حذف بيانات من Meta"
+msgstr "Data deletion request from Meta"
+
+msgid "طلبات حذف البيانات من Meta"
+msgstr "Data deletion requests from Meta"
+
+msgid "عرض ترويجي"
+msgstr "Promotion"
+
+msgid "عرض منتج"
+msgstr "Product showcase"
+
+msgid "عنوان ضخم"
+msgstr "Big headline"
+
+msgid "غلاف صورة"
+msgstr "Photo cover"
+
+msgid "قرأ وكيل بيانات الورقة وملأ الحقول الفارغة. راجعها قبل الحفظ."
+msgstr ""
+"Wakeel read the paper and filled the empty fields. Review them before saving."
+
+msgid "كيف تحذف بياناتك من وكيل، بما فيها ما وصلنا من فيسبوك وإنستغرام."
+msgstr ""
+"How to delete your data from Wakeel, including what we received from "
+"Facebook and Instagram."
+
+msgid "لا تملك صلاحية فتح هذه الصفحة"
+msgstr "You do not have access to this page"
+
+msgid "لدى الشركة ورقة رسمية؟"
+msgstr "Does the company have an official paper?"
+
+msgid ""
+"محاولات دخول خاطئة كثيرة. انتظر ربع ساعة ثم حاول مرة أخرى، أو استعد كلمة "
+"المرور."
+msgstr ""
+"Too many wrong sign-in attempts. Wait a quarter of an hour and try again, or "
+"reset your password."
+
+msgid "مهمة عامة"
+msgstr "General task"
+
+msgid ""
+"هذه الصفحة لدور آخر في الشركة. إن كنت تحتاجها فاطلب من مالك الشركة أو مديرها "
+"تغيير دورك."
+msgstr ""
+"This page is for another role in the company. If you need it, ask the "
+"company's owner or an administrator to change your role."
+
+msgid ""
+"وصل الطلب ناقصاً أو بصيغة غير صحيحة. ارجع إلى الصفحة السابقة وحاول مرة أخرى."
+msgstr ""
+"The request arrived incomplete or malformed. Go back to the previous page "
+"and try again."
+
+msgid "وكيل يقرأ الورقة…"
+msgstr "Wakeel is reading the paper…"

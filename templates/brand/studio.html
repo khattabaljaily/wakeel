@@ -16,7 +16,8 @@
     <div class="progress mt-1" style="height:6px"><div class="progress-bar" style="width:{% widthratio made total 100 %}%"></div></div>
   </div>
   <div>
-    {% if not kit.symbol and has_name %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#kitModal"><i class="bi bi-stars"></i> {% translate "Create the whole kit" %}</button>
+    {% if not membership.can_manage %}{% if not kit.symbol or remaining %}<div class="small-muted" style="max-width:260px">{% translate "The owner or an administrator orders the whole kit and chooses the logo. You can make single pieces below." %}</div>{% endif %}
+    {% elif not kit.symbol and has_name %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#kitModal"><i class="bi bi-stars"></i> {% translate "Create the whole kit" %}</button>
       {% if discount %}<div class="small-muted mt-1">{% blocktranslate with n=discount %}{{ n }}% off everything{% endblocktranslate %}</div>{% endif %}
       <div class="small-muted mt-1">{% translate "The whole kit" %}: {% for value, label, total, logo, later, now in totals %}{{ label }} <b>{{ total }}</b>{% if not forloop.last %} · {% endif %}{% endfor %}</div>
     {% elif kit.symbol and remaining %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#restModal"><i class="bi bi-stars"></i> {% translate "Make the rest of the kit" %}</button>

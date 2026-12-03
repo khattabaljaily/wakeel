@@ -28,7 +28,7 @@
     <div class="list-group-item d-flex justify-content-between gap-2">
       <div><div class="fw-semibold"><span dir="ltr">{{ r.created_at|date:"Y-m-d H:i" }}</span>{% if r.user %} · <span dir="auto">{{ r.user.first_name|default:r.user.email }}</span>{% endif %}</div>
         <div class="small">{% for a in r.answers.all %}<div><b dir="auto">{{ a.question.text }}</b>: <span dir="auto">{{ a.shown }}</span></div>{% endfor %}</div></div>
-      <form method="post" action="{% url 'forms:response_delete' f.pk r.pk %}" data-confirm="{% translate 'This answer will be deleted.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-sm" aria-label="{% translate 'Delete' %}"><i class="bi bi-trash"></i></button></form>
+      {% if membership.can_manage %}<form method="post" action="{% url 'forms:response_delete' f.pk r.pk %}" data-confirm="{% translate 'This answer will be deleted.' %}" data-confirm-yes="{% translate 'Delete' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-sm" aria-label="{% translate 'Delete' %}"><i class="bi bi-trash"></i></button></form>{% endif %}
     </div>
   {% endfor %}</div>
 </div>

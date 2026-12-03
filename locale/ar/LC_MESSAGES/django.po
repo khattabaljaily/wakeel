@@ -8132,6 +8132,21 @@ msgstr "سأل مارد سؤالاً عن مستند"
 msgid "The balance is added once the payment is confirmed."
 msgstr "يُضاف الرصيد بعد تأكيد الدفع."
 
+msgid "The whole kit"
+msgstr "الطقم كاملاً"
+
+msgid ""
+"Now %(now)s for the logo, then %(later)s for the other pieces. Total: "
+"%(total)s."
+msgstr "الآن %(now)s للشعار، ثم %(later)s لباقي القطع. المجموع: %(total)s."
+
+msgid ""
+"You pay for the logo only now. After you choose your logo, you can make the "
+"other pieces in one payment."
+msgstr ""
+"تدفع الآن ثمن الشعار فقط. وبعد أن تختار شعارك يمكنك إنشاء باقي القطع بدفعة "
+"واحدة."
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك المروس."
 

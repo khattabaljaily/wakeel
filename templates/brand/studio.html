@@ -18,6 +18,7 @@
   <div>
     {% if not kit.symbol and has_name %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#kitModal"><i class="bi bi-stars"></i> {% translate "Create the whole kit" %}</button>
       {% if discount %}<div class="small-muted mt-1">{% blocktranslate with n=discount %}{{ n }}% off everything{% endblocktranslate %}</div>{% endif %}
+      <div class="small-muted mt-1">{% translate "The whole kit" %}: {% for value, label, total, logo, later, now in totals %}{{ label }} <b>{{ total }}</b>{% if not forloop.last %} · {% endif %}{% endfor %}</div>
     {% elif kit.symbol and remaining %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#restModal"><i class="bi bi-stars"></i> {% translate "Make the rest of the kit" %}</button>
       <div class="small-muted mt-1">{% blocktranslate with n=remaining %}{{ n }} pieces left{% endblocktranslate %}</div>
     {% elif kit.symbol %}<span class="badge text-bg-success">{% translate "Your kit is complete" %}</span>{% endif %}
@@ -34,6 +35,7 @@
     </div>
     <div class="wk-card-body">
       <h3 class="h6 d-flex justify-content-between"><span>{{ c.name }}</span>{% if c.working %}<span class="badge text-bg-info">{% translate "Working" %}</span>{% elif c.asset %}<span class="badge text-bg-success">{{ c.asset.get_tier_display }}</span>{% endif %}</h3>
+      <div class="d-flex flex-wrap gap-2 mb-2" data-card-prices="{{ c.key }}">{% for value, label, quote, note in c.prices %}<span class="badge text-bg-light border fw-normal">{{ label }}: <b>{{ quote.amount }}</b></span>{% endfor %}</div>
       <div class="d-flex flex-wrap gap-2">
         {% if c.working %}<a class="btn btn-sm btn-light" href="{% url 'brand:detail' c.working.pk %}">{% translate "Open" context "open the result" %}</a>
         {% else %}
@@ -77,12 +79,12 @@
   <input type="hidden" name="expected_points" value="">
   <div class="modal-header"><h2 class="modal-title h5">{% translate "Create the whole kit" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
   <div class="modal-body">
-    {% if discount %}<p class="small-muted">{% blocktranslate with n=discount %}It starts with your logo: three concepts to choose from. Once you choose, you can make every other piece at {{ n }}% off in one click.{% endblocktranslate %}</p>{% endif %}
+    {% if discount %}<p class="small-muted">{% blocktranslate with n=discount %}It starts with your logo: three concepts to choose from. Once you choose, you can make every other piece at {{ n }}% off in one click.{% endblocktranslate %}</p>{% else %}<p class="small-muted">{% translate "You pay for the logo only now. After you choose your logo, you can make the other pieces in one payment." %}</p>{% endif %}
     <fieldset class="mb-3"><legend class="h6">{% translate "Quality" context "presentation quality" %}</legend>
-      {% for value, label, total, logo in totals %}
+      {% for value, label, total, logo, later, now in totals %}
       <label class="d-flex gap-2 align-items-start border rounded-3 p-3 mb-2"><input type="radio" class="form-check-input mt-1" name="tier" value="{{ value }}" data-points="{{ logo.total }}"{% if value == 'premium' %} checked{% endif %}>
         <span class="flex-grow-1"><span class="d-flex justify-content-between"><b>{{ label }}</b><span class="badge text-bg-light border" dir="ltr">{{ logo.amount }}</span></span>
-          <small class="small-muted">{% if discount %}{% blocktranslate with t=total %}Today you pay for the logo; the whole kit comes to {{ t }} with the discount.{% endblocktranslate %}{% else %}{% translate "Your brand kit" %}: {{ total }}{% endif %}</small></span></label>
+          <small class="small-muted">{% if discount %}{% blocktranslate with t=total %}Today you pay for the logo; the whole kit comes to {{ t }} with the discount.{% endblocktranslate %}{% else %}{% blocktranslate with now=now later=later total=total %}Now {{ now }} for the logo, then {{ later }} for the other pieces. Total: {{ total }}.{% endblocktranslate %}{% endif %}</small></span></label>
       {% endfor %}
     </fieldset>
     <label class="form-label" for="kit-note">{% translate "Anything to tell the designer?" %}</label><textarea class="form-control" id="kit-note" name="note" rows="3" maxlength="500" dir="auto"></textarea>

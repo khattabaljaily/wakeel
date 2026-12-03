@@ -76,6 +76,17 @@ class PriceTests(Base):
                     self.assertEqual(Job.objects.get().charge_txn.delta, -shown.total)
                     Wallet.objects.filter(company=self.company).update(balance=before)
 
+    def test_every_price_is_on_the_page_before_anything_is_pressed(self):
+        page = self.client.get(reverse('brand:studio'), headers={'accept-language': 'en'}).content.decode()
+        for element in service.ELEMENTS:
+            card = page.split(f'data-card-prices="{element}"')[1].split('</div>')[0]
+            for tier in ('standard', 'premium'):
+                self.assertIn(service.quote(element, tier).amount, card)
+        for _value, _label, total, _logo, later, _now in self.client.get(reverse('brand:studio')).context['totals']:
+            self.assertIn(total, page)
+            self.assertIn(later, page)
+        self.assertEqual(sum(service.quote(e, 'standard').total for e in service.ELEMENTS), service.kit_total('standard'))
+
     def test_the_owner_prices_are_the_ones_charged(self):
         self.assertEqual(service.quote('logo', 'standard').total, 5000)
         self.assertEqual(service.quote('logo', 'premium').total, 12000)

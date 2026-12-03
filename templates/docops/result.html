@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n wakeel %}
 {% block title %}{{ op.get_kind_display }} · {{ record.title }}{% endblock %}
 {% block page_title %}{{ op.get_kind_display }}{% if op.language %} <span class="small-muted">· {{ op.get_language_display }}</span>{% endif %}{% endblock %}
 {% block subtitle %}<div class="subtitle" dir="auto">{{ record.title }} · {{ op.get_tier_display }}{% if op.length %} · {{ op.get_length_display }}{% endif %} · {{ op.created_at|date:"Y-m-d H:i" }}</div>{% endblock %}
@@ -14,7 +14,7 @@
   <h2 class="h5">{% translate "Working on it…" %}</h2>
   <p class="small-muted">{% translate "This can take a few minutes for the original design. You can leave this page: the result is kept in the document's results." %}</p></div></div>
 {% elif op.status == 'failed' %}
-<div class="alert alert-danger" role="alert">{{ op.error|default:_("The service had a problem. You were not charged; please try again.") }} <strong>{% translate "You were not charged." %}</strong></div>
+<div class="alert alert-danger" role="alert">{{ op.error|in_reader_language|default:_("The service had a problem. You were not charged; please try again.") }} <strong>{% translate "You were not charged." %}</strong></div>
 {% else %}
 {% if op.was_cut %}<div class="alert alert-warning">{% blocktranslate with read=op.pages total=op.pages_total %}Only the first {{ read }} of {{ total }} pages were read.{% endblocktranslate %}</div>{% endif %}
 <div class="wk-card" dir="{% if op.is_rtl %}rtl{% else %}auto{% endif %}"{% if op.language %} lang="{{ op.language }}"{% endif %}><div class="wk-card-body">

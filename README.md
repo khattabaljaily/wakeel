@@ -54,6 +54,18 @@ To add a layout: write `designs/<key>.html` (extend `base.html`, use `var(--bg) 
 - **Best hours**: the hours (in the company's timezone) with the best results, once at least 3 posts exist in the same hour.
 - **Monthly report**: in the first days of a month the worker writes the previous month's report (`MonthlyReport`: totals, top posts, what worked, three recommendations), emails the client when the auto planner has a client email, and notifies the team. Reports have a secret share link (`/report/<token>/`).
 
+### Company identity studio and the rest of the product
+
+`/app/ai/identity/` (apps/brand) designs the pieces of the identity; owners and admins tie them to the company:
+
+- **Choose the logo**: the logo, the three colours and the two fonts become the company's identity (Company fields), the one source every new piece, post, presentation and letter is made from.
+- **Letterhead**: *Make it the company letterhead* stores a studio letterhead as the company letterhead of a language (apps/identity), the page documents are printed on.
+- **E-mail signature**: becomes an e-mail template of the company mailbox (apps/mail), with the logo sent inside each message.
+- **Invoice / receipt**: the PDF is kept in the library and read into a document template with blanks (apps/documents, the free template import).
+- Summaries and translations from the AI services carry the company's name and colour in their PDF files.
+
+Editors make single pieces; choosing the logo, ordering the whole kit, deleting a piece and the links above are for owners and admins.
+
 ### Language and dialect versions, evergreen reposts
 
 - **Versions**: from the post editor, *New version of this post* writes a copy in Modern Standard Arabic, Gulf, Sudanese, Egyptian or Levantine Arabic, or English (`apps/content/copies.py`). The copy keeps the design and date, is linked to the original (`Post.source_post`, `Post.language`) and waits for review.

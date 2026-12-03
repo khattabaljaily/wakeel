@@ -78,7 +78,7 @@ def owned_by(company):
 
 @_editors
 def studio(request):
-    kit = service.get_kit()
+    kit = service.get_kit(create=False)
     company = request.company
     sections, made = [], 0
     owned = owned_by(company)
@@ -182,8 +182,11 @@ def detail(request, pk):
     grouped = {f.pk for d in designs for f in d['images'] + ([d['pdf']] if d['pdf'] else [])}
     shown = [f for f in shown if f.pk not in grouped]
     from django.conf import settings
-    adopt = asset.element == 'letterhead' and asset.status == BrandAsset.DONE and request.membership.can_manage
-    return render(request, 'brand/detail.html', {'adopt': adopt, 'languages': settings.LANGUAGES, 'main_language': request.company.main_language,
+    done_manager = asset.status == BrandAsset.DONE and request.membership.can_manage
+    adopt = asset.element == 'letterhead' and done_manager
+    signatures = [f for f in files if SIGNATURE_FILE.match(f.name)] if asset.element == 'email_signature' and done_manager else []
+    as_template = [f for f in files if f.name.endswith('.pdf')][:3] if asset.element in TEMPLATE_ELEMENTS and done_manager else []
+    return render(request, 'brand/detail.html', {'adopt': adopt, 'signatures': signatures, 'as_template': as_template, 'languages': settings.LANGUAGES, 'main_language': request.company.main_language,
                                                   'a': asset, 'name': NAMES[asset.element], 'files': shown, 'concepts': concepts, 'designs': designs,
                                                   'images': [f for f in shown if f.name.endswith('.png')], 'others': [f for f in shown if not f.name.endswith('.png')]})
 
@@ -264,6 +267,70 @@ def adopt_letterhead(request, pk):
     audit.record(request, 'brand.letterhead_adopted', f'{asset.pk}:{name}', language=language)
     messages.success(request, _('This is now your letterhead: documents in this language are printed on it.'))
     return redirect('identity:letterheads')
+
+
+SIGNATURE_FILE = re.compile(r'^signature-\d-[a-z]+\.html$')
+TEMPLATE_ELEMENTS = {'invoice': 'finance', 'receipt': 'finance'}       # studio pieces that become document templates, and their folder
+
+
+@_managers
+@require_POST
+def adopt_signature(request, pk):
+    """An e-mail signature designed in the studio becomes an e-mail template of the company mailbox: the message, then the
+    signature with the company logo (sent inside the message, so every mail app shows it)."""
+    from apps.mail import htmlsafe
+    from apps.mail.models import MailTemplate
+    asset = _asset(pk)
+    name = request.POST.get('name', '')
+    f = asset.files.filter(name=name).first() if asset.element == 'email_signature' and asset.status == BrandAsset.DONE and SIGNATURE_FILE.match(name) else None
+    if f is None:
+        raise Http404
+    with f.file.storage.open(f.file.name, 'rb') as handle:
+        signature = handle.read().decode('utf-8', 'replace')
+    signature = re.sub(r'src="[^"]*logo-for-email\.png"', 'src="{{logo}}"', signature)
+    company = request.company
+    rtl = company.main_language in ('ar', 'fa')
+    html, _images = htmlsafe.clean(f'<div dir="{"rtl" if rtl else "ltr"}" style="font-size:15px;line-height:1.6;color:#18181b">{{{{body}}}}</div>'
+                                   f'<p><br></p>{signature}', template=True)
+    if html.count('{{body}}') != 1:
+        raise Http404
+    who = (asset.person or {}).get('name', '')
+    first = not MailTemplate.objects.exists()
+    template = MailTemplate.objects.create(company=company, name=(f"{_('Signature')} · {who}" if who else str(_('Signature')))[:120],
+                                           language=company.main_language, style='signature', html=html, is_default=first,
+                                           created_by=request.user)
+    audit.record(request, 'brand.signature_adopted', f'{asset.pk}:{name}', template=template.pk)
+    messages.success(request, _('The signature is now an e-mail template of your mailbox. Choose it when you write, or make it the default.'))
+    return redirect('mail:templates')
+
+
+@_managers
+@require_POST
+def adopt_template(request, pk):
+    """An invoice or a receipt designed in the studio becomes a document template: the PDF is kept in the library and read into a
+    template with blanks (the same free reading as any uploaded paper)."""
+    from django.core.files.base import ContentFile
+    from apps.documents import jobs as doc_jobs
+    from apps.library.models import Record
+    asset = _asset(pk)
+    name = request.POST.get('name', '')
+    f = asset.files.filter(name=name).first() if asset.element in TEMPLATE_ELEMENTS and asset.status == BrandAsset.DONE and name.endswith('.pdf') else None
+    if f is None:
+        raise Http404
+    if doc_jobs.imports_left(request.company) <= 0:
+        messages.error(request, _('You have imported the free templates allowed for today. Try again tomorrow.'))
+        return redirect('brand:detail', pk=pk)
+    with f.file.storage.open(f.file.name, 'rb') as handle:
+        data = handle.read()
+    title = str(NAMES[asset.element])
+    record = Record(company=request.company, title=title, doc_type=title, category=TEMPLATE_ELEMENTS[asset.element],
+                    content_type='application/pdf', size=len(data), uploaded_by=request.user,
+                    notes=str(_('Designed in the company identity studio.')))
+    record.file.save('design.pdf', ContentFile(data), save=False)
+    record.save()
+    job = doc_jobs.queue_import(request.company, request.user, record)
+    audit.record(request, 'brand.template_adopted', f'{asset.pk}:{name}', record=record.pk)
+    return redirect('documents:working', pk=job.pk)
 
 
 @_managers

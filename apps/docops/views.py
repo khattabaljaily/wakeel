@@ -107,6 +107,8 @@ def download(request, pk, fmt):
     language = operation.language or ('ar' if rtl else 'en')
     markdown = operation.kind == Operation.SUMMARIZE and operation.tier != Operation.STANDARD
     text = summarize.summary_markup(operation.text) if markdown else operation.text
+    # A result is sent out in the company's name: its files carry the company's name and colour, not Wakeel's.
+    brand_name = request.company.name_for(language) or request.company.name
     with translation.override(language):
         title = f'{record.title} — {operation.get_kind_display()}'
         try:
@@ -117,7 +119,7 @@ def download(request, pk, fmt):
             if fmt == 'pdf':
                 if markdown:
                     pdf = summarize.formatted_pdf(operation.text, language, title=record.title, subtitle=operation.get_kind_display(),
-                                                  brand='Wakeel', accent='#6d5ef8')
+                                                  brand=brand_name, accent=request.company.primary_color or '#6d5ef8')
                 else:
                     pdf = render.text_pdf(text, language, title)
                 return _attachment(pdf, f'{name}.pdf', 'application/pdf')
@@ -125,7 +127,7 @@ def download(request, pk, fmt):
                 return _attachment(design_docx.build(operation.data['design']), f'{name}.docx', DOCX)
             design = summarize.premium_design(
                 operation.text, language, title=record.title, date=operation.created_at.strftime('%Y-%m-%d'),
-                eyebrow=f"{_('Summary')} · Wakeel",
+                eyebrow=f"{_('Summary')} · {brand_name}",
                 footer=_('Written by AI from the uploaded file. Check it before you rely on it.'))
             if fmt == 'designed-pdf':
                 return _attachment(summarize.premium_pdf(design), f'{name}.pdf', 'application/pdf')

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n wakeel %}
 {% block title %}{{ name }}{% endblock %}
 {% block page_title %}{{ name }}{% endblock %}
 {% block subtitle %}<div class="subtitle">{{ a.get_tier_display }} · {{ a.created_at|date:"Y-m-d H:i" }}</div>{% endblock %}
@@ -13,7 +13,7 @@
 <div class="wk-card" role="status" id="assetWorking" data-job="{{ a.job_id }}"><div class="wk-card-body text-center py-5"><div class="spinner-border mb-3"></div><h2 class="h5">{% translate "Working on it…" %}</h2>
   <p class="small-muted">{% translate "A design can take a minute or two. You can leave this page: the result waits in the studio." %}</p></div></div>
 {% elif a.status == 'failed' %}
-<div class="alert alert-danger" role="alert">{{ a.error|default:_("The service had a problem. You were not charged; please try again.") }} <strong>{% translate "You were not charged." %}</strong></div>
+<div class="alert alert-danger" role="alert">{{ a.error|in_reader_language|default:_("The service had a problem. You were not charged; please try again.") }} <strong>{% translate "You were not charged." %}</strong></div>
 {% else %}
 {% if concepts %}
 <div class="wk-card mb-3"><div class="wk-card-body">
@@ -47,6 +47,16 @@
   </div>
 </div></div>
 {% endif %}
+{% if signatures %}<div class="wk-card mb-3"><div class="wk-card-body"><h2 class="h5">{% translate "Use it in the company e-mail" %}</h2>
+  <p class="small-muted">{% translate "The signature becomes an e-mail template of your mailbox, with your logo sent inside each message." %}</p>
+  <div class="d-flex flex-wrap gap-2">{% for f in signatures %}<form method="post" action="{% url 'brand:adopt_signature' a.pk %}" data-once>{% csrf_token %}<input type="hidden" name="name" value="{{ f.name }}">
+    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-envelope-check"></i> {% blocktranslate with n=forloop.counter %}Use signature {{ n }}{% endblocktranslate %}</button></form>{% endfor %}</div>
+</div></div>{% endif %}
+{% if as_template %}<div class="wk-card mb-3"><div class="wk-card-body"><h2 class="h5">{% translate "Make it a document template" %}</h2>
+  <p class="small-muted">{% translate "Wakeel reads the design and makes a template with blanks: then you fill it in the documents section whenever you need one. Free, a few a day." %}</p>
+  <div class="d-flex flex-wrap gap-2">{% for f in as_template %}<form method="post" action="{% url 'brand:adopt_template' a.pk %}" data-once>{% csrf_token %}<input type="hidden" name="name" value="{{ f.name }}">
+    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-richtext"></i> {% if as_template|length > 1 %}{% blocktranslate with n=forloop.counter %}Template from design {{ n }}{% endblocktranslate %}{% else %}{% translate "Make it a document template" %}{% endif %}</button></form>{% endfor %}</div>
+</div></div>{% endif %}
 {% if adopt and not designs %}{% for f in images %}{% if forloop.first %}<div class="wk-card mb-3"><div class="wk-card-body"><h2 class="h5">{% translate "Print your documents on it" %}</h2>
   <p class="small-muted">{% translate "Documents are printed on the company letterhead of their language. Choose the language this letterhead is for." %}</p>{% include "brand/_adopt_letterhead.html" %}</div></div>{% endif %}{% endfor %}{% endif %}
 {% if files %}

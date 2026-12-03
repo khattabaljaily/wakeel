@@ -14,5 +14,7 @@ urlpatterns = [
     path('<int:pk>/file/<path:name>', views.file, name='file'),
     path('<int:pk>/zip/', views.zip_all, name='zip'),
     path('<int:pk>/letterhead/', views.adopt_letterhead, name='adopt_letterhead'),
+    path('<int:pk>/signature/', views.adopt_signature, name='adopt_signature'),
+    path('<int:pk>/template/', views.adopt_template, name='adopt_template'),
     path('<int:pk>/delete/', views.delete, name='delete'),
 ]

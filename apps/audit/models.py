@@ -38,6 +38,7 @@ class AuditEvent(CompanyScopedModel):
     FORM_RESPONSE_DELETED, FORM_QUESTION_DELETED, CONTACT_LOG_DELETED = 'form.response_deleted', 'form.question_deleted', 'contact.log_deleted'
     BRAND_CREATED, BRAND_KIT_STARTED, BRAND_KIT_REST = 'brand.created', 'brand.kit_started', 'brand.kit_rest'
     BRAND_LOGO_CHOSEN, BRAND_DELETED, BRAND_LETTERHEAD = 'brand.logo_chosen', 'brand.deleted', 'brand.letterhead_adopted'
+    BRAND_SIGNATURE, BRAND_TEMPLATE = 'brand.signature_adopted', 'brand.template_adopted'
     ACTIONS = {
         DOC_QR_CHANGED: _('Added or removed the verification QR code of a document'),
         DOC_PRINTED_VERIFIABLE: _('Opened a document with a verification QR code for printing'),
@@ -110,6 +111,8 @@ class AuditEvent(CompanyScopedModel):
         BRAND_LOGO_CHOSEN: _('Chose the company logo (its colours and fonts became the identity)'),
         BRAND_DELETED: _('Deleted a piece of the company identity'),
         BRAND_LETTERHEAD: _('Made a studio design the company letterhead'),
+        BRAND_SIGNATURE: _('Made a studio e-mail signature a template of the company mailbox'),
+        BRAND_TEMPLATE: _('Made a studio design a document template'),
     }
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')

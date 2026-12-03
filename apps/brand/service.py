@@ -54,9 +54,12 @@ def kit_total(tier):
     return sum(quote(e, tier, True).total for e in ELEMENTS)
 
 
-def get_kit():
+def get_kit(create=True):
+    """The company's brand kit. Pages that only show it pass create=False: opening a page never writes (Khattab Test KT-15)."""
     kit = BrandKit.objects.first()
-    return kit or BrandKit.objects.create()
+    if kit is None:
+        kit = BrandKit.objects.create() if create else BrandKit()
+    return kit
 
 
 def _logo_png(company):
@@ -122,7 +125,7 @@ def refusal(company, element, tier):
         return _('This option is not available yet.')
     if not company.name:
         return _('Add your company name in the company details first.')
-    if element in NEEDS_SYMBOL and not get_kit().symbol:
+    if element in NEEDS_SYMBOL and not get_kit(create=False).symbol:
         return _('Create and choose your logo first: its versions are made from it.')
     return ''
 

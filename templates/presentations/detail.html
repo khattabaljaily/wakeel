@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n wakeel %}
 {% block title %}{{ p.title }}{% endblock %}
 {% block page_title %}<span dir="auto">{{ p.title }}</span>{% endblock %}
 {% block subtitle %}<div class="subtitle">{{ p.get_tier_display }} · {{ p.get_language_display }} · {% blocktranslate count n=p.slides %}{{ n }} slide{% plural %}{{ n }} slides{% endblocktranslate %} · {{ p.created_at|date:"Y-m-d H:i" }}</div>{% endblock %}
@@ -14,7 +14,7 @@
   <h2 class="h5">{% translate "Working on it…" %}</h2>
   <p class="small-muted">{% translate "Building the slides takes a few minutes. You can leave this page: the result waits in your presentations." %}</p></div></div>
 {% elif p.status == 'failed' %}
-<div class="alert alert-danger" role="alert">{{ p.error|default:_("The service had a problem. You were not charged; please try again.") }} <strong>{% translate "You were not charged." %}</strong></div>
+<div class="alert alert-danger" role="alert">{{ p.error|in_reader_language|default:_("The service had a problem. You were not charged; please try again.") }} <strong>{% translate "You were not charged." %}</strong></div>
 {% else %}
 <div class="wk-card"><div class="wk-card-body">
   <object data="{% url 'presentations:file' p.pk 'preview' %}#toolbar=0&navpanes=0" type="application/pdf" style="width:100%;height:70vh"><p class="small-muted">{% translate "Your browser cannot show the preview. Download the PowerPoint." %}</p></object>

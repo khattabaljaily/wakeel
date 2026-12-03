@@ -84,3 +84,30 @@ def inbox_count(company):
         return 0
     from apps.inbox.models import InboxItem
     return InboxItem.objects.filter(company=company, status=InboxItem.Status.NEW).exclude(category=InboxItem.Category.SPAM).count()
+
+
+_REVERSE = {}
+
+
+def _reverse(language):
+    """{translated text: source text} of one interface language (built once per process)."""
+    if language not in _REVERSE:
+        from django.utils.translation import trans_real
+        catalog = trans_real.translation(language)._catalog
+        _REVERSE[language] = {str(v): k for k, v in catalog.items() if isinstance(k, str) and v}
+    return _REVERSE[language]
+
+
+@register.filter
+def in_reader_language(text):
+    """A message saved in the language of whoever started the work (a failed job's reason), shown in the reader's language when it
+    is one of the app's own texts (Khattab Test KT-25). Anything else is shown as it was saved."""
+    from django.conf import settings
+    from django.utils.translation import gettext
+    if not text:
+        return text
+    for code, _name in settings.INTERFACE_LANGUAGES:
+        source = _reverse(code).get(str(text))
+        if source:
+            return gettext(source)
+    return text

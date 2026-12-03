@@ -280,3 +280,20 @@ class SafeNextTests(TestCase):
                 self.assertEqual(response.status_code, 302)
                 self.assertFalse(response['Location'].startswith(('http', '//', 'javascript')), (url, bad, response['Location']))
             self.assertEqual(self.client.post(url, {'next': '/app/tasks/'})['Location'], '/app/tasks/')
+
+
+class ReaderLanguageTests(TestCase):
+    """Khattab Test KT-25: a failure reason saved in Arabic reads in English for an English reader."""
+
+    def test_saved_message_follows_the_reader(self):
+        from django.utils import translation
+        from apps.core.templatetags.wakeel import in_reader_language
+        source = 'The service had a problem. You were not charged; please try again.'
+        with translation.override('ar'):
+            arabic = translation.gettext(source)
+        self.assertNotEqual(arabic, source)
+        with translation.override('en'):
+            self.assertEqual(in_reader_language(arabic), source)
+        with translation.override('ar'):
+            self.assertEqual(in_reader_language(arabic), arabic)
+            self.assertEqual(in_reader_language('نص لا يعرفه الفهرس'), 'نص لا يعرفه الفهرس')

@@ -8287,6 +8287,46 @@ msgstr ""
 msgid "made by the AI"
 msgstr "صنعه الذكاء الاصطناعي"
 
+msgid ""
+"The signature is now an e-mail template of your mailbox. Choose it when you "
+"write, or make it the default."
+msgstr ""
+"صار التوقيع قالب بريد في صندوق شركتك. اختره عند الكتابة، أو اجعله القالب "
+"الافتراضي."
+
+msgid "Designed in the company identity studio."
+msgstr "صُمّم في استوديو هوية الشركة."
+
+msgid "Use it in the company e-mail"
+msgstr "استخدمه في بريد الشركة"
+
+msgid ""
+"The signature becomes an e-mail template of your mailbox, with your logo "
+"sent inside each message."
+msgstr "يصير التوقيع قالب بريد في صندوق شركتك، ويُرسل شعارك داخل كل رسالة."
+
+msgid "Use signature %(n)s"
+msgstr "استخدم التوقيع %(n)s"
+
+msgid "Make it a document template"
+msgstr "اجعله قالب مستند"
+
+msgid ""
+"Wakeel reads the design and makes a template with blanks: then you fill it "
+"in the documents section whenever you need one. Free, a few a day."
+msgstr ""
+"يقرأ وكيل التصميم ويصنع منه قالباً بفراغات، تملؤه في قسم المستندات كلما "
+"احتجته. مجاناً، بعدد محدود في اليوم."
+
+msgid "Template from design %(n)s"
+msgstr "قالب من التصميم %(n)s"
+
+msgid "Made a studio e-mail signature a template of the company mailbox"
+msgstr "جعل توقيع بريد من الاستوديو قالباً لصندوق بريد الشركة"
+
+msgid "Made a studio design a document template"
+msgstr "جعل تصميماً من الاستوديو قالب مستند"
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 

@@ -321,3 +321,49 @@ class StudioHygieneTests(Base):
         self.assertLessEqual(len(after), len(before))
         self.assertTrue(storage.exists(self.company.logo.name))
         storage.delete(self.company.logo.name)
+
+
+class StudioLinksTests(Base):
+    """Linking the studio to the rest of the product (2026-12-03): the e-mail signature becomes a template of the company mailbox,
+    an invoice or a receipt becomes a document template, and opening the studio writes nothing (KT-15)."""
+
+    def test_kt15_opening_the_studio_writes_nothing(self):
+        self.client.get(reverse('brand:studio'))
+        self.assertFalse(BrandKit.all_companies.exists())
+
+    def test_the_signature_becomes_an_email_template_with_the_logo(self):
+        from apps.mail.models import MailTemplate
+        sig = ('<table dir="rtl"><tr><td><img src="https://YOUR-SITE/logo-for-email.png" width="96" alt="x"></td>'
+               '<td><div style="color:#123456">Sara</div><script>alert(1)</script></td></tr></table>')
+        self.create('email_signature', name='Sara', title='CEO', phone='1', email='s@x.test')
+        self.work({'ok': True, 'files': {'signature-1-classic.html': sig.encode(), 'signature-1-classic.png': png(), 'HOW-TO.txt': b'x'}})
+        asset = BrandAsset.all_companies.get(element='email_signature')
+        self.assertContains(self.client.get(reverse('brand:detail', args=[asset.pk])), reverse('brand:adopt_signature', args=[asset.pk]))
+        self.client.post(reverse('brand:adopt_signature', args=[asset.pk]), {'name': 'signature-1-classic.html'})
+        template = MailTemplate.all_companies.get(company=self.company)
+        self.assertEqual(template.html.count('{{body}}'), 1)
+        self.assertIn('src="{{logo}}"', template.html)
+        self.assertNotIn('script', template.html)
+        self.assertTrue(template.is_default)
+        self.assertEqual(self.client.post(reverse('brand:adopt_signature', args=[asset.pk]), {'name': 'HOW-TO.txt'}).status_code, 404)
+
+    def test_an_invoice_becomes_a_document_template(self):
+        from apps.library.models import Record
+        self.create('invoice')
+        self.work({'ok': True, 'files': {'invoice.pdf': b'%PDF-1.4 invoice', 'invoice.png': png()}})
+        asset = BrandAsset.all_companies.get(element='invoice')
+        response = self.client.post(reverse('brand:adopt_template', args=[asset.pk]), {'name': 'invoice.pdf'})
+        record = Record.all_companies.get(company=self.company)
+        self.assertEqual(record.category, 'finance')
+        job = Job.objects.order_by('-pk').first()
+        self.assertEqual(job.params.get('record_id'), record.pk)
+        self.assertRedirects(response, reverse('documents:working', args=[job.pk]), fetch_redirect_response=False)
+
+    def test_editors_and_strangers_cannot_adopt(self):
+        self.create('invoice')
+        self.work({'ok': True, 'files': {'invoice.pdf': b'%PDF-1.4', 'invoice.png': png()}})
+        asset = BrandAsset.all_companies.get(element='invoice')
+        self.client.force_login(make_user('e2@example.com', self.company, Membership.Role.EDITOR))
+        self.assertEqual(self.client.post(reverse('brand:adopt_template', args=[asset.pk]), {'name': 'invoice.pdf'}).status_code, 403)
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.post(reverse('brand:adopt_template', args=[asset.pk]), {'name': 'invoice.pdf'}).status_code, 404)

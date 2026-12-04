@@ -47,6 +47,14 @@
   </div>
 </div></div>
 {% endif %}
+{% if revise_quote %}<div class="wk-card mb-3"><div class="wk-card-body">
+  <h2 class="h5">{% translate "Edit this design" %}</h2>
+  <p class="small-muted">{% translate "Say what to change. You get a new version, and this one stays." %}</p>
+  <form method="post" action="{% url 'brand:revise' a.pk %}" data-once>{% csrf_token %}<input type="hidden" name="expected_points" value="{{ revise_quote.total }}">
+    <textarea class="form-control mb-2" name="note" rows="2" maxlength="500" required dir="auto" aria-label="{% translate 'What to change' %}" placeholder="{% translate 'For example: make the logo larger, and calm the decoration.' %}"></textarea>
+    <button type="submit" class="btn btn-primary"><i class="bi bi-pencil"></i> {% translate "Edit" %} <span class="badge bg-white bg-opacity-25 ms-1" dir="ltr">{{ revise_quote.amount }}</span></button>
+  </form>
+</div></div>{% endif %}
 {% if signatures %}<div class="wk-card mb-3"><div class="wk-card-body"><h2 class="h5">{% translate "Use it in the company e-mail" %}</h2>
   <p class="small-muted">{% translate "The signature becomes an e-mail template of your mailbox, with your logo sent inside each message." %}</p>
   <div class="d-flex flex-wrap gap-2">{% for f in signatures %}<form method="post" action="{% url 'brand:adopt_signature' a.pk %}" data-once>{% csrf_token %}<input type="hidden" name="name" value="{{ f.name }}">

@@ -165,6 +165,12 @@
       "fixed_cost_usd": 0.07,
       "note": "Measured 2026-11-02 in MyDocHub with the real key on Claude Opus (4 runs): classic $0.058, modern in Arabic $0.069, minimal $0.065, elegant $0.062; the highest seen is used. Not yet measured in Wakeel. Its price is a fixed value set by the owner (price_overrides: $0.24, 2026-11-18)."
     },
+    "brand_revise": {
+      "name_en": "Edit a design",
+      "name_ar": "تعديل تصميم",
+      "fixed_cost_usd": 0.3,
+      "note": "One call of the identity designer that changes a finished piece as the client asks. Cost estimated, not yet measured; price proposed 2026-12-04."
+    },
     "create_form": {
       "name_en": "Create a form or survey",
       "name_ar": "إنشاء نموذج أو استبيان",
@@ -173,6 +179,7 @@
     }
   },
   "price_overrides": {
+    "brand_revise": 2,
     "create_form": 1,
     "generate_mail_template": 1,
     "brand_logo": 5,

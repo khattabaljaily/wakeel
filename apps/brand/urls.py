@@ -11,6 +11,7 @@ urlpatterns = [
     path('kit/start/', views.kit_start, name='kit_start'),
     path('kit/rest/', views.kit_rest, name='kit_rest'),
     path('<int:pk>/', views.detail, name='detail'),
+    path('<int:pk>/revise/', views.revise, name='revise'),
     path('<int:pk>/choose/<int:n>/', views.choose, name='choose'),
     path('<int:pk>/file/<path:name>', views.file, name='file'),
     path('<int:pk>/zip/', views.zip_all, name='zip'),

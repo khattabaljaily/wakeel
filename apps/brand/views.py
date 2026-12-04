@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 from apps.audit import log as audit
 from apps.companies.decorators import company_required
 from apps.credits.charging import get_wallet
+from apps.credits import quote as quotes
 from apps.credits.catalog import money
 from apps.credits.jobs import expected_points
 from apps.identity.models import LetterheadVariant
@@ -223,7 +224,7 @@ def detail(request, pk):
     adopt = asset.element == 'letterhead' and done_manager
     signatures = [f for f in files if SIGNATURE_FILE.match(f.name)] if asset.element == 'email_signature' and done_manager else []
     as_template = [f for f in files if f.name.endswith('.pdf')][:3] if asset.element in TEMPLATE_ELEMENTS and done_manager else []
-    return render(request, 'brand/detail.html', {'adopt': adopt, 'signatures': signatures, 'as_template': as_template, 'languages': settings.LANGUAGES, 'main_language': request.company.main_language,
+    return render(request, 'brand/detail.html', {'revise_quote': quotes.make(service.REVISE) if service.can_revise(asset) else None, 'adopt': adopt, 'signatures': signatures, 'as_template': as_template, 'languages': settings.LANGUAGES, 'main_language': request.company.main_language,
                                                   'a': asset, 'name': NAMES[asset.element], 'files': shown, 'concepts': concepts, 'designs': designs,
                                                   'images': [f for f in shown if f.name.endswith('.png')], 'others': [f for f in shown if not f.name.endswith('.png')]})
 
@@ -302,6 +303,22 @@ def sample(request, element):
     response['Cache-Control'] = 'private, max-age=86400'
     response['X-Content-Type-Options'] = 'nosniff'
     return response
+
+
+@_editors
+@require_POST
+def revise(request, pk):
+    source = _asset(pk)
+    note = request.POST.get('note', '').strip()
+    reason = '' if service.can_revise(source) else _('This option is not available yet.')
+    reason = reason or ('' if note else _('Write what you want changed.')) or service.refusal(request.company, source.element, source.tier)
+    if reason:
+        messages.error(request, reason)
+        return redirect('brand:detail', pk=pk)
+    asset = service.revise(request.company, request.user, source, note, expected_points(request.POST))
+    audit.record(request, 'brand.revised', f'{source.pk}:{asset.pk}')
+    messages.info(request, _('Working on it. This page shows the result as soon as it is ready.'))
+    return redirect('brand:detail', pk=asset.pk)
 
 
 @_managers

@@ -176,6 +176,25 @@ def start(company, user, element, tier, expected_points=None, person=None, note=
     return asset
 
 
+REVISE = 'brand_revise'
+
+
+def can_revise(asset):
+    return asset.status == BrandAsset.DONE and by_designer(asset.element) and bool((asset.design or {}).get('body'))
+
+
+def revise(company, user, source, note, expected_points=None):
+    """A paid change to a finished design: a new design beside the old one, which stays. Returns the new asset."""
+    with transaction.atomic():
+        asset = BrandAsset.objects.create(company=company, element=source.element, tier=source.tier, person=source.person,
+                                          note=note[:500], created_by=user, design={'revise_of': source.pk})
+        job = Job.enqueue(company, Job.Kind.CALL, user, expected_points=expected_points, func=FUNC, service=REVISE,
+                          units='1', pages=1, asset_id=asset.pk, result_url=reverse('brand:detail', args=[asset.pk]))
+        asset.job_id = job.pk
+        asset.save(update_fields=['job_id'])
+    return asset
+
+
 # ── the job ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 def _run(asset, company, job):
     """The work: saves the files (and for the logo its concepts) on the asset; raises AIError on failure."""
@@ -226,6 +245,10 @@ def _design(asset, company, job):
         BrandAsset.objects.filter(pk=asset.pk).update(design={**kept, 'replies': replies})
         return tuple(replies[-1])
 
+    source = BrandAsset.objects.filter(pk=kept['revise_of']).first() if kept.get('revise_of') else None
+    previous = (source.design or {}).get('body', '') if source else ''
+    if kept.get('revise_of') and not previous:
+        raise AIError(_('The design to edit is no longer there. You were not charged.'))
     logo = _logo_png(company)
     facts = designer.facts_of(company, asset.person)
     if asset.element in ('guidelines', 'pattern', 'deck_template'):
@@ -233,7 +256,8 @@ def _design(asset, company, job):
         facts['fonts'] = [company.get_heading_font_display(), company.get_body_font_display()]
     try:
         res = designer.design(chat, facts, logo, settings.BRAND_AI_CAP_USD, names=names,
-                              family=family, note=asset.note, rounds=2 if asset.tier == 'premium' else 1, log=logger.info)
+                              family=family, note=asset.note, previous=previous,
+                              rounds=0 if previous else 2 if asset.tier == 'premium' else 1, log=logger.info)
         files = {'design.html': res['html'].encode()}
         if asset.element == 'email_signature':      # the names the studio's "use as my signature" button reads
             files['signature-1-design.html'] = designer.signature_html(res['body']).encode()

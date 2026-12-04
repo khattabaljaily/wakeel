@@ -602,3 +602,29 @@ class DesignLaneTests(TestCase):
         self.assertEqual(claim_next('other').pk, bare.pk)
         self.assertIsNone(claim_next('other'))
         self.assertEqual(claim_next('design').pk, design.pk)
+
+
+@override_settings(BRAND_AI_PIECES=True, BRAND_TEMPLATE_SALES=False)
+class ReviseTests(TestCase):
+    def setUp(self):
+        self.company = make_company('Edit Co')
+        self.client.force_login(make_user('edit@example.com', self.company))
+        self.company.logo.save('l.png', ContentFile(png('black')), save=True)
+
+    def test_a_change_is_charged_as_shown_runs_once_and_keeps_the_original(self):
+        source = BrandAsset.all_companies.create(company=self.company, element='letterhead', status=BrandAsset.DONE, design={'body': 'OLD-BODY'})
+        shown = self.client.get(reverse('brand:detail', args=[source.pk])).context['revise_quote'].total
+        before = Wallet.objects.get(company=self.company).balance
+        self.client.post(reverse('brand:revise', args=[source.pk]), {'note': 'bigger logo', 'expected_points': shown})
+        self.assertEqual(before - Wallet.objects.get(company=self.company).balance, shown)
+        result = {'html': '<html></html>', 'body': 'NEW-BODY', 'problems': [], 'spent': 0.1, 'shots': {'letterhead': png()}}
+        with mock.patch.object(designer, 'design', return_value=result) as design, mock.patch.object(designer, 'pdf', return_value=b'%PDF'):
+            run_job(Job.objects.get(params__service=service.REVISE))
+        self.assertEqual((design.call_args.kwargs['previous'], design.call_args.kwargs['rounds'], design.call_args.kwargs['note']),
+                         ('OLD-BODY', 0, 'bigger logo'))
+        self.assertEqual(BrandAsset.all_companies.filter(element='letterhead', status=BrandAsset.DONE).count(), 2)
+
+    def test_an_empty_wish_costs_nothing(self):
+        source = BrandAsset.all_companies.create(company=self.company, element='letterhead', status=BrandAsset.DONE, design={'body': 'x'})
+        self.client.post(reverse('brand:revise', args=[source.pk]), {'note': ' '})
+        self.assertFalse(Job.objects.filter(params__service=service.REVISE).exists())

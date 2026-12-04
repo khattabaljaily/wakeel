@@ -8668,3 +8668,24 @@ msgstr "المقاسات والنسخ الأساسية، مستخرجة من ش�
 
 msgid "More versions and sizes, made exactly from your logo."
 msgstr "نسخ ومقاسات أكثر، مستخرجة من شعارك كما هو."
+
+msgid "The design to edit is no longer there. You were not charged."
+msgstr "التصميم المراد تعديله لم يعد موجوداً. لم يُخصم منك شيء."
+
+msgid "Write what you want changed."
+msgstr "اكتب ما تريد تغييره."
+
+msgid "Edit this design"
+msgstr "عدّل هذا التصميم"
+
+msgid "Say what to change. You get a new version, and this one stays."
+msgstr "اكتب ما تريد تغييره. تحصل على نسخة جديدة، وتبقى هذه كما هي."
+
+msgid "For example: make the logo larger, and calm the decoration."
+msgstr "مثلاً: كبّر الشعار، وخفّف الزخرفة."
+
+msgid "Make all remaining pieces"
+msgstr "أنشئ كل القطع المتبقية"
+
+msgid "%(n)s pieces will be designed with one identity, one after another."
+msgstr "ستُصمَّم %(n)s قطعة بهوية واحدة، واحدة بعد الأخرى."

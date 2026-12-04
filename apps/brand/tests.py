@@ -194,7 +194,7 @@ class KitTests(Base):
         before = self.balance()
         self.client.post(reverse('brand:kit_rest'), {'tier': 'standard', 'expected_points': total})
         self.assertEqual((before - self.balance(), BrandAsset.all_companies.count()), (total, len(todo)))
-        self.assertEqual(Job.objects.count(), len(todo))
+        self.assertEqual(Job.objects.exclude(params__func='apps.brand.samples.run').count(), len(todo))     # the studio's free sample job is not a piece
 
     def test_a_kit_is_never_half_bought(self):
         self.kit_with_logo()
@@ -376,3 +376,88 @@ class WorkingPieceTests(Base):
         self.assertEqual(asset.status, BrandAsset.QUEUED)
         self.client.post(reverse('brand:delete', args=[asset.pk]))
         self.assertTrue(BrandAsset.all_companies.filter(pk=asset.pk).exists())
+
+
+class LiveSampleTests(Base):
+    """The studio shows every piece as a sample drawn from the company's own identity, free of charge, drawn once in the background."""
+
+    def status(self):
+        from apps.core.tenancy import company_context
+        from . import samples
+        with company_context(self.company):
+            return samples.status(self.company, service.get_kit(create=False))
+
+    def drawn(self):
+        """Run the sample job the studio queued, with the drawing mocked (a real one is tested below)."""
+        from . import samples
+        self.client.get(reverse('brand:studio'))
+        job = Job.objects.filter(params__func=samples.FUNC).order_by('-pk').first()
+        with mock.patch('apps.brand.samples.render', return_value=png('white')):
+            run_job(job)
+        job.refresh_from_db()
+        return job
+
+    def test_opening_the_studio_queues_one_free_job_and_the_samples_appear(self):
+        from . import samples
+        before = self.balance()
+        self.client.get(reverse('brand:studio'))
+        self.client.get(reverse('brand:studio'))
+        self.assertEqual(Job.objects.filter(params__func=samples.FUNC).count(), 1)        # not one per visit
+        self.assertEqual(self.balance(), before)                                         # free
+        job = self.drawn()
+        self.assertEqual(job.status, Job.Status.DONE)
+        page = self.client.get(reverse('brand:studio'))
+        self.assertContains(page, 'st-paper--sample')
+        self.assertContains(page, 'نموذج من هويتك')
+        self.assertEqual(Job.objects.filter(params__func=samples.FUNC, status=Job.Status.PENDING).count(), 0)   # nothing left to draw
+
+    def test_a_sample_is_served_to_the_company_only_and_only_for_its_own_fingerprint(self):
+        from . import samples
+        self.drawn()
+        fp, have = self.status()
+        self.assertTrue(all(have.values()))
+        url = reverse('brand:sample', args=['letterhead']) + f'?v={fp}'
+        response = self.client.get(url)
+        self.assertEqual((response.status_code, response['Content-Type']), (200, 'image/png'))
+        self.assertEqual(self.client.get(reverse('brand:sample', args=['letterhead']) + '?v=' + '0' * 16).status_code, 404)
+        self.assertEqual(self.client.get(reverse('brand:sample', args=['nothing']) + f'?v={fp}').status_code, 404)
+        self.assertEqual(self.client.get(reverse('brand:sample', args=['letterhead']) + '?v=../../x').status_code, 404)
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.get(url).status_code, 404)                           # another company has no such file
+        self.client.force_login(self.viewer)
+        self.assertEqual(self.client.get(url).status_code, 302)                           # a viewer does not use the studio
+
+    def test_a_new_colour_makes_the_samples_again_and_the_old_ones_go(self):
+        from . import samples
+        self.drawn()
+        old = self.status()[0]
+        self.company.primary_color = '#123456'
+        self.company.save()
+        self.client.get(reverse('brand:studio'))
+        self.assertNotContains(self.client.get(reverse('brand:studio')), f'?v={old}')
+        self.drawn()
+        new = self.status()[0]
+        self.assertNotEqual(old, new)
+        storage = samples.private_storage()
+        self.assertFalse(storage.exists(samples.path(self.company.pk, old, 'letterhead')))
+        self.assertTrue(storage.exists(samples.path(self.company.pk, new, 'letterhead')))
+
+    def test_a_piece_that_cannot_be_drawn_does_not_queue_a_job_on_every_visit(self):
+        from . import samples
+        for _ in range(6):
+            self.client.get(reverse('brand:studio'))
+            job = Job.objects.filter(params__func=samples.FUNC, status=Job.Status.PENDING).first()
+            if job:
+                with mock.patch('apps.brand.samples.render', side_effect=RuntimeError('no')):
+                    run_job(job)
+        self.assertLessEqual(Job.objects.filter(params__func=samples.FUNC).count(), 3)
+
+    def test_a_real_sample_is_a_small_png_of_the_company_identity(self):
+        from . import samples
+        from apps.core.tenancy import company_context
+        with company_context(self.company):
+            data = service.kit_dict(self.company, service.get_kit(create=False))
+        raw = samples.render('envelope', data)
+        image = Image.open(io.BytesIO(raw))
+        self.assertEqual(image.format, 'PNG')
+        self.assertLessEqual(max(image.size), samples.WIDTH)

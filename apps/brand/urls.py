@@ -7,6 +7,7 @@ app_name = 'brand'
 urlpatterns = [
     path('', views.studio, name='studio'),
     path('create/<str:element>/', views.create, name='create'),
+    path('sample/<str:element>/', views.sample, name='sample'),
     path('kit/start/', views.kit_start, name='kit_start'),
     path('kit/rest/', views.kit_rest, name='kit_rest'),
     path('<int:pk>/', views.detail, name='detail'),

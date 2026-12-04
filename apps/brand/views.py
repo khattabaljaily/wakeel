@@ -17,7 +17,7 @@ from apps.credits.catalog import money
 from apps.credits.jobs import expected_points
 from apps.identity.models import LetterheadVariant
 
-from . import service
+from . import samples, service
 from .models import BrandAsset, BrandFile
 
 NAMES = {
@@ -110,6 +110,12 @@ def studio(request):
                           'prices': [(t, label, service.quote(key, t), n) for (t, label), n in zip(BrandAsset.TIERS, NOTES.get(key, NOTES['default']))],
                           'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo', 'owned': None if done else owned.get(key)})
         sections.append((GROUP_NAMES[group], GROUP_DESCRIPTIONS[group], sum(1 for c in cards if c['asset'] or c['owned']), cards))
+    fp, have = samples.status(company, kit)
+    pending = samples.ensure(company, request.user, fp, have)
+    for _title, _desc, _ready, group_cards in sections:
+        for card in group_cards:
+            card['sample'] = f"{reverse('brand:sample', args=[card['key']])}?v={fp}" if have.get(card['key']) else ''
+    from apps.studio.designs import FONT_FAMILIES
     palette = [('primary', company.primary_color), ('secondary', company.secondary_color), ('accent', company.accent_color)] if kit.symbol else []   # the company's colours: the one source
     remaining = [e for e in service.ELEMENTS if e != 'logo' and not BrandAsset.objects.filter(element=e, status__in=['done', 'queued', 'running']).exists()]
     kit_logo = {t: service.quote('logo', t, True) for t, _label in BrandAsset.TIERS}          # the logo at the kit's discount: the kit starts with it
@@ -124,6 +130,8 @@ def studio(request):
     return render(request, 'brand/studio.html', {
         'company': company, 'company_logo': company.logo.url if company.logo else '', 'identity_colors': identity_colors,
         'heading_font': company.get_heading_font_display(), 'body_font': company.get_body_font_display(),
+        'heading_family': FONT_FAMILIES.get(company.heading_font, 'Cairo'), 'body_family': FONT_FAMILIES.get(company.body_font, 'Tajawal'),
+        'samples_pending': pending,
         'sections': sections, 'kit': kit, 'palette': palette, 'made': made, 'total': len(service.ELEMENTS), 'has_name': bool(company.name),
         'totals': totals, 'rest': rest, 'remaining': len(remaining), 'balance': money(get_wallet(company).balance),
         'discount': int(service.KIT_DISCOUNT * 100), 'symbol_data': kit.symbol})
@@ -264,6 +272,25 @@ def zip_all(request, pk):
             with f.file.storage.open(f.file.name, 'rb') as handle:
                 z.writestr(f.name, handle.read())
     return _attachment(out.getvalue(), f'{NAMES[asset.element]}.zip'.replace('/', ' '), 'application/zip', False)
+
+
+@_editors
+def sample(request, element):
+    """The sample of a piece, drawn from this company's own identity (apps.brand.samples). The fingerprint in `?v=` names the identity it was
+    drawn from; only this company's own file of that name can be served."""
+    fp = request.GET.get('v', '')
+    if element not in samples.ELEMENTS or not re.fullmatch(r'[0-9a-f]{16}', fp):
+        raise Http404
+    name = samples.path(request.company.pk, fp, element)
+    storage = samples.private_storage()
+    if not storage.exists(name):
+        raise Http404
+    with storage.open(name, 'rb') as handle:
+        data = handle.read()
+    response = HttpResponse(data, content_type='image/png')
+    response['Cache-Control'] = 'private, max-age=86400'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 @_managers

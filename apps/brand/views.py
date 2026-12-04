@@ -231,7 +231,7 @@ def detail(request, pk):
     done_manager = asset.status == BrandAsset.DONE and request.membership.can_manage
     adopt = asset.element == 'letterhead' and done_manager
     signatures = [f for f in files if SIGNATURE_FILE.match(f.name)] if asset.element == 'email_signature' and done_manager else []
-    as_template = [f for f in files if f.name.endswith('.pdf')][:3] if asset.element in TEMPLATE_ELEMENTS and done_manager else []
+    as_template = [f for f in files if f.name.endswith('.pdf') and not f.name.endswith('-print.pdf')][:3] if asset.element in TEMPLATE_ELEMENTS and done_manager else []
     return render(request, 'brand/detail.html', {'revise_quote': quotes.make(service.REVISE) if service.can_revise(asset) else None, 'adopt': adopt, 'signatures': signatures, 'as_template': as_template, 'languages': settings.LANGUAGES, 'main_language': request.company.main_language,
                                                   'a': asset, 'name': NAMES[asset.element], 'files': shown, 'concepts': concepts, 'designs': designs,
                                                   'images': [f for f in shown if f.name.endswith('.png')], 'others': [f for f in shown if not f.name.endswith('.png')]})

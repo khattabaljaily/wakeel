@@ -276,6 +276,7 @@ def _design(asset, company, job):
                 files[f'{stem}.png'] = res['shots'][name]
                 if name in designer.PIECES:             # printed pieces only
                     files[f'{stem}.pdf'] = designer.pdf(res['html'], name)
+                    files[f'{stem}-print.pdf'] = designer.print_ready(files[f'{stem}.pdf'])
     except designer.DesignError as exc:
         logger.error('The designer failed: %s', exc)
         raise AIError(_('The service had a problem. You were not charged; please try again.'), str(exc))

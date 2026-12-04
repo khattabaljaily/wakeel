@@ -507,18 +507,19 @@ class DesignerButtonTests(TestCase):
         result = {'html': '<html></html>', 'body': '<section/>', 'problems': [], 'spent': 0.1,
                   'shots': {'card-front': png(), 'card-back': png()}}
         self.client.post(reverse('brand:create', args=['business_card']), {'tier': 'standard'})
-        with mock.patch.object(designer, 'design', return_value=result), mock.patch.object(designer, 'pdf', return_value=b'%PDF'):
+        with mock.patch.object(designer, 'design', return_value=result), mock.patch.object(designer, 'pdf', return_value=b'%PDF'), mock.patch.object(designer, 'print_ready', return_value=b'%PDF'):
             run_job(Job.objects.get(params__func=service.FUNC))
         asset = BrandAsset.all_companies.get(element='business_card')
         self.assertEqual(asset.status, BrandAsset.DONE)
         self.assertEqual(sorted(BrandFile.all_companies.filter(asset=asset).values_list('name', flat=True)),
-                         ['business-card-back.pdf', 'business-card-back.png', 'business-card-front.pdf', 'business-card-front.png', 'design.html'])
+                         ['business-card-back-print.pdf', 'business-card-back.pdf', 'business-card-back.png', 'business-card-front-print.pdf',
+                          'business-card-front.pdf', 'business-card-front.png', 'design.html'])
         self.assertContains(self.client.get(reverse('brand:detail', args=[asset.pk])), 'business-card-front.png')
         self.assertLess(Wallet.objects.get(company=self.company).balance, 10_000_000)
 
     def work(self, element, result):
         self.client.post(reverse('brand:create', args=[element]), {'tier': 'standard', 'name': 'Sara', 'phone': '1'})
-        with mock.patch.object(designer, 'design', return_value=result), mock.patch.object(designer, 'pdf', return_value=b'%PDF'):
+        with mock.patch.object(designer, 'design', return_value=result), mock.patch.object(designer, 'pdf', return_value=b'%PDF'), mock.patch.object(designer, 'print_ready', return_value=b'%PDF'):
             run_job(Job.objects.get(params__func=service.FUNC))
         asset = BrandAsset.all_companies.get(element=element)
         self.assertEqual(asset.status, BrandAsset.DONE, asset.error)
@@ -582,7 +583,7 @@ class DesignerButtonTests(TestCase):
             return AIResult({'text': body}, 100, 100, 0, 'fake')
 
         page = ({'letterhead': png()}, {'letterhead': ''}, [])
-        with mock.patch.object(ai_client, 'complete_text', side_effect=reply), mock.patch.object(designer, 'pdf', return_value=b'%PDF'), \
+        with mock.patch.object(ai_client, 'complete_text', side_effect=reply), mock.patch.object(designer, 'pdf', return_value=b'%PDF'), mock.patch.object(designer, 'print_ready', return_value=b'%PDF'), \
                 mock.patch.object(designer, 'render', return_value=page):
             with self.assertRaises(KeyboardInterrupt):
                 run_job(job)
@@ -618,7 +619,7 @@ class ReviseTests(TestCase):
         self.client.post(reverse('brand:revise', args=[source.pk]), {'note': 'bigger logo', 'expected_points': shown})
         self.assertEqual(before - Wallet.objects.get(company=self.company).balance, shown)
         result = {'html': '<html></html>', 'body': 'NEW-BODY', 'problems': [], 'spent': 0.1, 'shots': {'letterhead': png()}}
-        with mock.patch.object(designer, 'design', return_value=result) as design, mock.patch.object(designer, 'pdf', return_value=b'%PDF'):
+        with mock.patch.object(designer, 'design', return_value=result) as design, mock.patch.object(designer, 'pdf', return_value=b'%PDF'), mock.patch.object(designer, 'print_ready', return_value=b'%PDF'):
             run_job(Job.objects.get(params__service=service.REVISE))
         self.assertEqual((design.call_args.kwargs['previous'], design.call_args.kwargs['rounds'], design.call_args.kwargs['note']),
                          ('OLD-BODY', 0, 'bigger logo'))
@@ -649,3 +650,18 @@ class AllRemainingTests(TestCase):
         company = make_company('Example Co')
         self.client.force_login(make_user('example@example.com', company))
         self.assertContains(self.client.get(reverse('brand:studio')), 'img/studio-examples/letterhead')
+
+
+class PrintReadyTests(SimpleTestCase):
+    def test_the_piece_keeps_its_size_inside_bleed_and_marks(self):
+        import pymupdf
+        with pymupdf.open() as doc:
+            page = doc.new_page(width=255, height=142)
+            page.draw_rect(page.rect, fill=(1, 0.6, 0))
+            data = doc.tobytes()
+        with pymupdf.open(stream=designer.print_ready(data), filetype='pdf') as out:
+            page = out[0]
+            self.assertAlmostEqual(page.trimbox.width, 255, delta=0.5)
+            self.assertAlmostEqual(page.bleedbox.width - page.trimbox.width, 6 * 72 / 25.4, delta=0.5)
+            colour = page.get_pixmap().pixel(int(page.trimbox.x0) - 4, int(page.rect.height / 2))
+            self.assertGreater(colour[0] - colour[2], 150)                # the orange reaches into the bleed

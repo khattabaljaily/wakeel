@@ -248,6 +248,46 @@ def join_pdfs(pages):
     return out.tobytes(garbage=3, deflate=True)
 
 
+BLEED_MM, MARGIN_MM = 3, 9
+
+
+def print_ready(data):
+    """For the print shop: the piece at its real size (still vector), 3 mm of bleed made by mirroring its own edges, and crop
+    marks outside. Nothing in the design is scaled or moved."""
+    import pymupdf
+    mm = 72 / 25.4
+    with pymupdf.open(stream=data, filetype='pdf') as source, pymupdf.open() as out:
+        w, h = source[0].rect.width, source[0].rect.height
+        pix = source[0].get_pixmap(dpi=300, alpha=False)
+        art = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
+        # the browser can leave a hairline of white along a page's edge: take the edge from just inside it
+        edge = 6
+        art = art.crop((edge, edge, art.width - edge, art.height - edge)).resize(art.size, Image.LANCZOS)
+        b = round(BLEED_MM / 25.4 * 300)
+        wide = Image.new('RGB', (art.width + 2 * b, art.height + 2 * b))
+        flip_x, flip_y = art.transpose(Image.FLIP_LEFT_RIGHT), art.transpose(Image.FLIP_TOP_BOTTOM)
+        both = flip_x.transpose(Image.FLIP_TOP_BOTTOM)
+        for col, x in enumerate((b - art.width, b, b + art.width)):
+            for row, y in enumerate((b - art.height, b, b + art.height)):
+                tile = art if col == 1 and row == 1 else flip_y if col == 1 else flip_x if row == 1 else both
+                wide.paste(tile, (x, y))
+        margin, bleed = MARGIN_MM * mm, BLEED_MM * mm
+        page = out.new_page(width=w + 2 * margin, height=h + 2 * margin)
+        trim = pymupdf.Rect(margin, margin, margin + w, margin + h)
+        page.insert_image(trim + (-bleed, -bleed, bleed, bleed), stream=_png(wide), keep_proportion=False)
+        inset = 1.5
+        page.show_pdf_page(trim + (inset, inset, -inset, -inset), source, 0, clip=source[0].rect + (inset, inset, -inset, -inset))
+        for x in (trim.x0, trim.x1):
+            for y0, y1 in ((0, margin - bleed - 1), (trim.y1 + bleed + 1, page.rect.y1)):
+                page.draw_line((x, y0), (x, y1), width=0.25)
+        for y in (trim.y0, trim.y1):
+            for x0, x1 in ((0, margin - bleed - 1), (trim.x1 + bleed + 1, page.rect.x1)):
+                page.draw_line((x0, y), (x1, y), width=0.25)
+        page.set_trimbox(trim)
+        page.set_bleedbox(trim + (-bleed, -bleed, bleed, bleed))
+        return out.tobytes(garbage=3, deflate=True)
+
+
 def missing_facts(texts, facts):
     flat = lambda s: re.sub(r'[\s‎‏⁦-⁩]+', '', s).casefold()
     sheets = []

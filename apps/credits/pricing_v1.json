@@ -203,11 +203,11 @@
     "brand_favicon_premium": 3,
     "brand_pattern": 4,
     "brand_pattern_premium": 8,
-    "brand_deck_template": 3,
-    "brand_deck_template_premium": 7,
+    "brand_deck_template": 6,
+    "brand_deck_template_premium": 12,
     "brand_guidelines": 6,
     "brand_guidelines_premium": 12
   },
   "brand_kit_discount": 0,
-  "price_overrides_note": "Fixed prices set by the owner, in whole Qatari riyals (2026-11-25), not cost + profit: the brand studio (2026-12-03: lowered and tiered by how big the piece is; no kit discount, whole riyals cannot carry 20% on small prices), the pieces the AI designs (letterhead, business card, envelope, invoice, receipt, file jacket) 4 and 8 premium (2026-12-04, measured $0.45-0.95 a premium print run), e-mail signature, pattern and social kit 4 and 8, guidelines 6 and 12 (2026-12-04, not yet measured), creating a form (2026-11-06) and designing an e-mail template (2026-11-18)."
+  "price_overrides_note": "Fixed prices set by the owner, in whole Qatari riyals (2026-11-25), not cost + profit: the brand studio (2026-12-03: lowered and tiered by how big the piece is; no kit discount, whole riyals cannot carry 20% on small prices), the pieces the AI designs (letterhead, business card, envelope, invoice, receipt, file jacket) 4 and 8 premium (2026-12-04, measured $0.45-0.95 a premium print run), e-mail signature, pattern and social kit 4 and 8, guidelines and the presentation template 6 and 12 (2026-12-04, not yet measured), creating a form (2026-11-06) and designing an e-mail template (2026-11-18)."
 }

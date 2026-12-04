@@ -7,10 +7,12 @@ from django.core.files.base import ContentFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
+from pptx import Presentation
 
 from apps.companies.models import Membership
 from apps.content.tests import make_company, make_user
 from apps.credits.models import Wallet
+from apps.mail.models import MailTemplate
 from apps.jobs.models import Job
 from apps.jobs.runner import run_job
 
@@ -511,3 +513,55 @@ class DesignerButtonTests(TestCase):
                          ['business-card-back.pdf', 'business-card-back.png', 'business-card-front.pdf', 'business-card-front.png', 'design.html'])
         self.assertContains(self.client.get(reverse('brand:detail', args=[asset.pk])), 'business-card-front.png')
         self.assertLess(Wallet.objects.get(company=self.company).balance, 10_000_000)
+
+    def work(self, element, result):
+        self.client.post(reverse('brand:create', args=[element]), {'tier': 'standard', 'name': 'Sara', 'phone': '1'})
+        with mock.patch.object(designer, 'design', return_value=result), mock.patch.object(designer, 'pdf', return_value=b'%PDF'):
+            run_job(Job.objects.get(params__func=service.FUNC))
+        asset = BrandAsset.all_companies.get(element=element)
+        self.assertEqual(asset.status, BrandAsset.DONE, asset.error)
+        return asset, sorted(BrandFile.all_companies.filter(asset=asset).values_list('name', flat=True))
+
+    def test_a_designed_signature_can_become_the_mail_signature(self):
+        body = ('<section class="piece" data-piece="signature"><table><tr><td style="color:#112233"><img src="{{logo}}" width="90">'
+                'Sara</td></tr></table></section>')
+        asset, names = self.work('email_signature', {'html': '<html></html>', 'body': body, 'problems': [], 'spent': 0.1,
+                                                     'shots': {'signature': png()}})
+        self.assertEqual(names, ['design.html', 'logo-for-email.png', 'signature-1-design.html', 'signature-1-design.png'])
+        self.client.post(reverse('brand:adopt_signature', args=[asset.pk]), {'name': 'signature-1-design.html'})
+        template = MailTemplate.all_companies.get(company=self.company)
+        self.assertIn('{{logo}}', template.html)
+        self.assertIn('Sara', template.html)
+
+    def test_the_social_kit_is_images_only(self):
+        shots = {n: png() for n in designer.GROUPS['social']}
+        _asset, names = self.work('social_kit', {'html': '<html></html>', 'body': '<section/>', 'problems': [], 'spent': 0.1, 'shots': shots})
+        self.assertEqual(names, ['design.html', 'social-avatar.png', 'social-cover.png', 'social-post.png', 'social-story.png'])
+
+    def test_versions_and_icons_come_from_the_uploaded_logo_with_no_ai_call(self):
+        with mock.patch.object(designer, 'design', side_effect=AssertionError('no AI call')):
+            for element, expected in (('logo_variants', {'preview-on-white.png', 'logo-white.png', 'logo-on-dark.png'}),
+                                      ('favicon', {'favicon.ico', 'icon-512.png', 'site.webmanifest'})):
+                self.client.post(reverse('brand:create', args=[element]), {'tier': 'standard'})
+                asset = BrandAsset.all_companies.get(element=element)
+                run_job(Job.objects.get(pk=asset.job_id))
+                asset.refresh_from_db()
+                self.assertEqual(asset.status, BrandAsset.DONE, asset.error)
+                self.assertLessEqual(expected, set(BrandFile.all_companies.filter(asset=asset).values_list('name', flat=True)))
+
+    def test_the_guidelines_come_as_pages_and_one_pdf(self):
+        shots = {n: png() for n in designer.GROUPS['guide']}
+        with mock.patch.object(designer, 'join_pdfs', return_value=b'%PDF'):
+            _asset, names = self.work('guidelines', {'html': '<html></html>', 'body': '<section/>', 'problems': [], 'spent': 0.1, 'shots': shots})
+        self.assertIn('brand-guidelines.pdf', names)
+        self.assertIn('guide-colors.png', names)
+
+    def test_the_presentation_is_a_powerpoint_with_text_to_type_into(self):
+        shots = {n: png('black') for n in designer.GROUPS['deck']}
+        asset, names = self.work('deck_template', {'html': '<html></html>', 'body': '<section/>', 'problems': [], 'spent': 0.1, 'shots': shots})
+        self.assertIn('presentation-template.pptx', names)
+        stored = BrandFile.all_companies.get(asset=asset, name='presentation-template.pptx')
+        with stored.file.open('rb') as handle:
+            slides = Presentation(io.BytesIO(handle.read())).slides
+        self.assertEqual(len(slides), 4)
+        self.assertTrue(all(any(s.has_text_frame and s.text_frame.text for s in slide.shapes) for slide in slides))

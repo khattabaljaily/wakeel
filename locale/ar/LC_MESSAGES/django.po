@@ -8662,3 +8662,9 @@ msgstr "يُصمَّم لشركتك من شعارك، ثم يُراجَع ويُ
 
 msgid "Designed for your company from your logo, then reviewed and improved twice."
 msgstr "يُصمَّم لشركتك من شعارك، ثم يُراجَع ويُحسَّن مرتين."
+
+msgid "The essential sizes and versions, made exactly from your logo."
+msgstr "المقاسات والنسخ الأساسية، مستخرجة من شعارك كما هو."
+
+msgid "More versions and sizes, made exactly from your logo."
+msgstr "نسخ ومقاسات أكثر، مستخرجة من شعارك كما هو."

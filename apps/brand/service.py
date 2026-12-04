@@ -26,7 +26,7 @@ from apps.credits import quote as quotes
 from apps.docops import ops
 from apps.jobs.models import Job
 
-from . import designer
+from . import deck, designer, marks
 from .models import BrandAsset, BrandFile, BrandKit
 
 logger = logging.getLogger(__name__)
@@ -126,15 +126,28 @@ def latest(element):
 
 # studio element -> the designer's group of pieces
 AI_PIECES = {'business_card': 'card', 'letterhead': 'letterhead', 'envelope': 'envelope', 'invoice': 'invoice',
-             'receipt': 'receipt', 'file_jacket': 'jacket'}
+             'receipt': 'receipt', 'file_jacket': 'jacket', 'email_signature': 'signature', 'social_kit': 'social',
+             'pattern': 'pattern', 'guidelines': 'guide', 'deck_template': 'deck'}
+CODE_PIECES = ('logo_variants', 'favicon')          # made from the logo by code (apps.brand.marks): exact, no AI call
 
 
 def by_designer(element):
     return settings.BRAND_AI_PIECES and element in AI_PIECES
 
 
+def by_code(element):
+    return settings.BRAND_AI_PIECES and element in CODE_PIECES
+
+
 def on_sale(element):
-    return element == 'logo' or settings.BRAND_TEMPLATE_SALES or by_designer(element)
+    return element == 'logo' or settings.BRAND_TEMPLATE_SALES or by_designer(element) or by_code(element)
+
+
+def locked(company, element, kit):
+    """Waits for the logo to be chosen: not when the piece is made straight from the company's own logo file."""
+    if by_code(element):
+        return not company.logo
+    return element in NEEDS_SYMBOL and not kit.symbol
 
 
 def refusal(company, element, tier):
@@ -143,9 +156,9 @@ def refusal(company, element, tier):
         return _('This option is not available yet.')
     if not company.name:
         return _('Add your company name in the company details first.')
-    if by_designer(element) and not company.logo:
+    if (by_designer(element) or by_code(element)) and not company.logo:
         return _('Add your logo first: the design is made from it.')
-    if element in NEEDS_SYMBOL and not get_kit(create=False).symbol:
+    if locked(company, element, get_kit(create=False)):
         return _('Create and choose your logo first: its versions are made from it.')
     return ''
 
@@ -168,6 +181,12 @@ def _run(asset, company, job):
     """The work: saves the files (and for the logo its concepts) on the asset; raises AIError on failure."""
     if by_designer(asset.element):
         return _design(asset, company, job)
+    if by_code(asset.element):
+        logo = designer.prepare_logo(_logo_png(company))[0]
+        colours = [company.primary_color, company.secondary_color, company.accent_color]
+        premium = asset.tier == 'premium'
+        return _save_files(asset, company, marks.variants(logo, colours, premium) if asset.element == 'logo_variants'
+                           else marks.icons(logo, company.name, colours, premium))
     kit = get_kit()
     data = kit_dict(company, kit)
     usage = ops._usage_collector()
@@ -198,14 +217,31 @@ def _design(asset, company, job):
         return result.data['text'], result.input_tokens, result.output_tokens
 
     logo = _logo_png(company)
+    facts = designer.facts_of(company, asset.person)
+    if asset.element in ('guidelines', 'pattern', 'deck_template'):
+        facts['colors'] = [company.primary_color, company.secondary_color, company.accent_color]
+        facts['fonts'] = [company.get_heading_font_display(), company.get_body_font_display()]
     try:
-        res = designer.design(chat, designer.facts_of(company, asset.person), logo, settings.BRAND_AI_CAP_USD, names=names,
+        res = designer.design(chat, facts, logo, settings.BRAND_AI_CAP_USD, names=names,
                               family=family, rounds=2 if asset.tier == 'premium' else 1, log=logger.info)
         files = {'design.html': res['html'].encode()}
-        for name in names:
-            stem = name.replace('card-', 'business-card-')
-            files[f'{stem}.png'] = res['shots'][name]
-            files[f'{stem}.pdf'] = designer.pdf(res['html'], name)
+        if asset.element == 'email_signature':      # the names the studio's "use as my signature" button reads
+            files['signature-1-design.html'] = designer.signature_html(res['body']).encode()
+            files['signature-1-design.png'] = res['shots']['signature']
+            files['logo-for-email.png'] = designer.email_logo(designer.prepare_logo(logo)[0])
+        elif asset.element == 'deck_template':
+            files.update({f'{name}.png': res['shots'][name] for name in names})
+            files['presentation-template.pptx'] = deck.build(res['shots'], (company.main_language or 'ar') in ('ar', 'fa', 'ur'),
+                                                             company.get_heading_font_display())
+        elif asset.element == 'guidelines':
+            files.update({f'{name}.png': res['shots'][name] for name in names})
+            files['brand-guidelines.pdf'] = designer.join_pdfs([designer.pdf(res['html'], name) for name in names])
+        else:
+            for name in names:
+                stem = name.replace('card-', 'business-card-')
+                files[f'{stem}.png'] = res['shots'][name]
+                if name in designer.PIECES:             # printed pieces only
+                    files[f'{stem}.pdf'] = designer.pdf(res['html'], name)
     except designer.DesignError as exc:
         logger.error('The designer failed: %s', exc)
         raise AIError(_('The service had a problem. You were not charged; please try again.'), str(exc))

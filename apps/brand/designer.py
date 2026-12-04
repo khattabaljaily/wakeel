@@ -12,11 +12,20 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw
 
 PIECES = {'card-front': (90, 50), 'card-back': (90, 50), 'letterhead': (210, 297), 'envelope': (220, 110),
-          'invoice': (210, 297), 'receipt': (210, 148), 'jacket-front': (210, 297), 'jacket-back': (210, 297)}      # mm
-GROUPS = {'card': ('card-front', 'card-back'), 'letterhead': ('letterhead',), 'envelope': ('envelope',),
+          'invoice': (210, 297), 'receipt': (210, 148), 'jacket-front': (210, 297), 'jacket-back': (210, 297),
+          'guide-cover': (297, 210), 'guide-logo': (297, 210), 'guide-colors': (297, 210), 'guide-type': (297, 210),
+          'guide-use': (297, 210)}      # mm
+# Screen pieces, in CSS pixels: rendered at twice the size (1640x624, 1080x1080, 1080x1920) and delivered as images only.
+SCREEN = {'social-cover': (820, 312), 'social-avatar': (540, 540), 'social-post': (540, 540), 'social-story': (540, 960),
+          'signature': (600, 220), 'pattern-light': (540, 540), 'pattern-dark': (540, 540), 'pattern-wide': (960, 540),
+          'slide-cover': (960, 540), 'slide-section': (960, 540), 'slide-content': (960, 540), 'slide-closing': (960, 540)}
+GROUPS = {'deck': ('slide-cover', 'slide-section', 'slide-content', 'slide-closing'),
+          'pattern': ('pattern-light', 'pattern-dark', 'pattern-wide'),
+          'guide': ('guide-cover', 'guide-logo', 'guide-colors', 'guide-type', 'guide-use'),
+          'social': ('social-cover', 'social-avatar', 'social-post', 'social-story'), 'signature': ('signature',), 'card': ('card-front', 'card-back'), 'letterhead': ('letterhead',), 'envelope': ('envelope',),
           'invoice': ('invoice',), 'receipt': ('receipt',), 'jacket': ('jacket-front', 'jacket-back')}      # one run designs one
 PRICE_IN, PRICE_OUT = 4.0, 20.0                  # USD per million tokens of the best model
-MAX_OUT = 24000
+MAX_OUT = 32000
 INPUT_ALLOWANCE = 20000                          # tokens assumed for what one call sends, when reserving money for it
 FONTS_DIR = Path(__file__).resolve().parents[2] / 'static' / 'fonts'
 FAMILIES = ('cairo', 'tajawal', 'almarai', 'plex', 'kufi', 'messiri', 'readex', 'amiri')
@@ -40,6 +49,21 @@ Reply with one ```html block holding only <style> and the sections asked for, in
 <section class="piece" data-piece="NAME" dir="rtl|ltr">...</section>
 Sizes: card-front and card-back 90mm x 50mm, letterhead 210mm x 297mm (leave the middle clear for the letter), envelope 220mm x 110mm,
 invoice 210mm x 297mm, receipt 210mm x 148mm, jacket-front and jacket-back (a file folder's covers) 210mm x 297mm.
+social-cover 820px x 312px (a page's cover; the middle stays visible on phones), social-avatar 540px x 540px (cut to a
+circle: keep the mark well inside), social-post 540px x 540px and social-story 540px x 960px (reusable post designs; where a
+headline goes write the placeholder عنوان المنشور هنا, or Your headline here in a left-to-right language). Screen pieces use px.
+signature 600px x 220px, an e-mail signature that mail programs must keep: inside its section use ONLY table, tr, td, div,
+span, a, br and img, every style inline in a style attribute, no classes, SVG, positioning, flex or background images;
+font-family Tahoma, Arial; the logo is <img src="{{logo}}" width="..."> only, never the white one.
+guide-cover, guide-logo, guide-colors, guide-type and guide-use are the 297mm x 210mm pages of the brand guidelines: the
+cover; the logo with its clear space and what not to do; the colours given in the facts with their exact codes; the fonts
+and their hierarchy; the identity applied. pattern-light, pattern-dark (540px x 540px) and pattern-wide (960px x 540px) are
+backgrounds made only of the signature element: no text and no logo in them (the one exception to showing the logo).
+slide-cover, slide-section, slide-content and slide-closing (960px x 540px) are the backgrounds of a presentation: art and
+logo only, NO words at all, because editable text is added later on top. Keep these areas (x, y, width, height in px) plain,
+one flat colour that is clearly dark or clearly light, with nothing in them: for a right-to-left client cover 340,170,540,200;
+section 340,210,540,120; content 60,45,840,80 and 60,160,840,300; closing 180,200,600,140. For a left-to-right client mirror
+them horizontally (x becomes 960 - x - width).
 An invoice or a receipt is a blank form to be filled in later: labelled fields, empty table rows and totals, never sample
 items, amounts or dates. A file jacket has labelled lines for the file's number, client, subject and date.
 The size and overflow:hidden of .piece are already set. Position everything in mm, mm-based font sizes, no smaller than 2.2mm.
@@ -97,6 +121,21 @@ def _image_block(data):
     return {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64.b64encode(_jpeg(data)).decode()}}
 
 
+def signature_html(body):
+    """The signature alone, as it goes into a mail program: the section's content, its logo named as a file."""
+    found = re.search(r'<section[^>]*data-piece="signature"[^>]*>(.*?)</section>', body, re.S)
+    if not found:
+        raise DesignError('No signature in the reply.')
+    return found.group(1).strip().replace('{{logo}}', 'logo-for-email.png').replace('{{logo_white}}', 'logo-for-email.png')
+
+
+def email_logo(png):
+    with Image.open(io.BytesIO(png)) as im:
+        im = im.convert('RGBA')
+        im.thumbnail((360, 360))
+        return _png(im)
+
+
 def extract(reply, names=tuple(PIECES)):
     """The model's <style> and sections, with anything that runs or reaches out removed (the CSP and the offline render are the guard)."""
     blocks = re.findall(r'```html\s*(.*?)```', reply, re.S)
@@ -121,15 +160,16 @@ def _fonts_css():
 def assemble(body, logo, logo_white):
     uri = lambda data: 'data:image/png;base64,' + base64.b64encode(data).decode()
     body = body.replace('{{logo_white}}', uri(logo_white)).replace('{{logo}}', uri(logo))
-    sizes = ''.join(f'[data-piece="{n}"]{{width:{w}mm;height:{h}mm}}' for n, (w, h) in PIECES.items())
+    sizes = ''.join(f'[data-piece="{n}"]{{width:{w}{unit};height:{h}{unit}}}'
+                    for unit, table in (('mm', PIECES), ('px', SCREEN)) for n, (w, h) in table.items())
     return (f'<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{CSP}">'
-            f'<style>{_fonts_css()}*{{box-sizing:border-box;margin:0;padding:0}}body{{background:#d9d6cf;padding:10mm;display:flex;flex-direction:column;gap:10mm;align-items:center}}'
+            f'<style>{_fonts_css()}*{{box-sizing:border-box;margin:0;padding:0}}body{{background:#d9d6cf;padding:40px;display:flex;flex-direction:column;gap:40px;align-items:flex-start}}'
             f'.piece{{position:relative;overflow:hidden;background:#fff;flex:none}}{sizes}</style></head><body>{body}</body></html>')
 
 
 _CHECK_JS = """() => { const out = [];
  for (const p of document.querySelectorAll('.piece')) { const n = p.dataset.piece, r = p.getBoundingClientRect();
-  const imgs = [...p.querySelectorAll('img')]; if (!imgs.some(i => i.naturalWidth && i.getBoundingClientRect().width > 8)) out.push(n + ': the logo does not show');
+  const imgs = [...p.querySelectorAll('img')]; if (!n.startsWith('pattern') && !imgs.some(i => i.naturalWidth && i.getBoundingClientRect().width > 8)) out.push(n + ': the logo does not show');
   for (const i of imgs) { const b = i.getBoundingClientRect(); if (i.naturalWidth && b.width > 8 && Math.abs(b.width / b.height - i.naturalWidth / i.naturalHeight) > 0.06 * i.naturalWidth / i.naturalHeight && getComputedStyle(i).objectFit === 'fill') out.push(n + ': the logo is stretched'); }
   const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const t = w.currentNode, s = t.textContent.trim(); if (!s || t.parentElement.closest('style')) continue;
@@ -156,6 +196,9 @@ def render(html):
             for name in page.eval_on_selector_all('.piece', 'els => els.map(e => e.dataset.piece)'):
                 element = page.locator(f'[data-piece="{name}"]').first
                 shots[name] = element.screenshot()
+                if name in SCREEN:                  # exactly the promised pixels, whatever fraction of one it started on
+                    with Image.open(io.BytesIO(shots[name])) as im:
+                        shots[name] = _png(im.crop((0, 0, SCREEN[name][0] * 2, SCREEN[name][1] * 2)))
                 texts[name] = element.inner_text()
             return shots, texts, page.evaluate(_CHECK_JS)          # our own check runs even with page scripts off
         finally:
@@ -196,11 +239,22 @@ def pdf(html, name):
             browser.close()
 
 
+def join_pdfs(pages):
+    import pymupdf
+    out = pymupdf.open()
+    for data in pages:
+        with pymupdf.open(stream=data, filetype='pdf') as one:
+            out.insert_pdf(one)
+    return out.tobytes(garbage=3, deflate=True)
+
+
 def missing_facts(texts, facts):
     flat = lambda s: re.sub(r'[\s‎‏⁦-⁩]+', '', s).casefold()
     sheets = []
     if 'card-front' in texts:
         sheets.append(('business card', flat(texts['card-front'] + texts.get('card-back', ''))))
+    if 'signature' in texts:
+        sheets.append(('e-mail signature', flat(texts['signature'])))
     if 'letterhead' in texts:
         sheets.append(('letterhead', flat(texts['letterhead'])))
     out = []

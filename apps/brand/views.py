@@ -56,7 +56,7 @@ ICONS = {'logo': 'bi-bezier2', 'logo_variants': 'bi-bezier2', 'colors': 'bi-pale
          'business_card': 'bi-person-vcard', 'envelope': 'bi-envelope', 'invoice': 'bi-receipt', 'receipt': 'bi-receipt-cutoff', 'file_jacket': 'bi-folder2',
          'email_signature': 'bi-envelope-paper', 'social_kit': 'bi-megaphone', 'favicon': 'bi-app', 'pattern': 'bi-grid-3x3-gap', 'deck_template': 'bi-easel',
          'guidelines': 'bi-journal-richtext'}
-PREVIEWS = ('business-card-front.png', 'envelope.png', 'invoice.png', 'receipt.png', 'jacket-front.png', 'preview-on-white.png', 'c1_preview-on-white.png', 'logo-horizontal.png', 'colors.png', 'typography.png', 'letterhead.png')
+PREVIEWS = ('guide-cover.png', 'slide-cover.png', 'pattern-wide.png', 'icon-512.png', 'business-card-front.png', 'social-cover.png', 'signature-1-design.png', 'envelope.png', 'invoice.png', 'receipt.png', 'jacket-front.png', 'preview-on-white.png', 'c1_preview-on-white.png', 'logo-horizontal.png', 'colors.png', 'typography.png', 'letterhead.png')
 
 
 _editors = company_required(edit=True)         # owners, administrators and editors make single pieces (it spends the company's balance)
@@ -67,6 +67,10 @@ _managers = company_required(manage=True)
 
 AI_NOTES = (gettext_lazy('Designed for your company from your logo, then reviewed and improved once.'),
             gettext_lazy('Designed for your company from your logo, then reviewed and improved twice.'))
+
+
+CODE_NOTES = (gettext_lazy('The essential sizes and versions, made exactly from your logo.'),
+              gettext_lazy('More versions and sizes, made exactly from your logo.'))
 
 
 def preview_of(asset):
@@ -111,8 +115,8 @@ def studio(request):
             working = BrandAsset.objects.filter(element=key, status__in=[BrandAsset.QUEUED, BrandAsset.RUNNING]).first()
             made += 1 if done else 0
             cards.append({'key': key, 'icon': ICONS[key], 'name': NAMES[key], 'desc': DESCRIPTIONS.get(key, ''), 'asset': done, 'preview': preview_of(done) if done else None, 'working': working,
-                          'locked': key in service.NEEDS_SYMBOL and not kit.symbol,
-                          'prices': [(t, label, service.quote(key, t), n) for (t, label), n in zip(BrandAsset.TIERS, AI_NOTES if service.by_designer(key) else NOTES.get(key, NOTES['default']))],
+                          'locked': service.locked(company, key, kit),
+                          'prices': [(t, label, service.quote(key, t), n) for (t, label), n in zip(BrandAsset.TIERS, AI_NOTES if service.by_designer(key) else CODE_NOTES if service.by_code(key) else NOTES.get(key, NOTES['default']))],
                           'soon': not service.on_sale(key), 'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo', 'owned': None if done else owned.get(key)})
         sections.append((GROUP_NAMES[group], GROUP_DESCRIPTIONS[group], sum(1 for c in cards if c['asset'] or c['owned']), cards))
     fp, have = samples.status(company, kit)

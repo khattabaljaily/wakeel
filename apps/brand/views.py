@@ -117,7 +117,7 @@ def studio(request):
             cards.append({'key': key, 'icon': ICONS[key], 'name': NAMES[key], 'desc': DESCRIPTIONS.get(key, ''), 'asset': done, 'preview': preview_of(done) if done else None, 'working': working,
                           'locked': service.locked(company, key, kit),
                           'prices': [(t, label, service.quote(key, t), n) for (t, label), n in zip(BrandAsset.TIERS, AI_NOTES if service.by_designer(key) else CODE_NOTES if service.by_code(key) else NOTES.get(key, NOTES['default']))],
-                          'soon': not service.on_sale(key), 'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo', 'owned': None if done else owned.get(key)})
+                          'soon': not service.on_sale(key), 'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo' or service.by_designer(key), 'owned': None if done else owned.get(key)})
         sections.append((GROUP_NAMES[group], GROUP_DESCRIPTIONS[group], sum(1 for c in cards if c['asset'] or c['owned']), cards))
     fp, have = samples.status(company, kit)
     pending = samples.ensure(company, request.user, fp, have)
@@ -158,7 +158,7 @@ def create(request, element):
         return redirect('brand:studio')
     person = {k: request.POST.get(k, '').strip()[:120] for k in ('name', 'title', 'phone', 'email')} if element in service.PERSON_ELEMENTS else {}
     asset = service.start(request.company, request.user, element, tier, expected_points(request.POST), person,
-                          request.POST.get('note', '') if element == 'logo' else '')
+                          request.POST.get('note', '') if element == 'logo' or service.by_designer(element) else '')
     audit.record(request, 'brand.created', f'{element}:{tier}')
     messages.info(request, _('Working on it. This page shows the result as soon as it is ready.'))
     return redirect('brand:detail', pk=asset.pk)

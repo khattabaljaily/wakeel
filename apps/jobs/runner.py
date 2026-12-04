@@ -1,4 +1,4 @@
-"""Pick up queued jobs and run them, one at a time.
+"""Pick up queued jobs and run them, one at a time in each of two lanes: studio designs, and everything else.
 
 The loop runs either as `manage.py run_worker` (production) or, in local
 development, as a thread inside `runserver` (see JobsConfig.ready). A lock
@@ -14,6 +14,7 @@ import traceback
 
 from django.conf import settings
 from django.db import close_old_connections, transaction
+from django.db.models import Q
 from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
 
@@ -57,10 +58,20 @@ def run_call(job):
 HANDLERS[Job.Kind.CALL] = run_call
 
 
-def claim_next():
+# Studio designs take minutes each: they have a lane of their own, so nobody's translation or post waits behind them.
+DESIGN_FUNC = 'apps.brand.service.run_asset'
+
+
+def claim_next(lane=None):
+    """The oldest waiting job: any (lane None), a studio design ('design'), or anything else ('other')."""
     with transaction.atomic():
-        job = (Job.objects.select_for_update(skip_locked=True)
-               .filter(status=Job.Status.PENDING).order_by('created_at').first())
+        waiting = Job.objects.select_for_update(skip_locked=True).filter(status=Job.Status.PENDING)
+        if lane == 'design':
+            waiting = waiting.filter(params__func=DESIGN_FUNC)
+        elif lane == 'other':
+            # not exclude(): in a JSON column that also drops every job whose params hold no 'func' at all
+            waiting = waiting.filter(~Q(params__has_key='func') | ~Q(params__func=DESIGN_FUNC))
+        job = waiting.order_by('created_at').first()
         if job is None:
             return None
         job.status = Job.Status.RUNNING
@@ -139,12 +150,29 @@ def _heartbeat_loop():
         time.sleep(10)
 
 
+def _design_loop(log):
+    while True:
+        try:
+            close_old_connections()
+            job = claim_next('design')
+            if job is None:
+                time.sleep(settings.WORKER_POLL_SECONDS)
+                continue
+            log(f'Design job #{job.pk}')
+            run_job(job)
+        except Exception:               # the lane must survive anything
+            logger.exception('The design lane hit an error')
+            time.sleep(settings.WORKER_POLL_SECONDS)
+
+
 def work_forever(log=logger.info, once=False):
     # A separate beat keeps the worker 'alive' while one job runs for minutes.
     threading.Thread(target=_heartbeat_loop, name='wakeel-heartbeat', daemon=True).start()
     if recovered := recover_stale():
         log(f'Re-queued {recovered} interrupted job(s).')
     log('Worker started.')
+    if not once:
+        threading.Thread(target=_design_loop, args=(log,), name='wakeel-designs', daemon=True).start()
     next_schedule_check = 0
     while True:
         beat()
@@ -171,7 +199,7 @@ def work_forever(log=logger.info, once=False):
                     log(f'Queued {queued} inbox check(s).')
             except Exception:
                 logger.exception('Inbox schedule failed')
-        job = claim_next()
+        job = claim_next(None if once else 'other')
         if job is None:
             if once:
                 return

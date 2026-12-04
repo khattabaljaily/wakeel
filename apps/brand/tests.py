@@ -9,12 +9,14 @@ from django.urls import reverse
 from PIL import Image
 from pptx import Presentation
 
+from apps.ai import client as ai_client
+from apps.ai.client import AIResult
 from apps.companies.models import Membership
 from apps.content.tests import make_company, make_user
 from apps.credits.models import Wallet
 from apps.mail.models import MailTemplate
 from apps.jobs.models import Job
-from apps.jobs.runner import run_job
+from apps.jobs.runner import claim_next, run_job
 
 from . import designer, service
 from .models import BrandAsset, BrandFile, BrandKit
@@ -565,3 +567,38 @@ class DesignerButtonTests(TestCase):
             slides = Presentation(io.BytesIO(handle.read())).slides
         self.assertEqual(len(slides), 4)
         self.assertTrue(all(any(s.has_text_frame and s.text_frame.text for s in slide.shapes) for slide in slides))
+
+    def test_a_design_cut_half_way_pays_for_no_call_twice(self):
+        self.client.post(reverse('brand:create', args=['letterhead']), {'tier': 'premium', 'note': 'calm'})
+        job = Job.objects.get(params__func=service.FUNC)
+        body = '```html\n<section class="piece" data-piece="letterhead">x</section>\n```'
+        calls = []
+
+        def reply(*args, **kwargs):
+            if len(calls) == 1 and not getattr(self, 'restarted', False):
+                self.restarted = True
+                raise KeyboardInterrupt                         # the server dies during the second call
+            calls.append(args[1])
+            return AIResult({'text': body}, 100, 100, 0, 'fake')
+
+        page = ({'letterhead': png()}, {'letterhead': ''}, [])
+        with mock.patch.object(ai_client, 'complete_text', side_effect=reply), mock.patch.object(designer, 'pdf', return_value=b'%PDF'), \
+                mock.patch.object(designer, 'render', return_value=page):
+            with self.assertRaises(KeyboardInterrupt):
+                run_job(job)
+            run_job(Job.objects.get(pk=job.pk))
+        self.assertEqual(len(calls), 3)                          # three calls in all for premium, none repeated
+        self.assertIn('calm', str(calls[0]))
+        self.assertEqual(BrandAsset.all_companies.get(element='letterhead').status, BrandAsset.DONE)
+
+
+class DesignLaneTests(TestCase):
+    def test_designs_and_other_work_are_claimed_apart(self):
+        company = make_company('Lane Co')
+        design = Job.objects.create(company=company, kind=Job.Kind.CALL, params={'func': service.FUNC})
+        other = Job.objects.create(company=company, kind=Job.Kind.CALL, params={'func': 'apps.brand.samples.run'})
+        bare = Job.objects.create(company=company, kind=Job.Kind.LEARN, params={})
+        self.assertEqual(claim_next('other').pk, other.pk)
+        self.assertEqual(claim_next('other').pk, bare.pk)
+        self.assertIsNone(claim_next('other'))
+        self.assertEqual(claim_next('design').pk, design.pk)

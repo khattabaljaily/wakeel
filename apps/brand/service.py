@@ -211,10 +211,20 @@ def _design(asset, company, job):
     earlier = BrandAsset.objects.filter(status=BrandAsset.DONE, element__in=AI_PIECES).exclude(pk=asset.pk)
     family = '\n'.join([a.design['body'] for a in earlier if (a.design or {}).get('body')][:2])
 
+    # Every paid reply is kept the moment it arrives: a job cut by a restart takes up where it stopped and pays for no call twice.
+    kept = dict(asset.design or {})
+    replies = list(kept.get('replies') or [])
+    asked = []
+
     def chat(system, content, max_tokens):
+        asked.append(1)
+        if len(asked) <= len(replies):
+            return tuple(replies[len(asked) - 1])
         result = client.complete_text(system, content, max_tokens=max_tokens, effort='high', tier='premium')
         job.add_usage(result)
-        return result.data['text'], result.input_tokens, result.output_tokens
+        replies.append([result.data['text'], result.input_tokens, result.output_tokens])
+        BrandAsset.objects.filter(pk=asset.pk).update(design={**kept, 'replies': replies})
+        return tuple(replies[-1])
 
     logo = _logo_png(company)
     facts = designer.facts_of(company, asset.person)
@@ -223,7 +233,7 @@ def _design(asset, company, job):
         facts['fonts'] = [company.get_heading_font_display(), company.get_body_font_display()]
     try:
         res = designer.design(chat, facts, logo, settings.BRAND_AI_CAP_USD, names=names,
-                              family=family, rounds=2 if asset.tier == 'premium' else 1, log=logger.info)
+                              family=family, note=asset.note, rounds=2 if asset.tier == 'premium' else 1, log=logger.info)
         files = {'design.html': res['html'].encode()}
         if asset.element == 'email_signature':      # the names the studio's "use as my signature" button reads
             files['signature-1-design.html'] = designer.signature_html(res['body']).encode()

@@ -19,7 +19,9 @@
       <div class="st-bar"><i style="width:{% widthratio made total 100 %}%"></i></div>
     </div>
     <div class="st-board__action">
-    {% if not kit_on_sale %}
+    {% if ai_kit %}{% if remaining and membership.can_manage %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#restModal"><i class="bi bi-stars"></i> {% translate "Make all remaining pieces" %}</button>
+      <span class="small-muted">{% blocktranslate with n=remaining %}{{ n }} pieces left{% endblocktranslate %}</span>{% endif %}
+    {% elif not kit_on_sale %}
     {% elif not membership.can_manage %}{% if not kit.symbol or remaining %}<div class="small-muted">{% translate "The owner or an administrator orders the whole kit and chooses the logo. You can make single pieces below." %}</div>{% endif %}
     {% elif not kit.symbol and has_name %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#kitModal"><i class="bi bi-stars"></i> {% translate "Create the whole kit" %}</button>
       <span class="small-muted">{% translate "The whole kit" %}: {% for value, label, total, logo, later, now in totals %}{{ label }} <b>{{ total }}</b>{% if not forloop.last %} · {% endif %}{% endfor %}</span>
@@ -105,8 +107,8 @@
 </form></div></div>
 {% endif %}{% endfor %}{% endfor %}
 
-{% if not kit_on_sale %}
-{% elif not kit.symbol and has_name %}
+{% if not kit_on_sale and not ai_kit %}
+{% elif kit_on_sale and not ai_kit and not kit.symbol and has_name %}
 <div class="modal fade" id="kitModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'brand:kit_start' %}" data-once data-priced>{% csrf_token %}
   <input type="hidden" name="expected_points" value="">
   <div class="modal-header"><h2 class="modal-title h5">{% translate "Create the whole kit" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
@@ -123,7 +125,7 @@
   </div>
   <div class="modal-footer"><button type="submit" class="btn btn-primary">{% translate "Start with the logo" %} <span dir="ltr" class="badge bg-white bg-opacity-25 ms-1" data-chip></span></button></div>
 </form></div></div>
-{% elif kit.symbol and remaining %}
+{% elif remaining and ai_kit or remaining and kit.symbol %}
 <div class="modal fade" id="restModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'brand:kit_rest' %}" data-once data-priced>{% csrf_token %}
   <input type="hidden" name="expected_points" value="">
   <div class="modal-header"><h2 class="modal-title h5">{% translate "Make the rest of the kit" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>

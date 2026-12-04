@@ -628,3 +628,19 @@ class ReviseTests(TestCase):
         source = BrandAsset.all_companies.create(company=self.company, element='letterhead', status=BrandAsset.DONE, design={'body': 'x'})
         self.client.post(reverse('brand:revise', args=[source.pk]), {'note': ' '})
         self.assertFalse(Job.objects.filter(params__service=service.REVISE).exists())
+
+
+@override_settings(BRAND_AI_PIECES=True, BRAND_TEMPLATE_SALES=False)
+class AllRemainingTests(TestCase):
+    def test_one_order_makes_every_piece_on_sale_for_the_total_shown(self):
+        company = make_company('Kit Co')
+        self.client.force_login(make_user('kit@example.com', company))
+        company.logo.save('l.png', ContentFile(png('black')), save=True)
+        page = self.client.get(reverse('brand:studio'))
+        self.assertContains(page, 'id="restModal"')
+        total = next(quote.total for value, _label, quote in page.context['rest'] if value == 'standard')
+        before = Wallet.objects.get(company=company).balance
+        self.client.post(reverse('brand:kit_rest'), {'tier': 'standard', 'expected_points': total})
+        made = set(BrandAsset.all_companies.filter(company=company).values_list('element', flat=True))
+        self.assertEqual(made, set(service.AI_PIECES) | set(service.CODE_PIECES))
+        self.assertEqual(before - Wallet.objects.get(company=company).balance, total)

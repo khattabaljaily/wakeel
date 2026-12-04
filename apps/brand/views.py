@@ -127,7 +127,7 @@ def studio(request):
             card['sample'] = f"{reverse('brand:sample', args=[card['key']])}?v={fp}" if have.get(card['key']) else ''
     from apps.studio.designs import FONT_FAMILIES
     palette = [('primary', company.primary_color), ('secondary', company.secondary_color), ('accent', company.accent_color)] if kit.symbol else []   # the company's colours: the one source
-    remaining = [e for e in service.ELEMENTS if e != 'logo' and not BrandAsset.objects.filter(element=e, status__in=['done', 'queued', 'running']).exists()]
+    remaining = [e for e in service.ELEMENTS if e != 'logo' and service.on_sale(e) and not BrandAsset.objects.filter(element=e, status__in=['done', 'queued', 'running']).exists()]
     kit_logo = {t: service.quote('logo', t, True) for t, _label in BrandAsset.TIERS}          # the logo at the kit's discount: the kit starts with it
     # what starting the kit costs: the logo now, then the pieces not made yet; the total is their sum
     totals = []
@@ -145,7 +145,7 @@ def studio(request):
         'samples_pending': pending,
         'sections': sections, 'kit': kit, 'palette': palette, 'made': made, 'total': len(service.ELEMENTS), 'has_name': bool(company.name),
         'totals': totals, 'rest': rest, 'remaining': len(remaining), 'balance': money(get_wallet(company).balance),
-        'kit_on_sale': django_settings.BRAND_TEMPLATE_SALES, 'discount': int(service.KIT_DISCOUNT * 100), 'symbol_data': kit.symbol})
+        'kit_on_sale': django_settings.BRAND_TEMPLATE_SALES, 'ai_kit': bool(django_settings.BRAND_AI_PIECES and company.logo), 'discount': int(service.KIT_DISCOUNT * 100), 'symbol_data': kit.symbol})
 
 
 @_editors

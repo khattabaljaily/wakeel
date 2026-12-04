@@ -228,7 +228,7 @@ def _design(asset, company, job):
     It keeps the identity of the pieces already designed this way. Spending is capped; every call's cost is recorded on the job."""
     names = designer.GROUPS[AI_PIECES[asset.element]]
     earlier = BrandAsset.objects.filter(status=BrandAsset.DONE, element__in=AI_PIECES).exclude(pk=asset.pk)
-    family = '\n'.join([a.design['body'] for a in earlier if (a.design or {}).get('body')][:2])
+    family = '\n'.join([a.design['body'] for a in earlier.order_by('created_at', 'pk') if (a.design or {}).get('body')][:2])
 
     # Every paid reply is kept the moment it arrives: a job cut by a restart takes up where it stopped and pays for no call twice.
     kept = dict(asset.design or {})
@@ -346,13 +346,13 @@ def rest_of_kit(company, user, tier, expected_points):
     """Order every element that is not made yet, at the kit's discount. The whole order is one payment: the total shown is checked
     first, and each piece is then charged its own quote (so a kit is never half-bought). Returns (assets, '' or an error message)."""
     kit = get_kit()
-    if not kit.symbol:
+    if not kit.symbol and not (settings.BRAND_AI_PIECES and company.logo):      # the designer works from the uploaded logo
         return [], _('Choose your logo first.')
     with transaction.atomic():              # all or nothing: if one payment is refused none is kept
         # The kit row is locked while the missing pieces are counted and paid: two tabs (or a replay) ordering the rest at the same
         # moment are served one after the other, and the second finds nothing left to buy (second reviewer, 2026-12-04).
         BrandKit.objects.select_for_update().filter(pk=kit.pk).first()
-        todo = [e for e in ELEMENTS if e != 'logo' and not BrandAsset.objects.filter(
+        todo = [e for e in ELEMENTS if e != 'logo' and on_sale(e) and not BrandAsset.objects.filter(
             element=e, status__in=[BrandAsset.DONE, BrandAsset.QUEUED, BrandAsset.RUNNING]).exists()]
         if not todo:
             return [], _('Every element of the kit is already made.')

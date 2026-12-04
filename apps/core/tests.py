@@ -297,3 +297,19 @@ class ReaderLanguageTests(TestCase):
         with translation.override('ar'):
             self.assertEqual(in_reader_language(arabic), arabic)
             self.assertEqual(in_reader_language('نص لا يعرفه الفهرس'), 'نص لا يعرفه الفهرس')
+
+
+class SecurityHeadersTests(TestCase):
+    """Khattab Test KT-17: every page carries a Content-Security-Policy, and the admin can live at a secret address."""
+
+    def test_pages_have_a_csp_and_files_keep_their_own(self):
+        response = self.client.get(reverse('accounts:login'))
+        csp = response['Content-Security-Policy']
+        self.assertIn("object-src 'self'", csp)
+        self.assertIn("frame-ancestors 'self'", csp)
+        self.assertIn('https://cdn.jsdelivr.net', csp)
+
+    def test_the_admin_address_comes_from_settings(self):
+        from django.conf import settings
+        from django.urls import reverse as rev
+        self.assertEqual(rev('admin:index'), '/' + settings.ADMIN_URL)

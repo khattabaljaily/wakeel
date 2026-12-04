@@ -502,3 +502,41 @@ class NewTypeNeedsTemplateTests(Base):
         self.template()
         page = self.client.get(reverse('documents:new', args=['document']))
         self.assertContains(page, 'value="write"')
+
+
+class LockedPaperTests(Base):
+    """The second reviewer, 2026-12-04: once a document carries a verification code, its QR must keep vouching for that exact text."""
+
+    def test_the_text_of_a_document_with_a_code_cannot_change(self):
+        doc = self.document(include_qr=True)
+        doc.ensure_code()
+        before = (doc.subject, doc.body)
+        self.client.force_login(self.member)
+        self.client.post(reverse('documents:edit', args=[doc.pk]), {'title': 'Letter', 'kind': 'letter', 'language': 'en', 'subject': 'Forged',
+                                                                     'body': 'He earns a million.', 'doc_date': '2026-12-01', 'category': 'letters'})
+        self.client.post(reverse('documents:rewrite', args=[doc.pk]), {'notes': 'double the salary'})
+        doc = Document.all_companies.get(pk=doc.pk)
+        self.assertEqual((doc.subject, doc.body), before)
+        self.assertEqual(Job.objects.count(), 0)
+        self.assertContains(self.client.get(reverse('documents:edit', args=[doc.pk])), 'disabled')
+
+    def test_a_rewrite_queued_before_printing_is_refused_and_refunded(self):
+        doc = self.document()
+        before = self.balance()
+        self.client.post(reverse('documents:rewrite', args=[doc.pk]), {'notes': 'shorter'})
+        doc.include_qr = True
+        doc.save()
+        doc.ensure_code()
+        job = Job.objects.order_by('-pk').first()
+        run_job(job)
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.FAILED)
+        self.assertEqual(self.balance(), before)
+
+    def test_the_verify_page_does_not_call_an_unapproved_document_verified(self):
+        doc = self.document(include_qr=True, status=Document.PENDING)
+        code = doc.ensure_code()
+        self.client.logout()
+        page = self.client.get(reverse('verify', args=[code]))
+        self.assertContains(page, 'This document is not approved')
+        self.assertNotContains(page, '<h1>Verified document</h1>')

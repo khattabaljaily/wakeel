@@ -16,10 +16,11 @@
     </form></div>{% endif %}
 {% endif %}{% endblock %}
 {% block content %}
+{% if document.is_locked %}<div class="alert alert-info" role="status"><i class="bi bi-lock"></i> {% translate "This document carries a verification code, so its text is locked: a printed copy may exist. To change it, cancel it and write a new one." %}</div>{% endif %}
 <div class="row g-3">
 <div class="{% if document.pk %}col-xl-7{% else %}col-12{% endif %}">
 {% if document.is_designed %}
-<form method="post" action="{% url 'documents:values' document.pk %}" class="wk-card mb-3" data-once>{% csrf_token %}
+<form method="post" action="{% url 'documents:values' document.pk %}" class="wk-card mb-3" data-once>{% csrf_token %}<fieldset{% if document.is_locked %} disabled{% endif %}>
   <div class="wk-card-head"><h2>{% translate "The details" %}</h2></div>
   <div class="wk-card-body">
   <p class="small-muted">{% translate "Each field is a blank of the design. An empty field prints as a dotted line." %}</p>
@@ -29,9 +30,9 @@
   </div>
   <button type="submit" class="btn btn-primary">{% translate "Save the details" %}</button>
   </div>
-</form>
+</fieldset></form>
 {% endif %}
-<form method="post" novalidate class="wk-card mb-3" data-once>{% csrf_token %}{% if not document.pk %}<input type="hidden" name="manual" value="1">{% endif %}
+<form method="post" novalidate class="wk-card mb-3" data-once>{% csrf_token %}<fieldset{% if document.is_locked %} disabled{% endif %}>{% if not document.pk %}<input type="hidden" name="manual" value="1">{% endif %}
   <div class="wk-card-head"><h2>{% translate "The document" %}</h2></div>
   <div class="wk-card-body">
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
@@ -53,7 +54,7 @@
   </div>
   <button type="submit" name="action" value="save" class="btn btn-primary">{% translate "Save" %}</button>
   </div>
-</form>
+</fieldset></form>
 {% if document.pk and company.documents_need_approval %}
 <div class="wk-card mb-3"><div class="wk-card-head"><h2>{% translate "Approval" %}</h2><span class="badge {% if document.status == 'approved' %}text-bg-success{% elif document.status == 'rejected' %}text-bg-danger{% elif document.status == 'pending' %}text-bg-warning{% else %}text-bg-light border{% endif %}">{{ document.get_status_display }}</span></div>
   <div class="wk-card-body">

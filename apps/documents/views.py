@@ -98,6 +98,9 @@ def _editor(request, document):
     """The form to type or review a document: a new one typed by hand, or any existing one (also what the AI wrote)."""
     before = document.include_qr
     can_add_qr = request.membership.can_manage          # the QR says the company stands behind the paper: owners and admins
+    if request.method == 'POST' and document.pk and document.is_locked:
+        messages.error(request, _('This document carries a verification code, so its text is locked: a printed copy may exist. To change it, cancel it and write a new one.'))
+        return redirect('documents:edit', pk=document.pk)
     form = DocumentForm(request.POST or None, instance=document)
     if request.method == 'POST' and form.is_valid():
         doc = form.save(commit=False)
@@ -426,6 +429,9 @@ def revoke(request, pk):
 def rewrite(request, pk):
     """Ask the AI to revise the saved text as told (the writing price, shown on the button and charged as shown)."""
     document = get_object_or_404(Document, pk=pk)
+    if document.is_locked:
+        messages.error(request, _('This document carries a verification code, so its text is locked: a printed copy may exist. To change it, cancel it and write a new one.'))
+        return redirect('documents:edit', pk=document.pk)
     notes = (request.POST.get('notes') or '').strip()
     if not notes:
         messages.error(request, _('Tell the AI what should change.'))
@@ -439,6 +445,9 @@ def rewrite(request, pk):
 def values(request, pk):
     """Save the values of the blanks of a designed document (the page is made again from them)."""
     document = get_object_or_404(Document, pk=pk)
+    if document.is_locked:
+        messages.error(request, _('This document carries a verification code, so its text is locked: a printed copy may exist. To change it, cancel it and write a new one.'))
+        return redirect('documents:edit', pk=document.pk)
     if document.is_designed:
         names = safehtml.blank_names(document.design)
         document.values = {name: (request.POST.get(f'v-{i}') or '').strip()[:blanks.MAX_VALUE] for i, name in enumerate(names)}

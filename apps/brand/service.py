@@ -110,6 +110,7 @@ def kit_dict(company, kit) -> dict:
             # changes later on the company page is the one every new piece is made in (Khattab Test KT-13).
             'palette': {'primary': company.primary_color, 'secondary': company.secondary_color, 'accent': company.accent_color},
             'pairing': pairing_for(company, kit.pairing), 'symbol': kit.symbol, 'keywords': kit.keywords, 'personality': kit.personality,
+            'currency': company.currency or '',                      # printed on the receipt (never a guessed one)
             'contacts': {'phone': company.phone, 'email': company.official_email or company.email, 'website': company.website,
                          'address': company.address_for(language), 'cr': company.cr_number, 'tax': company.tax_number}}
 
@@ -199,19 +200,20 @@ def choose_concept(company, asset, n):
     kit.palette = {k: palette.get(k) for k in ('primary', 'secondary', 'accent') if palette.get(k)}
     kit.pairing, kit.keywords, kit.personality = design.get('pairing', ''), design.get('keywords') or [], design.get('personality', '')
     kit.save()
+    old_logo = company.logo.name if company.logo else ''
     logo = BrandFile.objects.filter(asset=asset, name=f'c{n}_logo-horizontal.png').first()
     if logo:
         with logo.file.storage.open(logo.file.name, 'rb') as handle:
             data = handle.read()
-        if company.logo:
-            company.logo.delete(save=False)          # the old file would stay on disk with nothing pointing at it
-        company.logo.save('logo.png', ContentFile(data), save=False)
+        company.logo.save('logo.png', ContentFile(data), save=False)     # the new file first: a failure never leaves the company without
     company.primary_color = kit.palette.get('primary') or company.primary_color
     company.secondary_color = kit.palette.get('secondary') or company.secondary_color
     company.accent_color = kit.palette.get('accent') or company.accent_color
     heading, body = fonts_of(kit.pairing)
     company.heading_font, company.body_font = heading or company.heading_font, body or company.body_font
     company.save()
+    if old_logo and old_logo != company.logo.name:
+        company.logo.storage.delete(old_logo)          # only once the company points at the new one
     BrandAsset.objects.filter(pk=asset.pk).update(chosen=n)
     return ''
 
@@ -222,17 +224,20 @@ def rest_of_kit(company, user, tier, expected_points):
     kit = get_kit()
     if not kit.symbol:
         return [], _('Choose your logo first.')
-    todo = [e for e in ELEMENTS if e != 'logo' and not BrandAsset.objects.filter(
-        element=e, status__in=[BrandAsset.DONE, BrandAsset.QUEUED, BrandAsset.RUNNING]).exists()]
-    if not todo:
-        return [], _('Every element of the kit is already made.')
-    for e in todo:
-        if (reason := refusal(company, e, tier)):
-            return [], reason
-    total = sum(quote(e, tier, True).total for e in todo)
-    if expected_points is not None and int(expected_points) != total:
-        from apps.credits.charging import PriceChanged
-        raise PriceChanged(int(expected_points), total)
     with transaction.atomic():              # all or nothing: if one payment is refused none is kept
+        # The kit row is locked while the missing pieces are counted and paid: two tabs (or a replay) ordering the rest at the same
+        # moment are served one after the other, and the second finds nothing left to buy (second reviewer, 2026-12-04).
+        BrandKit.objects.select_for_update().filter(pk=kit.pk).first()
+        todo = [e for e in ELEMENTS if e != 'logo' and not BrandAsset.objects.filter(
+            element=e, status__in=[BrandAsset.DONE, BrandAsset.QUEUED, BrandAsset.RUNNING]).exists()]
+        if not todo:
+            return [], _('Every element of the kit is already made.')
+        for e in todo:
+            if (reason := refusal(company, e, tier)):
+                return [], reason
+        total = sum(quote(e, tier, True).total for e in todo)
+        if expected_points is not None and int(expected_points) != total:
+            from apps.credits.charging import PriceChanged
+            raise PriceChanged(int(expected_points), total)
         assets = [start(company, user, e, tier, quote(e, tier, True).total, bundle=True) for e in todo]
     return assets, ''

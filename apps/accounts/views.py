@@ -10,7 +10,6 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 from urllib.parse import urlsplit
 
-from apps.audit.log import client_ip
 from apps.core import throttle
 
 from . import approval
@@ -18,16 +17,37 @@ from .forms import LoginForm, PasswordResetForm, RegisterForm
 from .models import User
 
 
-# Brakes against guessing passwords: wrong tries are counted per account and per address, and over the limit the form is refused
-# (even with the right password) until the window has passed. A successful sign-in clears the account's count.
-LOGIN_PER_ACCOUNT = (8, 15 * 60)
+# Brakes against guessing passwords (Khattab Test 2026-12-03, reviewed 2026-12-04):
+# - per account AND address: 8 wrong tries in 15 minutes refuse that address for that account, even with the right password. A
+#   stranger elsewhere cannot lock the real owner out this way;
+# - per address: 30 wrong tries in 15 minutes, whatever accounts were tried (an IPv6 visitor counts per /64);
+# - per account from everywhere: 100 in 15 minutes, the cap on an attack spread over many addresses.
+# The account is the one the sign-in would find (the same lookup as the backend), so writing its address with other accents or
+# letter case is still the same account. A successful sign-in clears its count for that address, and a password reset clears all.
+LOGIN_PER_ACCOUNT_ADDRESS = (8, 15 * 60)
 LOGIN_PER_ADDRESS = (30, 15 * 60)
+LOGIN_PER_ACCOUNT = (100, 15 * 60)
 RESETS_PER_HOUR = (3, 20)          # per e-mail address, per visitor
 
 
-def _login_keys(request):
-    email = (request.POST.get('username') or '').strip().lower()[:254]
-    return throttle.key('login-user', email), throttle.key('login-ip', client_ip(request) or 'none')
+def _account_of(username):
+    username = (username or '').strip()[:254]
+    user = User.objects.filter(email__iexact=username).only('pk').first() or User.objects.filter(username=username).only('pk').first()
+    return f'user{user.pk}' if user else 'unknown:' + username.lower()
+
+
+def _login_keys(request, username=None):
+    account = _account_of(request.POST.get('username') if username is None else username)
+    where = throttle.address(request)
+    return (throttle.key('login-account-address', account, where), throttle.key('login-ip', where),
+            throttle.key('login-account', account))
+
+
+def clear_account_brakes(request, user):
+    """After a password reset the person proved who they are: their account is open again from where they are."""
+    pair, _where, account = _login_keys(request, user.email)
+    throttle.clear(pair)
+    throttle.clear(account)
 
 
 class LoginView(auth_views.LoginView):
@@ -36,8 +56,9 @@ class LoginView(auth_views.LoginView):
     redirect_authenticated_user = True
 
     def post(self, request, *args, **kwargs):
-        account, address = _login_keys(request)
-        if throttle.count(account) >= LOGIN_PER_ACCOUNT[0] or throttle.count(address) >= LOGIN_PER_ADDRESS[0]:
+        pair, where, account = _login_keys(request)
+        if (throttle.count(pair) >= LOGIN_PER_ACCOUNT_ADDRESS[0] or throttle.count(where) >= LOGIN_PER_ADDRESS[0]
+                or throttle.count(account) >= LOGIN_PER_ACCOUNT[0]):
             form = self.get_form()
             form._errors, form.cleaned_data = ErrorDict(), {}      # not validated: the password is never checked while blocked
             form.add_error(None, _('محاولات دخول خاطئة كثيرة. انتظر ربع ساعة ثم حاول مرة أخرى، أو استعد كلمة المرور.'))
@@ -45,9 +66,10 @@ class LoginView(auth_views.LoginView):
         return super().post(request, *args, **kwargs)
 
     def form_invalid(self, form):
-        account, address = _login_keys(self.request)
+        pair, where, account = _login_keys(self.request)
+        throttle.hit(pair, LOGIN_PER_ACCOUNT_ADDRESS[1])
+        throttle.hit(where, LOGIN_PER_ADDRESS[1])
         throttle.hit(account, LOGIN_PER_ACCOUNT[1])
-        throttle.hit(address, LOGIN_PER_ADDRESS[1])
         return super().form_invalid(form)
 
     def form_valid(self, form):
@@ -76,7 +98,7 @@ class PasswordResetView(auth_views.PasswordResetView):
         # same either way (it never says whether an account exists).
         email = form.cleaned_data['email'].strip().lower()
         if (throttle.hit(throttle.key('reset-mail', email), 3600) > RESETS_PER_HOUR[0]
-                or throttle.hit(throttle.key('reset-ip', client_ip(self.request) or 'none'), 3600) > RESETS_PER_HOUR[1]):
+                or throttle.hit(throttle.key('reset-ip', throttle.address(self.request)), 3600) > RESETS_PER_HOUR[1]):
             return redirect(self.success_url)
         # Emails link back to the public site address, not whatever host the request came in on.
         site = urlsplit(settings.SITE_URL)
@@ -91,6 +113,11 @@ class PasswordResetView(auth_views.PasswordResetView):
 class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
     template_name = 'accounts/password_reset_confirm.html'
     success_url = reverse_lazy('accounts:password_reset_complete')
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        clear_account_brakes(self.request, form.user)
+        return response
 
 
 def register(request):

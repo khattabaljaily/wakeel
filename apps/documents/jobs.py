@@ -139,7 +139,10 @@ def queue_rewrite(company, user, expected_points, document, notes):
 
 def rewrite_document(job):
     with company_context(job.company):
-        document = Document.objects.get(pk=job.params['document_id'])
+        document = Document.objects.filter(pk=job.params['document_id']).first()
+        if document is None or document.is_locked:          # deleted, or printed with its QR while the work waited: refunded
+            raise AIError(_('The document can no longer be changed (it was deleted or printed with its verification code). You were not charged.'),
+                          'document gone or locked')
         (generate.rewrite_values if document.is_designed else generate.rewrite)(job, document, job.params['notes'])
         document.save()
     return 'Done.'

@@ -367,3 +367,12 @@ class StudioLinksTests(Base):
         self.assertEqual(self.client.post(reverse('brand:adopt_template', args=[asset.pk]), {'name': 'invoice.pdf'}).status_code, 403)
         self.client.force_login(self.stranger)
         self.assertEqual(self.client.post(reverse('brand:adopt_template', args=[asset.pk]), {'name': 'invoice.pdf'}).status_code, 404)
+
+
+class WorkingPieceTests(Base):
+    def test_a_piece_being_made_cannot_be_deleted(self):
+        self.create('colors')
+        asset = BrandAsset.all_companies.get()
+        self.assertEqual(asset.status, BrandAsset.QUEUED)
+        self.client.post(reverse('brand:delete', args=[asset.pk]))
+        self.assertTrue(BrandAsset.all_companies.filter(pk=asset.pk).exists())

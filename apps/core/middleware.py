@@ -25,4 +25,6 @@ class LanguageMiddleware:
         response.headers.setdefault('Content-Language', language)
         # The app never uses the camera, microphone, location, payments or USB: no page (or anything injected into one) may ask.
         response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
+        if settings.CONTENT_SECURITY_POLICY:          # a page with its own (a shared file, a mail frame) keeps it
+            response.headers.setdefault('Content-Security-Policy', settings.CONTENT_SECURITY_POLICY)
         return response

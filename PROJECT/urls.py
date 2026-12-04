@@ -11,8 +11,22 @@ from django.views.i18n import JavaScriptCatalog
 admin.site.site_header = _('إدارة وكيل')
 admin.site.site_title = _('وكيل')
 
+
+def _admin_login(request, extra_context=None):
+    """The admin has no sign-in page of its own: it sends people to the app's, which has the brakes against guessing (an
+    admin page that checked passwords itself would let anyone guess a superuser's, found by the second reviewer, 2026-12-04)."""
+    from django.contrib.auth.views import redirect_to_login
+    from django.urls import reverse
+    if request.user.is_authenticated:
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied
+    return redirect_to_login(request.GET.get('next') or reverse('admin:index'), reverse('accounts:login'))
+
+
+admin.site.login = _admin_login
+
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),
     path('jsi18n/', JavaScriptCatalog.as_view(), name='javascript-catalog'),
     path('ops/', include('apps.ops.urls')),
     path('accounts/', include('apps.accounts.urls')),

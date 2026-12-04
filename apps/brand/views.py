@@ -28,7 +28,7 @@ NAMES = {
     'social_kit': gettext_lazy('Social media kit'), 'favicon': gettext_lazy('Favicon and app icons'),
     'pattern': gettext_lazy('Pattern and graphics'), 'deck_template': gettext_lazy('Presentation template'),
     'guidelines': gettext_lazy('Brand guidelines')}
-STYLE_NAMES = {'clean': gettext_lazy('Clean'), 'band': gettext_lazy('Colour band'), 'elegant': gettext_lazy('Elegant')}
+STYLE_NAMES = {'clean': gettext_lazy('Executive'), 'band': gettext_lazy('Edge'), 'elegant': gettext_lazy('Classic')}   # the three families (enjaz-docai 0.8.0)
 GROUP_NAMES = {'foundation': gettext_lazy('Foundation'), 'stationery': gettext_lazy('Stationery and documents'),
                'digital': gettext_lazy('Digital'), 'reference': gettext_lazy('Reference')}
 NOTES = {
@@ -337,6 +337,9 @@ def adopt_template(request, pk):
 @require_POST
 def delete(request, pk):
     asset = _asset(pk)
+    if asset.status in (BrandAsset.QUEUED, BrandAsset.RUNNING):        # its paid job would fail half-way: wait for it
+        messages.error(request, _('This design is still being made. Delete it when it is ready.'))
+        return redirect('brand:detail', pk=pk)
     for f in asset.files.all():
         f.file.delete(save=False)
     audit.record(request, 'brand.deleted', f'{asset.element}:{asset.tier}')

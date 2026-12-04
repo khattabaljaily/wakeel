@@ -1,7 +1,7 @@
 {% load i18n static %}<!doctype html>
 <html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
-<title>{% if document.revoked_at %}{% translate "This document is cancelled" %}{% else %}{% translate "Verified document" %}{% endif %} · {{ company }}</title>
+<title>{% if document.revoked_at or document.status != "approved" %}{% if document.revoked_at %}{% translate "This document is cancelled" %}{% else %}{% translate "This document is not approved" %}{% endif %}{% else %}{% translate "Verified document" %}{% endif %} · {{ company }}</title>
 <link rel="stylesheet" href="{% static 'fonts/fonts.css' %}">
 <style>
   :root { --ok: #15803d; --ok-soft: #dcfce7; --bad: #dc2626; --bad-soft: #fef2f2; --muted: #71717a; --line: #e4e4e7; }
@@ -26,12 +26,12 @@
   .vp-paper iframe { display: block; width: 100%; height: min(82vh, 70rem); border: 1px solid var(--line); border-radius: 14px; background: #fff; }
 </style></head><body>
 <main class="vp">
-  <section class="vp-card{% if document.revoked_at %} vp-bad{% endif %}">
+  <section class="vp-card{% if document.revoked_at or document.status != "approved" %} vp-bad{% endif %}">
     <div class="vp-status" role="status">
-      <span class="vp-icon" aria-hidden="true">{% if document.revoked_at %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% endif %}</span>
-      <h1>{% if document.revoked_at %}{% translate "This document is cancelled" %}{% else %}{% translate "Verified document" %}{% endif %}</h1>
+      <span class="vp-icon" aria-hidden="true">{% if document.revoked_at or document.status != "approved" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% endif %}</span>
+      <h1>{% if document.revoked_at or document.status != "approved" %}{% if document.revoked_at %}{% translate "This document is cancelled" %}{% else %}{% translate "This document is not approved" %}{% endif %}{% else %}{% translate "Verified document" %}{% endif %}</h1>
     </div>
-    {% if document.revoked_at %}<p class="vp-warn">{% translate "This document has been cancelled by the company that issued it. Do not rely on it." %}</p>{% endif %}
+    {% if document.revoked_at %}<p class="vp-warn">{% translate "This document has been cancelled by the company that issued it. Do not rely on it." %}</p>{% elif document.status != "approved" %}<p class="vp-warn">{% translate "The company has not approved this document. Do not rely on it." %}</p>{% endif %}
     <p class="vp-from">{% translate "Issued by" %}</p>
     <p class="vp-company" dir="auto">{{ company }}</p>
     <dl class="vp-facts">

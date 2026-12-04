@@ -8327,6 +8327,33 @@ msgstr "جعل توقيع بريد من الاستوديو قالباً لصند
 msgid "Made a studio design a document template"
 msgstr "جعل تصميماً من الاستوديو قالب مستند"
 
+msgid ""
+"This document carries a verification code, so its text is locked: a printed "
+"copy may exist. To change it, cancel it and write a new one."
+msgstr ""
+"على هذا المستند رمز تحقق، لذلك نصه مقفل: قد توجد منه نسخة مطبوعة. لتغييره "
+"ألغه واكتب مستنداً جديداً."
+
+msgid ""
+"The document can no longer be changed (it was deleted or printed with its "
+"verification code). You were not charged."
+msgstr "لم يعد ممكناً تغيير المستند (حُذف، أو طُبع برمز التحقق). لم يُخصم منك شيء."
+
+msgid "This document is not approved"
+msgstr "هذا المستند غير معتمد"
+
+msgid "The company has not approved this document. Do not rely on it."
+msgstr "لم تعتمد الشركة هذا المستند. لا تعتمد عليه."
+
+msgid "This design is still being made. Delete it when it is ready."
+msgstr "ما زال هذا التصميم قيد الإنشاء. احذفه حين يجهز."
+
+msgid "Executive"
+msgstr "تنفيذي"
+
+msgid "Edge"
+msgstr "الحافة"
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 

@@ -3,6 +3,7 @@ that ask with JSON (the API), a message and the wallet page for the others."""
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
@@ -43,4 +44,7 @@ class PaymentRefusedMiddleware:
                 body.update(shown=exception.shown, now=exception.now)
             return JsonResponse(body, status=402)
         messages.error(request, text)
-        return redirect(wallet_url if isinstance(exception, InsufficientCredits) else request.META.get('HTTP_REFERER') or wallet_url)
+        back = request.META.get('HTTP_REFERER') or ''
+        if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            back = wallet_url                       # only a page of this site (KT-09 family, second reviewer 2026-12-04)
+        return redirect(wallet_url if isinstance(exception, InsufficientCredits) else back)

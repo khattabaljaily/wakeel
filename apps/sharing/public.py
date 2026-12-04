@@ -20,6 +20,7 @@ from .models import ShareAccess, ShareLink
 
 PER_IP_MINUTE = (60, 60)
 WRONG_PASSWORD = (5, 15 * 60)        # per link and address
+WRONG_PASSWORD_ALL = (50, 60 * 60)   # per link, all addresses together
 
 
 def _headers(response):
@@ -69,15 +70,17 @@ def open_link(request, token):
     company = _company(link)
     if not _unlocked(request, link):
         wrong = False
-        key = f'throttle:share-pw:{link.pk}:{client_ip(request) or "none"}'
+        key = throttle.key('share-pw', link.pk, throttle.address(request))
+        total = throttle.key('share-pw-all', link.pk)            # every visitor together: the cap on guessing from many addresses
         if request.method == 'POST':
-            if throttle.count(key) >= WRONG_PASSWORD[0]:
+            if throttle.count(key) >= WRONG_PASSWORD[0] or throttle.count(total) >= WRONG_PASSWORD_ALL[0]:
                 return _headers(render(request, 'sharing/lock.html', {'company': company, 'title': link.title, 'blocked': True}, status=429))
             if link.password_ok(request.POST.get('password')):
                 request.session[f'share:{link.token}'] = True
                 throttle.clear(key)
             else:
                 throttle.hit(key, WRONG_PASSWORD[1])
+                throttle.hit(total, WRONG_PASSWORD_ALL[1])
                 _log(request, link, ShareAccess.WRONG_PASSWORD)
                 wrong = True
         if not _unlocked(request, link):

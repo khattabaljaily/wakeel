@@ -64,6 +64,17 @@ if not DEBUG:
 SECURE_HSTS_SECONDS = int(get_secret('SECURE_HSTS_SECONDS', 0))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = bool(get_secret('SECURE_HSTS_INCLUDE_SUBDOMAINS', False))
 SECURE_SSL_REDIRECT = bool(get_secret('SECURE_SSL_REDIRECT', False))
+# Content-Security-Policy of every page that does not set its own (apps.core.middleware). Only this site and the CDN of Bootstrap and
+# DataTables may run scripts or styles; no plugins, no other site may frame the app. Inline scripts are still allowed (many pages
+# have them). An empty string in secrets.json turns it off.
+CONTENT_SECURITY_POLICY = get_secret('CONTENT_SECURITY_POLICY', (
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; "
+    "img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; "
+    "frame-src 'self' blob: data:; frame-ancestors 'self'; object-src 'self'; base-uri 'self'"))   # 'self': the PDF preview of a presentation is an <object>
+# The address of Django's admin (the database editor of the superusers). Production sets its own in secrets.json, so the bots
+# that try /admin/ on every site find nothing.
+ADMIN_URL = (str(get_secret('ADMIN_URL', '') or 'admin').strip('/') or 'admin') + '/'      # never empty: '' would be '/'
 
 
 # Application definition

@@ -8689,3 +8689,9 @@ msgstr "أنشئ كل القطع المتبقية"
 
 msgid "%(n)s pieces will be designed with one identity, one after another."
 msgstr "ستُصمَّم %(n)s قطعة بهوية واحدة، واحدة بعد الأخرى."
+
+msgid "Example of the level"
+msgstr "مثال على المستوى"
+
+msgid "Example: designed for another company"
+msgstr "مثال: صُمِّم لشركة أخرى"

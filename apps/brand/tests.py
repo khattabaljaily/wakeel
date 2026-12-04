@@ -644,3 +644,8 @@ class AllRemainingTests(TestCase):
         made = set(BrandAsset.all_companies.filter(company=company).values_list('element', flat=True))
         self.assertEqual(made, set(service.AI_PIECES) | set(service.CODE_PIECES))
         self.assertEqual(before - Wallet.objects.get(company=company).balance, total)
+
+    def test_a_piece_not_made_yet_shows_a_real_example(self):
+        company = make_company('Example Co')
+        self.client.force_login(make_user('example@example.com', company))
+        self.assertContains(self.client.get(reverse('brand:studio')), 'img/studio-examples/letterhead')

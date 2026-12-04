@@ -55,12 +55,14 @@
         {% elif c.owned.image %}<img class="{% if c.key == 'logo' %}st-mark{% else %}st-paper{% endif %}" src="{{ c.owned.image }}" alt="{{ c.name }}" loading="lazy">
         {% elif c.owned.colors %}<span class="st-owned-colors">{% for hex in c.owned.colors %}<i style="background:{{ hex }}" title="{{ hex }}"></i>{% endfor %}</span>
         {% elif c.owned.fonts %}<span class="st-owned-fonts" dir="ltr">{% for f in c.owned.fonts %}<span{% if forloop.first %} class="st-owned-fonts__h"{% endif %}>{{ f }}</span>{% endfor %}</span>
+        {% elif c.example %}<img class="st-paper st-paper--sample" src="{{ c.example }}" alt="{% translate 'Example of the level' %}" loading="lazy">
         {% elif c.sample %}<img class="st-paper st-paper--sample" src="{{ c.sample }}" alt="{{ c.name }}" loading="lazy">
         {% else %}<span class="st-empty"><i class="bi {{ c.icon }}"></i></span>{% endif %}
         {% if c.working %}<span class="st-chip st-chip--work"><span class="spinner-grow spinner-grow-sm"></span> {% translate "Working" %}</span>
         {% elif c.asset %}<span class="st-chip st-chip--ok">{% translate "Ready" context "presentation status" %} · {{ c.asset.get_tier_display }}</span>
         {% elif c.owned %}<span class="st-chip st-chip--ok" data-owned="{{ c.key }}">{% translate "You have it" %}</span>
         {% elif c.locked %}<span class="st-chip"><i class="bi bi-lock"></i> {% translate "After the logo" %}</span>
+        {% elif c.example %}<span class="st-chip st-chip--sample">{% translate "Example: designed for another company" %}</span>
         {% elif c.sample %}<span class="st-chip st-chip--sample">{% translate "Sample from your identity" %}</span>{% endif %}
       </div>
       <div class="st-card__body">

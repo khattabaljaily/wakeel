@@ -6,6 +6,7 @@ from django.conf import settings as django_settings
 from django.contrib import messages
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.http import content_disposition_header
 from django.utils.translation import get_language, gettext as _, gettext_lazy
@@ -74,6 +75,9 @@ CODE_NOTES = (gettext_lazy('The essential sizes and versions, made exactly from 
               gettext_lazy('More versions and sizes, made exactly from your logo.'))
 
 
+EXAMPLES = ('business_card', 'letterhead', 'envelope', 'invoice')       # static/img/studio-examples: designed for Banan
+
+
 def preview_of(asset):
     files = list(asset.files.all())
     by_name = {f.name: f for f in files}
@@ -124,6 +128,10 @@ def studio(request):
     pending = samples.ensure(company, request.user, fp, have)
     for _title, _desc, _ready, group_cards in sections:
         for card in group_cards:
+            if service.by_designer(card['key']):      # a real design as an example of the level; the old template drawings would mislead
+                card['example'] = static(f"img/studio-examples/{card['key']}.png") if card['key'] in EXAMPLES else ''
+                card['sample'] = ''
+                continue
             card['sample'] = f"{reverse('brand:sample', args=[card['key']])}?v={fp}" if have.get(card['key']) else ''
     from apps.studio.designs import FONT_FAMILIES
     palette = [('primary', company.primary_color), ('secondary', company.secondary_color), ('accent', company.accent_color)] if kit.symbol else []   # the company's colours: the one source

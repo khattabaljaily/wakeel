@@ -4,14 +4,19 @@ import tempfile
 from pathlib import Path
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.template.loader import render_to_string
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+import pymupdf
 from PIL import Image, ImageDraw
 
 from apps.accounts.models import User
 from apps.companies.models import Company, Membership
 from apps.core import filecrypto
 from apps.core.tenancy import company_context
+from apps.documents import pdf as pdf_tools
+
+from apps.brand import designer
 
 from . import letterheads, safearea
 from .models import LetterheadVariant
@@ -288,3 +293,47 @@ class IdentityAiTests(_TestCase):
     def test_the_brand_page_offers_the_paper_with_its_price(self):
         shown = _quotes.make('detect_identity').total
         self.assertContains(self.client.get(reverse('companies:brand')), f'data-points="{shown}"')
+
+
+class TallFooterTests(SimpleTestCase):
+    """A decoration that climbs from the footer (found on a designed letterhead, 2026-12-04) is kept clear of the text."""
+
+    def page(self, shape_top_mm):
+        image = Image.new('L', (794, 1123), 255)
+        px = 1123 / 297
+        draw = ImageDraw.Draw(image)
+        draw.rectangle([80, 40, 700, 140], fill=0)
+        draw.rectangle([80, int((297 - shape_top_mm) * px), 135, 1122], fill=0)
+        return image
+
+    def test_the_text_ends_above_the_shape_and_the_designer_is_told(self):
+        _top, bottom = safearea._margins(self.page(106))
+        self.assertGreater(bottom, 106)
+        out = io.BytesIO()
+        self.page(106).save(out, 'PNG')
+        self.assertIn('footer', designer.writing_area_problems(out.getvalue())[0])
+        out = io.BytesIO()
+        self.page(50).save(out, 'PNG')
+        self.assertEqual(designer.writing_area_problems(out.getvalue()), [])
+
+
+class TallFooterPdfTests(SimpleTestCase):
+    """The printed pages themselves: on a footer taller than a quarter of the page, no word of any page reaches into it."""
+
+    def test_every_page_keeps_its_text_between_the_margins(self):
+        paper = io.BytesIO()
+        Image.new('RGB', (210, 297), (250, 240, 200)).save(paper, 'PNG')
+        context = {'document': {'language': 'en', 'kind': 'document', 'title': 't'}, 'underlay': True,
+                   'letterhead': {'src': pdf_tools.data_uri(paper.getvalue(), 'image/png'), 'top': 60, 'bottom': 115, 'exact': True},
+                   'designed_html': '<p>A line of the letter.</p>' * 60, 'embed': True, 'pdf': True}
+        content = pdf_tools.html_to_pdf(render_to_string('documents/print.html', context))
+        content = pdf_tools.underlay(content, context['letterhead']['src'])
+        mm = 72 / 25.4
+        with pymupdf.open(stream=content, filetype='pdf') as pdf:
+            self.assertGreater(len(pdf), 1)
+            for page in pdf:
+                words = page.get_text('words')
+                self.assertTrue(words)
+                self.assertGreaterEqual(min(w[1] for w in words), 59 * mm)
+                self.assertLessEqual(max(w[3] for w in words), (297 - 114) * mm)
+                self.assertTrue(page.get_images(full=True) or page.get_xobjects())      # the letterhead is on every page

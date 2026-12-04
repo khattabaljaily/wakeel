@@ -8749,3 +8749,33 @@ msgstr "يُضاف توقيع الشركة من استوديو الهوية عن
 
 msgid "The signature closes every message you write in the company e-mail, with your logo sent inside it."
 msgstr "يُختم بالتوقيع كل ما تكتبونه من بريد الشركة، وشعاركم مرفق داخل الرسالة."
+
+msgid "This design is changed in the identity studio. You were not charged."
+msgstr "يُعدَّل هذا التصميم من استوديو الهوية. لم يُخصم منكم شيء."
+
+msgid "This design is changed in the identity studio."
+msgstr "يُعدَّل هذا التصميم من استوديو الهوية."
+
+msgid "A studio design is kept exactly as designed, so it is a PDF only."
+msgstr "تصميم الاستوديو يُحفظ كما صُمِّم، لذلك يصدر بصيغة PDF فقط."
+
+msgid "Each field is a place of your studio design. An empty field stays blank."
+msgstr "كل خانة موضع في تصميم الاستوديو. الخانة الفارغة تبقى بيضاء."
+
+msgid "It is now a document template, with this design: fill it in from the documents section."
+msgstr "صار قالب مستندات بهذا التصميم: عبّئوه من قسم المستندات."
+
+msgid "Use it in your documents"
+msgstr "استخدامه في المستندات"
+
+msgid "It becomes a document template with this very design. Documents made from it are PDF files."
+msgstr "يصير قالب مستندات بهذا التصميم نفسه. المستندات الصادرة منه ملفات PDF."
+
+msgid "Invoice template"
+msgstr "قالب الفاتورة"
+
+msgid "Receipt template"
+msgstr "قالب سند القبض"
+
+msgid "New designs follow your identity studio designs."
+msgstr "التصاميم الجديدة تتبع تصاميمكم في استوديو الهوية."

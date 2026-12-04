@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy
 
 from apps.ai import client as ai
 from apps.ai.client import AIError
+from apps.brand import inuse
 from apps.core.tenancy import company_context
 from apps.credits import quote as quotes
 from apps.documents.generate import LANGUAGE_NAMES
@@ -62,8 +63,7 @@ def start(company, user, data, expected_points):
 
 
 def brief(company, language, style):
-    return (f'Company: {company.name_for(language) or company.name}\nBrand colours: primary {company.primary_color or "#6d5ef8"}, '
-            f'secondary {company.secondary_color or "#111827"}\nTone: {company.get_tone_display() if company.tone else "formal"}\n'
+    return (f'Company: {company.name_for(language) or company.name}\n{inuse.identity_brief(company)}Tone: {company.get_tone_display() if company.tone else "formal"}\n'
             f'Language: {LANGUAGE_NAMES.get(language, "English")} ({"right-to-left" if language in ("ar", "fa") else "left-to-right"})\n'
             f'Style: {STYLES[style][1]}\n')
 

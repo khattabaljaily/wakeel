@@ -30,7 +30,7 @@ def _enqueue(company, user, expected_points, func, services, **params):
 def write_services(template, make_template):
     """The price-list services of writing one document: the fill (a designed template), the writing (a text template), and
     the design of the template as well when there is none yet."""
-    fill = generate.FILL_SERVICE if (template is None or template.is_designed) else generate.CONTENT_SERVICE
+    fill = generate.FILL_SERVICE if (template is None or template.has_fields) else generate.CONTENT_SERVICE
     return [generate.TEMPLATE_SERVICE, fill] if template is None and make_template else [fill]
 
 
@@ -63,7 +63,7 @@ def write_document(job):
             except IntegrityError:       # somebody made the same type a moment ago: use theirs
                 template = DocumentTemplate.objects.get(key=DocumentTemplate.make_key(p['doc_type']), language=p['language'])
         job.set_progress(60, 'Writing the document')
-        write = generate.fill_design if template.is_designed else generate.write_from_template
+        write = generate.fill_design if template.has_fields else generate.write_from_template
         write(job, document, template, company, p['instructions'])
         document.save()
     job.params = {**p, 'result_url': reverse('documents:edit', args=[document.pk]), 'document_id': document.pk}
@@ -85,6 +85,8 @@ def redesign_template(job):
         template = DocumentTemplate.objects.filter(pk=job.params['template_id']).first()
         if template is None:            # deleted while the work waited: a plain failure (refunded), not an error for the support team
             raise AIError(_('The template was deleted before the work began. You were not charged.'), 'template deleted')
+        if template.is_studio:
+            raise AIError(_('This design is changed in the identity studio. You were not charged.'), 'studio template')
         notes = job.params.get('notes', '')
         if not template.is_designed and template.body:      # an older text template is designed now, keeping its wording
             notes = (notes + '\n\n' if notes else '') + 'Keep the wording of this text, designed as a page:\n' + template.subject + '\n' + template.body[:12000]
@@ -132,7 +134,7 @@ def import_template(job):
 # --- Revise a document --------------------------------------------------------------------------------------------
 
 def queue_rewrite(company, user, expected_points, document, notes):
-    service = generate.FILL_SERVICE if document.is_designed else generate.CONTENT_SERVICE
+    service = generate.FILL_SERVICE if document.has_fields else generate.CONTENT_SERVICE
     return _enqueue(company, user, expected_points, 'rewrite_document', [service], document_id=document.pk,
                     notes=notes[:generate.MAX_INSTRUCTIONS], result_url=reverse('documents:edit', args=[document.pk]))
 
@@ -143,6 +145,6 @@ def rewrite_document(job):
         if document is None or document.is_locked:          # deleted, or printed with its QR while the work waited: refunded
             raise AIError(_('The document can no longer be changed (it was deleted or printed with its verification code). You were not charged.'),
                           'document gone or locked')
-        (generate.rewrite_values if document.is_designed else generate.rewrite)(job, document, job.params['notes'])
+        (generate.rewrite_values if document.has_fields else generate.rewrite)(job, document, job.params['notes'])
         document.save()
     return 'Done.'

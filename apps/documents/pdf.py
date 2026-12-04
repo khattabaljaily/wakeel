@@ -57,6 +57,17 @@ def fonts_css() -> str:
     return designer._fonts_css()
 
 
+def underlay(content: bytes, image_src: str) -> bytes:
+    """`image_src` (the letterhead, a data URI: a picture or an SVG) laid behind every A4 page of a PDF."""
+    import pymupdf
+    sheet = html_to_pdf('<!doctype html><style>@page{size:A4;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm}</style>'
+                        f'<img src="{image_src}">')
+    with pymupdf.open(stream=content, filetype='pdf') as pages, pymupdf.open(stream=sheet, filetype='pdf') as paper:
+        for page in pages:
+            page.show_pdf_page(page.rect, paper, 0, overlay=False)
+        return pages.tobytes(garbage=3, deflate=True)
+
+
 class PdfError(Exception):
     pass
 

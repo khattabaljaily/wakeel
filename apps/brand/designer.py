@@ -29,6 +29,7 @@ MAX_OUT = 32000
 INPUT_ALLOWANCE = 20000                          # tokens assumed for what one call sends, when reserving money for it
 FONTS_DIR = Path(__file__).resolve().parents[2] / 'static' / 'fonts'
 FAMILIES = ('cairo', 'tajawal', 'almarai', 'plex', 'kufi', 'messiri', 'readex', 'amiri')
+BLANK = re.compile(r'\{\{\s*[^{}\n]{1,60}?\s*\}\}')
 CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"
 
 
@@ -47,7 +48,9 @@ a lone side stripe, equal sizes everywhere, empty pages with nothing but a heade
 
 Reply with one ```html block holding only <style> and the sections asked for, in the order asked, each exactly:
 <section class="piece" data-piece="NAME" dir="rtl|ltr">...</section>
-Sizes: card-front and card-back 90mm x 50mm, letterhead 210mm x 297mm (leave the middle clear for the letter), envelope 220mm x 110mm,
+Sizes: card-front and card-back 90mm x 50mm, letterhead 210mm x 297mm (the letter is printed over it: the header AND every decoration of it stay within the top 55mm, the
+footer AND every decoration of it within the bottom 55mm; between them nothing, except a thin accent inside the outer 12mm of a
+side; no date, reference or subject lines, the letter prints its own), envelope 220mm x 110mm,
 invoice 210mm x 297mm, receipt 210mm x 148mm, jacket-front and jacket-back (a file folder's covers) 210mm x 297mm.
 social-cover 820px x 312px (a page's cover; the middle stays visible on phones), social-avatar 540px x 540px (cut to a
 circle: keep the mark well inside), social-post 540px x 540px and social-story 540px x 960px (reusable post designs; where a
@@ -64,8 +67,11 @@ logo only, NO words at all, because editable text is added later on top. Keep th
 one flat colour that is clearly dark or clearly light, with nothing in them: for a right-to-left client cover 340,170,540,200;
 section 340,210,540,120; content 60,45,840,80 and 60,160,840,300; closing 180,200,600,140. For a left-to-right client mirror
 them horizontally (x becomes 960 - x - width).
-An invoice or a receipt is a blank form to be filled in later: labelled fields, empty table rows and totals, never sample
-items, amounts or dates. A file jacket has labelled lines for the file's number, client, subject and date.
+An invoice or a receipt is a form the client's system fills in later, with this very design: every place to be filled holds
+exactly one blank written {{name}}, the name in the document language, short and distinct (for example {{رقم الفاتورة}},
+{{التاريخ}}, {{العميل}}, then for each of up to 6 table rows {{البند 1}} {{الكمية 1}} {{السعر 1}} {{المبلغ 1}}, and the totals).
+Blanks are printed empty when unused, so give each place its own height and width and never sample items, amounts or dates.
+Leave room for long values (text may wrap). A file jacket has labelled lines for the file's number, client, subject and date.
 The size and overflow:hidden of .piece are already set. Position everything in mm, mm-based font sizes, no smaller than 2.2mm.
 The logo is <img src="{{logo}}"> (transparent background) or <img src="{{logo_white}}"> (all white, for dark grounds); every piece
 shows the logo at least once. Never redraw, stretch, recolour or box the logo. In right-to-left pieces the symbol stands to the
@@ -160,6 +166,7 @@ def _fonts_css():
 def assemble(body, logo, logo_white):
     uri = lambda data: 'data:image/png;base64,' + base64.b64encode(data).decode()
     body = body.replace('{{logo_white}}', uri(logo_white)).replace('{{logo}}', uri(logo))
+    body = BLANK.sub('', body)                                     # a form's places to fill print empty
     sizes = ''.join(f'[data-piece="{n}"]{{width:{w}{unit};height:{h}{unit}}}'
                     for unit, table in (('mm', PIECES), ('px', SCREEN)) for n, (w, h) in table.items())
     return (f'<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{CSP}">'
@@ -177,6 +184,19 @@ _CHECK_JS = """() => { const out = [];
    for (const b of range.getClientRects()) if (b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 3 || b.bottom > r.bottom + 3) { out.push(n + ': text cut at the edge: ' + s.slice(0, 40)); break; }
   } }
  return out; }"""
+
+
+def writing_area_problems(png):
+    """A letterhead whose header or footer (decoration included) climbs into the page leaves the letter no room."""
+    from apps.identity import safearea
+    with Image.open(io.BytesIO(png)) as im:
+        top, bottom = safearea._margins(im)
+    out = []
+    if top > 68:
+        out.append(f'letterhead: the header or its decoration reaches {top - 9}mm down; keep all of it within the top 55mm')
+    if bottom > 69:
+        out.append(f'letterhead: the footer or its decoration reaches {bottom - 10}mm up; keep all of it within the bottom 55mm')
+    return out
 
 
 def render(html):
@@ -344,6 +364,8 @@ def design(chat, facts, logo_bytes, cap, names=tuple(PIECES), family='', rounds=
             log(f'Unusable reply: {exc}')
             break
         problems = problems + missing_facts(texts, facts)
+        if 'letterhead' in shots:
+            problems += writing_area_problems(shots['letterhead'])
         current = {'html': html, 'body': body, 'shots': shots, 'problems': problems, 'step': step + 1}
         if best is None or len(problems) <= len(best['problems']):
             best = current

@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 A4_MM = 297
 DEFAULT = (52, 46)            # top, bottom in mm when nothing can be found
 GAP = 0.035                   # an empty band this tall (of the page) separates the header from the text area
+BOTTOM_MAX = 115          # a footer decoration may climb high: text must never be printed over it
 INK = 235                     # a pixel darker than this carries ink
 MIN_ROW = 0.004               # share of the row's pixels that makes it an inked row
 
@@ -52,12 +53,12 @@ def _margins(image):
     bottom = DEFAULT[1] if footer_start is None else round((h - footer_start) / h * A4_MM + 10)
     if footer_start is None and not any(rows[bottom_zone:]):
         bottom = 22
-    return max(14, min(top, 120)), max(14, min(bottom, 80))
+    return max(14, min(top, 120)), max(14, min(bottom, BOTTOM_MAX))
 
 
 def margins(field_file):
     """(top_mm, bottom_mm) of the text area of a letterhead file; cached by the file's name."""
-    key = f'safearea:{field_file.name}'
+    key = f'safearea2:{field_file.name}'
     found = cache.get(key)
     if found:
         return found

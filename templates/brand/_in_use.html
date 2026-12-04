@@ -4,12 +4,13 @@
   <p class="small-muted">{% translate "What your documents and messages are made with." %}</p>
   {% for r in in_use %}
   <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
-    <b class="me-auto">{% if r.element == 'letterhead' %}{% translate "Letterhead of your documents" %}{% else %}{% translate "E-mail signature" %}{% endif %}</b>
+    <b class="me-auto">{% if r.element == 'letterhead' %}{% translate "Letterhead of your documents" %}{% elif r.element == 'invoice' %}{% translate "Invoice template" %}{% elif r.element == 'receipt' %}{% translate "Receipt template" %}{% else %}{% translate "E-mail signature" %}{% endif %}</b>
     {% if r.used %}<a class="st-chip st-chip--ok" href="{% url 'brand:detail' r.used.pk %}"><i class="bi bi-check2-circle"></i> {% translate "Studio design in use" %}</a>
     {% elif r.own_file %}<span class="st-chip st-chip--ok"><i class="bi bi-check2-circle"></i> {% translate "Your own file is in use" %}</span>
     {% else %}<span class="small-muted">{% translate "None yet" %}</span>{% endif %}
     {% if r.newer %}
       <a class="btn btn-sm btn-light" href="{% url 'brand:detail' r.newer.pk %}">{% if r.used or r.own_file %}{% translate "See the newer design" %}{% else %}{% translate "See the design" %}{% endif %}</a>
+      {% if r.form and membership.can_manage %}<form method="post" action="{% url 'brand:adopt_form' r.newer.pk %}" data-once{% if r.used %} data-confirm="{% translate 'The one in use now will be replaced.' %}" data-confirm-yes="{% translate 'Replace' %}"{% endif %}>{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary">{% if r.used %}{% translate "Replace with it" %}{% else %}{% translate "Use it" %}{% endif %}</button></form>{% endif %}
       {% if r.file and membership.can_manage %}<form method="post" action="{% if r.element == 'letterhead' %}{% url 'brand:adopt_letterhead' r.newer.pk %}{% else %}{% url 'brand:adopt_signature' r.newer.pk %}{% endif %}" data-once{% if r.used or r.own_file %} data-confirm="{% translate 'The one in use now will be replaced.' %}" data-confirm-yes="{% translate 'Replace' %}"{% endif %}>{% csrf_token %}<input type="hidden" name="name" value="{{ r.file.name }}">
         <button type="submit" class="btn btn-sm btn-primary">{% if r.used or r.own_file %}{% translate "Replace with it" %}{% else %}{% translate "Use it" %}{% endif %}</button></form>{% endif %}
     {% endif %}

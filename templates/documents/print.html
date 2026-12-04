@@ -67,6 +67,14 @@
     body { background: #fff; } .sheet { margin: 0; background-image: none !important; } .toolbar { display: none; }
     img.letterhead { display: block; position: fixed; top: 0; left: 0; width: 210mm; height: 297mm; z-index: 0; }
   }
+  {% if underlay %}/* A PDF on a letterhead: its margins are the page's own margins and the letterhead is laid behind every page afterwards
+     (pdf.underlay). A browser stops repeating a table header or footer taller than a quarter of the page, so spacers cannot do it. */
+  @page { margin: {{ letterhead.top }}mm 0 {{ letterhead.bottom }}mm 0; }
+  html, body, .sheet { background: none !important; }
+  .sheet { margin: 0; min-height: 0; }
+  img.letterhead, table.flow > thead, table.flow > tfoot { display: none !important; }
+  table.flow { height: auto; }
+  .verify { position: static; margin-top: 6mm; }{% endif %}
 </style>
 </head>
 <body{% if embed %} class="embed"{% endif %}>

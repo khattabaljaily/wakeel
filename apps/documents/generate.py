@@ -125,8 +125,8 @@ FILL_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': ['va
 
 
 def _identity_brief(profile, language):
-    return (f'Company: {profile.name_for(language)}\nBrand colours: primary {profile.primary_color or "#7c3aed"}, '
-            f'secondary {profile.secondary_color or "#111827"}\nTone: {profile.tone or "formal"}\n'
+    from apps.brand import inuse
+    return (f'Company: {profile.name_for(language)}\n{inuse.identity_brief(profile)}Tone: {profile.tone or "formal"}\n'
             f'Language: {LANGUAGE_NAMES.get(language, "English")} ({"right-to-left" if language in ("ar", "fa") else "left-to-right"})\n')
 
 
@@ -212,17 +212,18 @@ def import_design(job, company, record):
 def fill_design(job, document, template, company, instructions):
     """Fill a designed template for one document: the AI returns only the values of the blanks. The document keeps a copy of
     the design and its values."""
-    from . import safehtml
-    names = safehtml.blank_names(template.html)
+    from . import studio_page
+    names = studio_page.names(template.fields_source)
     prompt = (f'Language: {LANGUAGE_NAMES.get(template.language, "English")}\nCompany: {company.name_for(template.language)}\n'
               f'Addressed to: {document.recipient or "not given"}\nBlanks:\n' + '\n'.join(f'- {n}' for n in names) + '\n\n'
-              + 'The text of the document, with its blanks, for context:\n' + _context_text(template.html) + '\n\n'
+              + 'The text of the document, with its blanks, for context:\n' + _context_text(template.fields_source) + '\n\n'
               + wrap_untrusted('subscriber details', (instructions or '')[:MAX_INSTRUCTIONS]))
     data = _call(job, FILL_SYSTEM, prompt, FILL_SCHEMA, effort='medium')
     values = _values_from(type('R', (), {'data': data}), names)
     if not any(values.values()):
         raise AIError(_('The details could not be read. You were not charged; please try again.'), 'no values', retry=True)
     document.design, document.values, document.subject, document.body = template.html, values, template.subject, ''
+    document.studio, document.include_qr = template.studio, False if template.studio else document.include_qr
     document.written_by_ai = True
 
 
@@ -256,8 +257,8 @@ def rewrite(job, document, instructions):
 
 def rewrite_values(job, document, notes):
     """Change the values of a designed document as told."""
-    from . import safehtml
-    names = safehtml.blank_names(document.design)
+    from . import studio_page
+    names = studio_page.names(document.fields_source)
     current = '\n'.join(f'- {n}: {document.values.get(n, "")}' for n in names)
     prompt = (f'Language: {LANGUAGE_NAMES.get(document.language, "English")}\nThe blanks and their current values:\n{current}\n\n'
               + wrap_untrusted('what to change', (notes or '')[:MAX_INSTRUCTIONS])

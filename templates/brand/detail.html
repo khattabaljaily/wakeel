@@ -60,6 +60,10 @@
   <div class="d-flex flex-wrap gap-2">{% for f in signatures %}<form method="post" action="{% url 'brand:adopt_signature' a.pk %}" data-once>{% csrf_token %}<input type="hidden" name="name" value="{{ f.name }}">
     <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-envelope-check"></i> {% blocktranslate with n=forloop.counter %}Use signature {{ n }}{% endblocktranslate %}</button></form>{% endfor %}</div>
 </div></div>{% endif %}
+{% if as_form %}<div class="wk-card mb-3"><div class="wk-card-body"><h2 class="h5">{% translate "Use it in your documents" %}</h2>
+  <p class="small-muted">{% translate "It becomes a document template with this very design. Documents made from it are PDF files." %}</p>
+  <form method="post" action="{% url 'brand:adopt_form' a.pk %}" data-once>{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-richtext"></i> {% translate "Make it a document template" %}</button></form>
+</div></div>{% endif %}
 {% if as_template %}<div class="wk-card mb-3"><div class="wk-card-body"><h2 class="h5">{% translate "Make it a document template" %}</h2>
   <p class="small-muted">{% translate "Wakeel reads the design and makes a template with blanks: then you fill it in the documents section whenever you need one. Free, a few a day." %}</p>
   <div class="d-flex flex-wrap gap-2">{% for f in as_template %}<form method="post" action="{% url 'brand:adopt_template' a.pk %}" data-once>{% csrf_token %}<input type="hidden" name="name" value="{{ f.name }}">

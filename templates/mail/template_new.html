@@ -10,6 +10,7 @@
 <form method="post" novalidate data-once class="wk-card" style="max-width:860px">{% csrf_token %}<div class="wk-card-body">
   <input type="hidden" name="expected_points" value="{{ quote.total }}">
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  {% if from_studio %}<p class="small-muted"><i class="bi bi-palette"></i> {% translate "New designs follow your identity studio designs." %} <a href="{% url 'brand:studio' %}">{% translate "Company identity" context "navigation" %}</a></p>{% endif %}
   <fieldset class="mb-3"><legend class="form-label fs-6">{{ form.style.label }}</legend>
     <div class="style-pick">{% for key, spec in styles %}
       <label class="style-card"><input type="radio" name="style" value="{{ key }}"{% if form.style.value == key or not form.style.value and forloop.first %} checked{% endif %}>

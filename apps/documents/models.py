@@ -88,7 +88,7 @@ class Document(CompanyScopedModel):
 
     def _load_content(self):
         if not hasattr(self, '_content'):
-            self._content = {'subject': '', 'body': '', 'design': '', 'values': {}}
+            self._content = {'subject': '', 'body': '', 'design': '', 'values': {}, 'studio': ''}
             if self.pk:
                 row = DocumentContent.all_companies.filter(document_id=self.pk).first()
                 if row is not None:
@@ -137,6 +137,29 @@ class Document(CompanyScopedModel):
     def is_designed(self):
         return bool(self.design)
 
+    # A document made on an invoice or receipt of the identity studio: its page (see studio_page.py) and the values above.
+    @property
+    def studio(self):
+        return self._load_content().get('studio', '')
+
+    @studio.setter
+    def studio(self, value):
+        self._load_content()['studio'] = value or ''
+        self._content_dirty = True
+
+    @property
+    def is_studio(self):
+        return bool(self.studio)
+
+    @property
+    def has_fields(self):
+        """Filled in field by field (a designed page or a studio form), not written as text."""
+        return self.is_designed or self.is_studio
+
+    @property
+    def fields_source(self):
+        return self.studio or self.design
+
     def refresh_from_db(self, *args, **kwargs):
         super().refresh_from_db(*args, **kwargs)
         self.__dict__.pop('_content', None)            # the sealed text is read again from its own table
@@ -179,6 +202,8 @@ class DocumentTemplate(CompanyScopedModel):
     # A designed template: the page as safe HTML/CSS with {{blanks}} (see safehtml.py). Empty: a text template (subject, body).
     html = models.TextField(blank=True, editable=False)
     key = models.CharField(max_length=200, editable=False, db_index=True, default='')      # the name, normalised: one template per type
+    # An invoice or receipt of the identity studio, used with its own design (set only from a studio design).
+    studio = models.TextField(blank=True, editable=False)
     recipient = models.CharField(max_length=200, blank=True)
     subject = models.CharField(max_length=300, blank=True)
     body = models.TextField(blank=True)
@@ -202,6 +227,18 @@ class DocumentTemplate(CompanyScopedModel):
     @property
     def is_designed(self):
         return bool(self.html)
+
+    @property
+    def is_studio(self):
+        return bool(self.studio)
+
+    @property
+    def has_fields(self):
+        return self.is_designed or self.is_studio
+
+    @property
+    def fields_source(self):
+        return self.studio or self.html
 
     @staticmethod
     def make_key(name):
@@ -231,7 +268,7 @@ class DocumentContent(CompanyScopedModel):
     def read(self):
         data = json.loads(filecrypto.decrypt(settings.FILE_ENCRYPTION_KEY, self.company_id, bytes(self.payload)))
         return {'subject': data.get('subject', ''), 'body': data.get('body', ''), 'design': data.get('design', ''),
-                'values': data.get('values') or {}}
+                'values': data.get('values') or {}, 'studio': data.get('studio', '')}
 
     @classmethod
     def store(cls, document, content):

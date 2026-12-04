@@ -22,6 +22,7 @@ from django.views.decorators.http import require_POST
 
 from apps.audit import log as audit
 from apps.audit.models import AuditEvent
+from apps.brand import inuse as brand_inuse
 from apps.brand.models import BrandKit
 from apps.companies.decorators import company_required
 from apps.core import throttle
@@ -32,7 +33,7 @@ from apps.jobs.models import Job
 from apps.library.models import Record
 from apps.notifications.services import notify_event, notify_managers_event, who
 
-from . import blanks, generate, jobs, qr, safehtml
+from . import blanks, generate, jobs, qr, safehtml, studio_page
 from . import pdf as pdf_tools
 from .forms import AIDocumentForm, DocumentForm
 from .models import Document, DocumentTemplate
@@ -109,6 +110,8 @@ def _editor(request, document):
         doc.company = request.company
         if not can_add_qr:
             doc.include_qr = before
+        if doc.is_studio:
+            doc.include_qr = False                      # the studio's page has no place for the verification code
         if doc.created_by_id is None:
             doc.created_by = request.user
             doc.status = _status_for_new(request)
@@ -118,8 +121,8 @@ def _editor(request, document):
         _log_qr(request, doc, before)
         messages.success(request, _('Saved.'))
         return redirect('documents:edit', pk=doc.pk)
-    value_fields = [(i, name, document.values.get(name, '')) for i, name in enumerate(safehtml.blank_names(document.design))] if document.is_designed else []
-    quote = jobs.quote_for([generate.FILL_SERVICE if document.is_designed else generate.CONTENT_SERVICE])
+    value_fields = [(i, name, document.values.get(name, '')) for i, name in enumerate(studio_page.names(document.fields_source))] if document.has_fields else []
+    quote = jobs.quote_for([generate.FILL_SERVICE if document.has_fields else generate.CONTENT_SERVICE])
     return render(request, 'documents/edit.html', {
         'value_fields': value_fields, 'form': form, 'document': document, 'can_add_qr': can_add_qr,
         'pdf_available': pdf_tools.available(), 'rewrite_quote': quote, 'tools': _insert_tools()})
@@ -170,7 +173,7 @@ def _ai_new(request, kind):
     write_quote = jobs.quote_for([generate.FILL_SERVICE])
     first_quote = jobs.quote_for([generate.TEMPLATE_SERVICE, generate.FILL_SERVICE])
     return render(request, 'documents/ai_new.html', {
-        'form': form, 'kind': kind, 'needs_template': needs_template, 'write_quote': write_quote, 'first_quote': first_quote,
+        'form': form, 'kind': kind, 'needs_template': needs_template, 'from_studio': bool(brand_inuse.design_reference(request.company)), 'write_quote': write_quote, 'first_quote': first_quote,
         'template_names': DocumentTemplate.objects.filter(language=language).values_list('name', flat=True)})
 
 
@@ -258,6 +261,10 @@ def print_view(request, pk):
         return blocked
     if not embed and request.GET.get('html') != '1' and pdf_tools.available():
         return redirect(reverse('documents:pdf', args=[document.pk]) + '?inline=1')     # the real pages, with the viewer's Print
+    if document.is_studio:
+        if not pdf_tools.available():
+            raise Http404
+        return redirect(reverse('documents:pdf', args=[document.pk]) + '?inline=1')
     context = _paper_context(request, document, embed)
     context['pdf_available'] = pdf_tools.available()
     if not embed:
@@ -270,13 +277,25 @@ def print_view(request, pk):
 def _make_pdf(request, document, preview=False):
     """The document as PDF bytes. Opening the text and printing a document with a QR are written to the activity log
     (a preview, the pane beside the form, is not: it is the same as the form's own text)."""
+    if document.is_studio:
+        if not preview:
+            _log_opened(request, document)
+        return studio_page.to_pdf(request.company, document.studio, document.values)
     context = _paper_context(request, document, pdf=True)
     if not preview:
         _log_opened(request, document)
     _verify_block(request, document, context, log=not preview)
-    with translation.override(document.language):
+    return _paper_pdf(request, document.language, context)
+
+
+def _paper_pdf(request, language, context):
+    """The page as a PDF; on a letterhead the text is printed alone between its margins and the letterhead laid behind."""
+    letterhead = context.get('letterhead')
+    context['underlay'] = bool(letterhead)
+    with translation.override(language):
         html = render_to_string('documents/print.html', context, request=request)
-    return pdf_tools.html_to_pdf(html)
+    content = pdf_tools.html_to_pdf(html)
+    return pdf_tools.underlay(content, letterhead['src']) if letterhead else content
 
 
 def _pdf_name(document):
@@ -353,6 +372,9 @@ def download_docx(request, pk):
     document = get_object_or_404(Document, pk=pk)
     if blocked := _blocked_until_approved(request, document):
         return blocked
+    if document.is_studio:
+        messages.info(request, _('A studio design is kept exactly as designed, so it is a PDF only.'))
+        return redirect('documents:edit', pk=document.pk)
     response = HttpResponse(_docx_bytes(request, document),
                             content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
     response['Content-Disposition'] = f'attachment; filename="{_pdf_name(document)[:-4]}.docx"'
@@ -461,8 +483,8 @@ def values(request, pk):
     if document.is_locked:
         messages.error(request, _('This document carries a verification code, so its text is locked: a printed copy may exist. To change it, cancel it and write a new one.'))
         return redirect('documents:edit', pk=document.pk)
-    if document.is_designed:
-        names = safehtml.blank_names(document.design)
+    if document.has_fields:
+        names = studio_page.names(document.fields_source)
         document.values = {name: (request.POST.get(f'v-{i}') or '').strip()[:blanks.MAX_VALUE] for i, name in enumerate(names)}
         if _needs_approval(request) and document.status != Document.DRAFT:
             document.status = Document.DRAFT
@@ -539,15 +561,16 @@ def template_save(request, pk):
 def template_use(request, pk):
     """Ask for each blank of the template, then make a new document from it (free: no AI)."""
     template = get_object_or_404(DocumentTemplate, pk=pk)
-    names = safehtml.blank_names(template.html) if template.is_designed else blanks.blanks(template.recipient, template.subject, template.body)
+    names = studio_page.names(template.fields_source) if template.has_fields else blanks.blanks(template.recipient, template.subject, template.body)
     values = {}
     if request.method == 'POST':
         values = {name: (request.POST.get(f'blank-{i}') or '').strip()[:blanks.MAX_VALUE] for i, name in enumerate(names)}
-        if template.is_designed:                       # a designed page may keep blanks empty: they print as dotted lines
+        if template.has_fields:                        # a designed page may keep blanks empty: they print as dotted lines
             document = Document.objects.create(
                 company=request.company, kind=template.kind, title=template.name, doc_type=template.name, category=template.category,
                 language=template.language, created_by=request.user, status=_status_for_new(request))
             document.design, document.values, document.subject = template.html, values, template.subject
+            document.studio = template.studio
             document.save()
             messages.success(request, _('Document created from the template.'))
             return redirect('documents:edit', pk=document.pk)
@@ -581,6 +604,9 @@ def template_redesign(request, pk):
     """Make the template again (what to change may be told): the design price is charged as shown, and the documents
     already written from the old one are left as they are."""
     template = get_object_or_404(DocumentTemplate, pk=pk)
+    if template.is_studio:
+        messages.info(request, _('This design is changed in the identity studio.'))
+        return redirect('documents:templates')
     job = jobs.queue_redesign(request.company, request.user, expected_points(request.POST), template,
                               (request.POST.get('notes') or '').strip())
     return redirect('documents:working', pk=job.pk)
@@ -614,12 +640,13 @@ def template_pdf(request, pk):
     document = _template_document(request, template)
 
     def make():
+        if template.is_studio:
+            return studio_page.to_pdf(request.company, template.studio, marks=True)
         context = _paper_context(request, document, pdf=True)
         context.update(template_mode=True, show_meta=template.kind == Document.LETTER,
                        designed_html=safehtml.render_design(template.html, marks=True) if template.is_designed else '')
-        with translation.override(template.language):
-            return pdf_tools.html_to_pdf(render_to_string('documents/print.html', context, request=request))
-    key = f'pdf-template:{template.pk}:{hash((template.subject, template.body, template.html, template.language))}'
+        return _paper_pdf(request, template.language, context)
+    key = f'pdf-template:{template.pk}:{hash((template.subject, template.body, template.fields_source, template.language))}'
     try:
         content = _cached_pdf(request, key, make)
     except pdf_tools.PdfError:
@@ -637,6 +664,8 @@ def template_preview(request, pk):
     """A template drawn as a document on the company's letterhead, its blanks highlighted: what every document of the
     type will look like. No codes: it is not a document."""
     template = get_object_or_404(DocumentTemplate, pk=pk)
+    if template.is_studio:
+        return redirect('documents:template_pdf', pk=template.pk)
     document = _template_document(request, template)
     company = request.company
     with translation.override(template.language):

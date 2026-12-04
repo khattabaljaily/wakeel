@@ -519,7 +519,8 @@ def template_new(request):
         job = generate.start(company, request.user, form.cleaned_data, expected_points(request.POST))
         return redirect(f"{reverse('documents:working', args=[job.pk])}?{urlencode({'back': reverse('mail:templates')})}")
     return render(request, 'mail/template_new.html', {'form': form, 'quote': generate.quote(), 'styles': generate.STYLES.items(),
-                                                      'balance': money(get_wallet(company).balance)})
+                                                      'balance': money(get_wallet(company).balance),
+                                                      'from_studio': bool(brand_in_use.design_reference(company))})
 
 
 @editor

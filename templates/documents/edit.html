@@ -4,7 +4,7 @@
 {% block page_title %}{% if document.pk %}{{ document.title }}{% else %}{% translate "New document" %}{% endif %}{% endblock %}
 {% block actions %}{% if document.pk %}
   <a class="btn btn-light" href="{% url 'documents:print' document.pk %}" target="_blank"><i class="bi bi-printer"></i> {% translate "Preview and print" %}</a>
-  <a class="btn btn-light" href="{% url 'documents:docx' document.pk %}"><i class="bi bi-file-earmark-word"></i> {% translate "Word file" %}</a>
+  {% if not document.is_studio %}<a class="btn btn-light" href="{% url 'documents:docx' document.pk %}"><i class="bi bi-file-earmark-word"></i> {% translate "Word file" %}</a>{% endif %}
   {% if pdf_available %}<a class="btn btn-light" href="{% url 'documents:pdf' document.pk %}"><i class="bi bi-download"></i> {% translate "Download PDF" %}</a>
   <div class="dropdown"><button class="btn btn-light" data-bs-toggle="dropdown" data-bs-auto-close="outside" type="button"><i class="bi bi-envelope"></i> {% translate "Send by e-mail" %}</button>
     <form class="dropdown-menu dropdown-menu-end p-3" style="min-width:320px" method="post" action="{% url 'documents:email' document.pk %}" data-once>{% csrf_token %}
@@ -19,11 +19,11 @@
 {% if document.is_locked %}<div class="alert alert-info" role="status"><i class="bi bi-lock"></i> {% translate "This document carries a verification code, so its text is locked: a printed copy may exist. To change it, cancel it and write a new one." %}</div>{% endif %}
 <div class="row g-3">
 <div class="{% if document.pk %}col-xl-7{% else %}col-12{% endif %}">
-{% if document.is_designed %}
+{% if document.has_fields %}
 <form method="post" action="{% url 'documents:values' document.pk %}" class="wk-card mb-3" data-once>{% csrf_token %}<fieldset{% if document.is_locked %} disabled{% endif %}>
   <div class="wk-card-head"><h2>{% translate "The details" %}</h2></div>
   <div class="wk-card-body">
-  <p class="small-muted">{% translate "Each field is a blank of the design. An empty field prints as a dotted line." %}</p>
+  <p class="small-muted">{% if document.is_studio %}{% translate "Each field is a place of your studio design. An empty field stays blank." %}{% else %}{% translate "Each field is a blank of the design. An empty field prints as a dotted line." %}{% endif %}</p>
   <div class="row">
     {% for i, name, value in value_fields %}<div class="col-md-6 mb-3"><label class="form-label" for="v-{{ i }}" dir="auto">{{ name }}</label>
       {% if value|length > 70 %}<textarea class="form-control" id="v-{{ i }}" name="v-{{ i }}" rows="3" maxlength="500" dir="auto">{{ value }}</textarea>{% else %}<input type="text" class="form-control" id="v-{{ i }}" name="v-{{ i }}" value="{{ value }}" maxlength="500" dir="auto">{% endif %}</div>{% endfor %}
@@ -43,14 +43,14 @@
     <div class="col-md-6">{% include "_field.html" with field=form.recipient %}</div>
     <div class="col-md-6">{% include "_field.html" with field=form.language %}</div>
     <div class="col-md-6">{% include "_field.html" with field=form.doc_date %}</div>
-    {% if not document.is_designed %}<div class="col-md-6">{% include "_field.html" with field=form.subject %}</div>
+    {% if not document.has_fields %}<div class="col-md-6">{% include "_field.html" with field=form.subject %}</div>
     <div class="col-12">
       <div class="d-flex flex-wrap gap-1 mb-2" role="toolbar" aria-label="{% translate 'Insert into the text' %}">
         {% for label, snippet in tools %}<button type="button" class="btn btn-sm btn-light" data-insert="{{ snippet }}">{{ label }}</button>{% endfor %}
       </div>
       {% include "_field.html" with field=form.body %}
     </div>{% endif %}
-    {% if can_add_qr %}<div class="col-12"><div class="form-check mb-3">{{ form.include_qr }} <label class="form-check-label" for="{{ form.include_qr.id_for_label }}">{{ form.include_qr.label }}</label><div class="form-text">{{ form.include_qr.help_text }}</div></div></div>{% endif %}
+    {% if can_add_qr and not document.is_studio %}<div class="col-12"><div class="form-check mb-3">{{ form.include_qr }} <label class="form-check-label" for="{{ form.include_qr.id_for_label }}">{{ form.include_qr.label }}</label><div class="form-text">{{ form.include_qr.help_text }}</div></div></div>{% endif %}
   </div>
   <button type="submit" name="action" value="save" class="btn btn-primary">{% translate "Save" %}</button>
   </div>
@@ -85,7 +85,7 @@
   <small class="small-muted d-block mt-2">{% translate "Save your edits first: the AI works on the saved text. You are charged only if the new text is delivered." %}</small>
   </div>
 </form>
-{% if not document.is_designed %}<form method="post" action="{% url 'documents:template_save' document.pk %}" class="wk-card mb-3" data-once>{% csrf_token %}
+{% if not document.has_fields %}<form method="post" action="{% url 'documents:template_save' document.pk %}" class="wk-card mb-3" data-once>{% csrf_token %}
   <div class="wk-card-head"><h2>{% translate "Save as a template" %}</h2></div>
   <div class="wk-card-body">
   <p class="small-muted">{% translate "Keep this text to use again. Write {{like this}} for a blank to fill each time." %}</p>

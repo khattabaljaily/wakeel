@@ -6,6 +6,7 @@ from unittest import mock
 from django.core.files.base import ContentFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+import pymupdf
 from PIL import Image
 from pptx import Presentation
 
@@ -13,6 +14,8 @@ from apps.ai import client as ai_client
 from apps.ai.client import AIResult
 from apps.companies.models import Membership
 from apps.core.tenancy import company_context
+from apps.documents import studio_page
+from apps.documents.models import Document, DocumentTemplate
 from apps.content.tests import make_company, make_user
 from apps.credits.models import Wallet
 from apps.mail.models import MailTemplate
@@ -729,3 +732,125 @@ class PrintReadyTests(SimpleTestCase):
             self.assertAlmostEqual(page.bleedbox.width - page.trimbox.width, 6 * 72 / 25.4, delta=0.5)
             colour = page.get_pixmap().pixel(int(page.trimbox.x0) - 4, int(page.rect.height / 2))
             self.assertGreater(colour[0] - colour[2], 150)                # the orange reaches into the bleed
+
+
+FORM_BODY = ('<style>.t{position:absolute;top:20mm;right:20mm;font-size:6mm}</style><section class="piece" data-piece="invoice" dir="rtl">'
+             '<img src="{{logo}}" style="width:30mm"><div class="t">Invoice {{Number}} / {{Client}}</div></section>')
+
+
+class StudioFormTests(TestCase):
+    """An invoice designed in the studio is filled in and printed with its own design, through the documents section."""
+
+    def setUp(self):
+        self.company = make_company('Form Co')
+        self.company.main_language = 'en'
+        self.company.logo.save('l.png', ContentFile(png('black')), save=False)
+        self.company.save()
+        self.user = make_user('form@example.com', self.company)
+        self.client.force_login(self.user)
+
+    def design(self, body=FORM_BODY):
+        asset = BrandAsset.all_companies.create(company=self.company, element='invoice', status=BrandAsset.DONE, design={'body': body})
+        with company_context(self.company):
+            inuse.adopt_first(asset, self.company)
+        return asset
+
+    def test_the_first_design_becomes_the_template_and_a_newer_one_asks(self):
+        self.design()
+        template = DocumentTemplate.all_companies.get(company=self.company)
+        self.assertEqual((template.name, template.studio, template.html), ('Invoice', FORM_BODY, ''))
+        newer = self.design(FORM_BODY.replace('Invoice', 'Bill'))
+        self.assertNotIn('Bill', DocumentTemplate.all_companies.get(company=self.company).studio)
+        self.assertContains(self.client.get(reverse('brand:studio')), reverse('brand:adopt_form', args=[newer.pk]))
+        self.client.post(reverse('brand:adopt_form', args=[newer.pk]))
+        self.assertIn('Bill', DocumentTemplate.all_companies.get(company=self.company).studio)
+
+    def test_an_old_design_without_places_to_fill_is_not_offered(self):
+        asset = self.design('<section class="piece" data-piece="invoice"><img src="{{logo}}">Invoice</section>')
+        self.assertFalse(DocumentTemplate.all_companies.exists())
+        self.assertEqual(self.client.post(reverse('brand:adopt_form', args=[asset.pk])).status_code, 404)
+
+    def test_a_template_the_company_made_is_not_overwritten(self):
+        DocumentTemplate.all_companies.create(company=self.company, name='Invoice', language='en', body='mine')
+        self.design()
+        self.assertEqual(DocumentTemplate.all_companies.get(name='Invoice').body, 'mine')
+        self.assertTrue(DocumentTemplate.all_companies.exclude(studio='').exists())
+
+    def test_values_are_escaped_and_cannot_become_blanks(self):
+        out = studio_page.fill(FORM_BODY, {'Number': '<script>x</script>', 'Client': '{{logo}}'})
+        self.assertNotIn('<script>', out)
+        self.assertEqual(out.count('{{logo}}'), 1)
+        self.assertEqual(studio_page.names(FORM_BODY), ['Number', 'Client'])
+
+    def test_a_document_is_filled_and_printed_as_a_pdf_only(self):
+        self.design()
+        template = DocumentTemplate.all_companies.get()
+        self.client.post(reverse('documents:template_use', args=[template.pk]), {'blank-0': 'INV-77', 'blank-1': 'Acme'})
+        document = Document.all_companies.get()
+        with company_context(self.company):
+            self.assertEqual((document.values, document.is_studio), ({'Number': 'INV-77', 'Client': 'Acme'}, True))
+        self.client.post(reverse('documents:values', args=[document.pk]), {'v-0': 'INV-78', 'v-1': 'Acme'})
+        page = self.client.get(reverse('documents:edit', args=[document.pk]))
+        self.assertContains(page, 'INV-78')
+        self.assertNotContains(page, reverse('documents:docx', args=[document.pk]))
+        self.assertEqual(self.client.get(reverse('documents:docx', args=[document.pk])).status_code, 302)
+        response = self.client.get(reverse('documents:pdf', args=[document.pk]))
+        self.assertEqual(response.status_code, 200)
+        with pymupdf.open(stream=response.content, filetype='pdf') as pdf:
+            text = pdf[0].get_text()
+            self.assertEqual(len(pdf), 1)
+            self.assertAlmostEqual(pdf[0].rect.width, 595, delta=2)
+        self.assertIn('INV-78', text)
+        self.assertNotIn('{{', text)
+        self.assertEqual(self.client.get(reverse('documents:template_pdf', args=[template.pk])).status_code, 200)
+
+    def test_the_ai_fill_of_a_studio_template_keeps_the_design_and_the_values(self):
+        from apps.documents import generate
+        self.design()
+        template = DocumentTemplate.all_companies.get()
+        answer = {'values': [{'name': 'Number', 'value': 'A-1'}, {'name': 'Client', 'value': 'Acme'}]}
+        with company_context(self.company), mock.patch.object(generate, '_call', return_value=answer):
+            document = Document(company=self.company, language='en', title='x', include_qr=True)
+            generate.fill_design(None, document, template, self.company, 'invoice for Acme')
+            self.assertEqual((document.studio, document.values['Client'], document.include_qr), (FORM_BODY, 'Acme', False))
+            generate.rewrite_values(None, document, 'same')
+            self.assertEqual(document.values['Number'], 'A-1')
+
+
+class AIDesignsFollowTheIdentityTests(TestCase):
+    """Documents and e-mail templates the AI designs are told the company's colours, fonts and studio designs."""
+
+    def setUp(self):
+        self.company = make_company('Ref Co')
+        self.company.accent_color = '#ABCDEF'
+        self.company.save()
+        self.other = make_company('Other Ref Co')
+        self.user = make_user('ref@example.com', self.company)
+        self.client.force_login(self.user)
+
+    def briefs(self, company):
+        from apps.documents import generate as documents
+        from apps.mail import generate as mail
+        with company_context(company):
+            return documents._identity_brief(company, 'en'), mail.brief(company, 'en', 'classic')
+
+    def test_the_studio_designs_are_the_reference_and_only_the_company_own(self):
+        for text in self.briefs(self.company):
+            self.assertIn('#ABCDEF', text)
+            self.assertNotIn('studio designs', text)
+        body = ('<section data-piece="letterhead"><div class="ribbon-mark">{{logo}}</div>'
+                '<img src="data:image/png;base64,AAAA"></section>')
+        BrandAsset.all_companies.create(company=self.company, element='letterhead', status=BrandAsset.DONE, design={'body': body})
+        for text in self.briefs(self.company):
+            self.assertIn('ribbon-mark', text)
+            self.assertNotIn('base64', text)
+            self.assertNotIn('{{logo}}', text)
+        for text in self.briefs(self.other):
+            self.assertNotIn('ribbon-mark', text)
+        self.assertTrue(self.client.get(reverse('mail:template_new')).context['from_studio'])
+
+    def test_the_reference_stays_small(self):
+        for element in ('letterhead', 'business_card', 'envelope'):
+            BrandAsset.all_companies.create(company=self.company, element=element, status=BrandAsset.DONE, design={'body': 'x' * 90000})
+        with company_context(self.company):
+            self.assertLessEqual(len(inuse.design_reference(self.company)), 2 * inuse.REFERENCE_CHARS + 1)

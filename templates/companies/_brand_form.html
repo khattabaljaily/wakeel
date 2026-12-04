@@ -39,6 +39,15 @@
         <div class="row">
             {% include "_field.html" with field=form.name wrap_class="col-md-6" %}
             {% include "_field.html" with field=form.industry wrap_class="col-md-6" %}
+            <div class="col-12">
+        <div class="border rounded-3 p-3 mb-3" data-rows>
+            <div class="fw-semibold">{% translate "In other languages" %}</div>
+            <div class="small-muted mb-2">{% translate "Optional. A document written in one of these languages uses this name and address instead." %}</div>
+            {% for row in form.other_rows %}{% include "companies/_other_row.html" %}{% endfor %}
+            <template data-row-template>{% include "companies/_other_row.html" with row=None %}</template>
+            <button type="button" class="btn btn-sm btn-light" data-add-row><i class="bi bi-plus-lg"></i> {% translate "Add a language" %}</button>
+        </div>
+            </div>
             {% include "_field.html" with field=form.country wrap_class="col-md-4" %}
             {% include "_field.html" with field=form.city wrap_class="col-md-4" %}
             {% include "_field.html" with field=form.timezone wrap_class="col-md-4" %}
@@ -125,13 +134,6 @@
             {% include "_field.html" with field=form.cr_number wrap_class="col-md-4" %}
             {% include "_field.html" with field=form.tax_number wrap_class="col-md-4" %}
             {% include "_field.html" with field=form.official_email wrap_class="col-md-4" %}
-        </div>
-        <div class="border rounded-3 p-3 mb-3" data-rows>
-            <div class="fw-semibold">{% translate "In other languages" %}</div>
-            <div class="small-muted mb-2">{% translate "Optional. A document written in one of these languages uses this name and address instead." %}</div>
-            {% for row in form.other_rows %}{% include "companies/_other_row.html" %}{% endfor %}
-            <template data-row-template>{% include "companies/_other_row.html" with row=None %}</template>
-            <button type="button" class="btn btn-sm btn-light" data-add-row><i class="bi bi-plus-lg"></i> {% translate "Add a language" %}</button>
         </div>
         <div class="form-check form-switch mb-3">
             {{ form.documents_need_approval }} <label class="form-check-label" for="{{ form.documents_need_approval.id_for_label }}">{{ form.documents_need_approval.label }}</label>

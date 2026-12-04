@@ -3,7 +3,8 @@ import io
 from decimal import Decimal
 from unittest import mock
 
-from django.test import TestCase
+from django.core.files.base import ContentFile
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
@@ -13,7 +14,7 @@ from apps.credits.models import Wallet
 from apps.jobs.models import Job
 from apps.jobs.runner import run_job
 
-from . import service
+from . import designer, service
 from .models import BrandAsset, BrandFile, BrandKit
 
 
@@ -461,3 +462,52 @@ class LiveSampleTests(Base):
         image = Image.open(io.BytesIO(raw))
         self.assertEqual(image.format, 'PNG')
         self.assertLessEqual(max(image.size), samples.WIDTH)
+
+
+class DesignerTests(SimpleTestCase):
+    """The identity designer's guards, with no AI call and no browser."""
+
+    def test_the_reply_is_stripped_and_closed(self):
+        body = ''.join(f'<section class="piece" data-piece="{n}"><script>x()</script></section>' for n in designer.PIECES)
+        clean = designer.extract(f'```html\n{body}\n```')
+        self.assertNotIn('<script', clean)
+        self.assertIn(designer.CSP, designer.assemble(clean, b'a', b'b'))
+
+    def test_no_call_is_made_past_the_cap(self):
+        out = io.BytesIO()
+        Image.new('RGBA', (20, 20), (0, 0, 0, 255)).save(out, 'PNG')
+        calls = []
+        with self.assertRaises(designer.DesignError):
+            designer.design(lambda *a: calls.append(a), {}, out.getvalue(), 0.01, log=lambda *a: None)
+        self.assertEqual(calls, [])
+
+
+@override_settings(BRAND_TEMPLATE_SALES=False)
+class TemplateSalesOffTests(SimpleTestCase):
+    def test_only_the_logo_is_on_sale(self):
+        self.assertTrue(service.on_sale('logo'))
+        self.assertFalse(service.on_sale('business_card'))
+
+
+@override_settings(BRAND_AI_PIECES=True, BRAND_TEMPLATE_SALES=False)
+class DesignerButtonTests(TestCase):
+    """The studio's create button for a piece the AI designs, with the model and the browser replaced."""
+
+    def setUp(self):
+        self.company = make_company('Designer Co')
+        self.user = make_user('designer@example.com', self.company)
+        self.company.logo.save('l.png', ContentFile(png('black')), save=True)
+        self.client.force_login(self.user)
+
+    def test_the_card_is_designed_saved_and_charged(self):
+        result = {'html': '<html></html>', 'body': '<section/>', 'problems': [], 'spent': 0.1,
+                  'shots': {'card-front': png(), 'card-back': png()}}
+        self.client.post(reverse('brand:create', args=['business_card']), {'tier': 'standard'})
+        with mock.patch.object(designer, 'design', return_value=result), mock.patch.object(designer, 'pdf', return_value=b'%PDF'):
+            run_job(Job.objects.get(params__func=service.FUNC))
+        asset = BrandAsset.all_companies.get(element='business_card')
+        self.assertEqual(asset.status, BrandAsset.DONE)
+        self.assertEqual(sorted(BrandFile.all_companies.filter(asset=asset).values_list('name', flat=True)),
+                         ['business-card-back.pdf', 'business-card-back.png', 'business-card-front.pdf', 'business-card-front.png', 'design.html'])
+        self.assertContains(self.client.get(reverse('brand:detail', args=[asset.pk])), 'business-card-front.png')
+        self.assertLess(Wallet.objects.get(company=self.company).balance, 10_000_000)

@@ -3,6 +3,7 @@ import uuid
 import zoneinfo
 from pathlib import Path
 
+from django.core.files.base import ContentFile
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
@@ -219,6 +220,14 @@ class Company(models.Model):
         if not self.currency:
             from apps.money import currencies
             self.currency = currencies.for_country(self.country_code)
+        if self.logo and not self.logo._committed:          # a newly uploaded file: stored without its background
+            from .logo import remove_background
+            data = self.logo.read()
+            clean = remove_background(data)
+            if clean is data:
+                self.logo.seek(0)
+            else:
+                self.logo = ContentFile(clean, name=Path(self.logo.name).stem + '.png')
         super().save(*args, **kwargs)
 
     @property
@@ -262,6 +271,11 @@ class Company(models.Model):
     @property
     def tzinfo(self):
         return zoneinfo.ZoneInfo(self.timezone)
+
+    @property
+    def needs_arabic_name(self):
+        """The official language is Arabic but the name holds no Arabic letter: a design would print the wrong name."""
+        return self.main_language == 'ar' and bool(self.name) and not any('\u0621' <= ch <= '\u064a' for ch in self.name)
 
     @property
     def initials(self):

@@ -8649,3 +8649,16 @@ msgstr "العناوين"
 
 #~ msgid "New letter or certificate"
 #~ msgstr "خطاب أو شهادة جديدة"
+
+#: templates/brand/studio.html
+msgid "Your official language is Arabic, but the company name has no Arabic letters. Write the Arabic name before ordering a design."
+msgstr "لغة شركتك الرسمية العربية، لكن اسم الشركة بلا حروف عربية. اكتب الاسم العربي قبل طلب أي تصميم."
+
+msgid "Add your logo first: the design is made from it."
+msgstr "أضف شعارك أولاً: التصميم يُبنى عليه."
+
+msgid "Designed for your company from your logo, then reviewed and improved once."
+msgstr "يُصمَّم لشركتك من شعارك، ثم يُراجَع ويُحسَّن مرة."
+
+msgid "Designed for your company from your logo, then reviewed and improved twice."
+msgstr "يُصمَّم لشركتك من شعارك، ثم يُراجَع ويُحسَّن مرتين."

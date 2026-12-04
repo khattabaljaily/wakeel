@@ -2,12 +2,13 @@ import io
 import re
 import zipfile
 
+from django.conf import settings as django_settings
 from django.contrib import messages
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import content_disposition_header
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import get_language, gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 
 from apps.audit import log as audit
@@ -55,13 +56,17 @@ ICONS = {'logo': 'bi-bezier2', 'logo_variants': 'bi-bezier2', 'colors': 'bi-pale
          'business_card': 'bi-person-vcard', 'envelope': 'bi-envelope', 'invoice': 'bi-receipt', 'receipt': 'bi-receipt-cutoff', 'file_jacket': 'bi-folder2',
          'email_signature': 'bi-envelope-paper', 'social_kit': 'bi-megaphone', 'favicon': 'bi-app', 'pattern': 'bi-grid-3x3-gap', 'deck_template': 'bi-easel',
          'guidelines': 'bi-journal-richtext'}
-PREVIEWS = ('preview-on-white.png', 'c1_preview-on-white.png', 'logo-horizontal.png', 'colors.png', 'typography.png', 'letterhead.png')
+PREVIEWS = ('business-card-front.png', 'envelope.png', 'invoice.png', 'receipt.png', 'jacket-front.png', 'preview-on-white.png', 'c1_preview-on-white.png', 'logo-horizontal.png', 'colors.png', 'typography.png', 'letterhead.png')
 
 
 _editors = company_required(edit=True)         # owners, administrators and editors make single pieces (it spends the company's balance)
 # What decides the company's identity, or spends on the whole kit, or throws a paid design away, is for owners and administrators:
 # the company's own identity page is theirs too (owner's decision, Khattab Test 2026-12-03).
 _managers = company_required(manage=True)
+
+
+AI_NOTES = (gettext_lazy('Designed for your company from your logo, then reviewed and improved once.'),
+            gettext_lazy('Designed for your company from your logo, then reviewed and improved twice.'))
 
 
 def preview_of(asset):
@@ -107,8 +112,8 @@ def studio(request):
             made += 1 if done else 0
             cards.append({'key': key, 'icon': ICONS[key], 'name': NAMES[key], 'desc': DESCRIPTIONS.get(key, ''), 'asset': done, 'preview': preview_of(done) if done else None, 'working': working,
                           'locked': key in service.NEEDS_SYMBOL and not kit.symbol,
-                          'prices': [(t, label, service.quote(key, t), n) for (t, label), n in zip(BrandAsset.TIERS, NOTES.get(key, NOTES['default']))],
-                          'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo', 'owned': None if done else owned.get(key)})
+                          'prices': [(t, label, service.quote(key, t), n) for (t, label), n in zip(BrandAsset.TIERS, AI_NOTES if service.by_designer(key) else NOTES.get(key, NOTES['default']))],
+                          'soon': not service.on_sale(key), 'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo', 'owned': None if done else owned.get(key)})
         sections.append((GROUP_NAMES[group], GROUP_DESCRIPTIONS[group], sum(1 for c in cards if c['asset'] or c['owned']), cards))
     fp, have = samples.status(company, kit)
     pending = samples.ensure(company, request.user, fp, have)
@@ -128,13 +133,14 @@ def studio(request):
     rest = [(t, label, service.quotes.bundle(*[service.quote(e, t, True) for e in remaining])) for t, label in BrandAsset.TIERS] if remaining else []
     identity_colors = [('primary', company.primary_color), ('secondary', company.secondary_color), ('accent', company.accent_color)]
     return render(request, 'brand/studio.html', {
+        'shown_name': company.name_for(get_language().split('-')[0]),        # the name in the language the page is read in
         'company': company, 'company_logo': company.logo.url if company.logo else '', 'identity_colors': identity_colors,
         'heading_font': company.get_heading_font_display(), 'body_font': company.get_body_font_display(),
         'heading_family': FONT_FAMILIES.get(company.heading_font, 'Cairo'), 'body_family': FONT_FAMILIES.get(company.body_font, 'Tajawal'),
         'samples_pending': pending,
         'sections': sections, 'kit': kit, 'palette': palette, 'made': made, 'total': len(service.ELEMENTS), 'has_name': bool(company.name),
         'totals': totals, 'rest': rest, 'remaining': len(remaining), 'balance': money(get_wallet(company).balance),
-        'discount': int(service.KIT_DISCOUNT * 100), 'symbol_data': kit.symbol})
+        'kit_on_sale': django_settings.BRAND_TEMPLATE_SALES, 'discount': int(service.KIT_DISCOUNT * 100), 'symbol_data': kit.symbol})
 
 
 @_editors
@@ -159,7 +165,8 @@ def create(request, element):
 def kit_start(request):
     """Begin a whole kit: the logo now at the kit's discount; after the owner chooses it, 'make the rest' orders everything else."""
     tier = request.POST.get('tier') if request.POST.get('tier') in dict(BrandAsset.TIERS) else BrandAsset.STANDARD
-    if (reason := service.refusal(request.company, 'logo', tier)):
+    reason = service.refusal(request.company, 'logo', tier) or ('' if django_settings.BRAND_TEMPLATE_SALES else _('This option is not available yet.'))
+    if reason:
         messages.error(request, reason)
         return redirect('brand:studio')
     kit = service.get_kit()

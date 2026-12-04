@@ -8,27 +8,19 @@
 {% block content %}
 <div class="wk-studio">
 {% if not has_name %}<div class="alert alert-warning">{% translate "Add your company name in the company details first: every design is made from it." %}</div>{% endif %}
+{% if company.needs_arabic_name %}<div class="alert alert-warning" data-arabic-name>{% translate "Your official language is Arabic, but the company name has no Arabic letters. Write the Arabic name before ordering a design." %} <a class="alert-link" href="{% url 'companies:brand' %}">{% translate "Company details" context "navigation" %}</a></div>{% endif %}
 
-<section class="wk-card st-board mb-4" aria-label="{% translate 'Your brand kit' %}">
+<section class="wk-card st-board" aria-label="{% translate 'Your brand kit' %}">
   <div class="st-board__logo">{% if symbol_data %}{{ symbol_data|safe }}{% elif company_logo %}<img src="{{ company_logo }}" alt="{{ company.name }}">{% else %}<span class="st-board__initials">{{ company.initials }}</span>{% endif %}</div>
   <div class="st-board__main">
-    <div class="st-board__top">
-      <h2 class="st-board__name">{% if kit.chosen_name %}{{ kit.chosen_name }}{% else %}{{ company.name }}{% endif %}</h2>
-      <div class="st-board__progress">
-        <div class="d-flex justify-content-between small mb-1 gap-3"><span class="small-muted">{% translate "Your kit" %}</span><b>{% blocktranslate with made=made total=total %}{{ made }} of {{ total }} pieces made{% endblocktranslate %}</b></div>
-        <div class="st-bar"><i style="width:{% widthratio made total 100 %}%"></i></div>
-      </div>
-    </div>
-    <div class="st-board__grid">
-      <div class="st-palette" aria-label="{% translate 'Colours' %}">{% for name, hex in identity_colors %}<div class="st-palette__c" style="background:{{ hex }}"><span dir="ltr">{{ hex }}</span></div>{% endfor %}</div>
-      <div class="st-type">
-        <div class="st-type__a" style="font-family:'{{ heading_family }}'">Aa أبجد</div>
-        <div class="st-type__n"><b style="font-family:'{{ heading_family }}'">{{ heading_font }}</b> <span class="small-muted">{% translate "Headings" %}</span></div>
-        <div class="st-type__n"><b style="font-family:'{{ body_family }}'">{{ body_font }}</b> <span class="small-muted">{% translate "Text" %}</span></div>
-      </div>
+    <h2 class="st-board__name">{% if kit.chosen_name %}{{ kit.chosen_name }}{% else %}{{ shown_name }}{% endif %}</h2>
+    <div class="st-board__progress">
+      <div class="d-flex justify-content-between small mb-1 gap-3"><span class="small-muted">{% translate "Your kit" %}</span><b>{% blocktranslate with made=made total=total %}{{ made }} of {{ total }} pieces made{% endblocktranslate %}</b></div>
+      <div class="st-bar"><i style="width:{% widthratio made total 100 %}%"></i></div>
     </div>
     <div class="st-board__action">
-    {% if not membership.can_manage %}{% if not kit.symbol or remaining %}<div class="small-muted">{% translate "The owner or an administrator orders the whole kit and chooses the logo. You can make single pieces below." %}</div>{% endif %}
+    {% if not kit_on_sale %}
+    {% elif not membership.can_manage %}{% if not kit.symbol or remaining %}<div class="small-muted">{% translate "The owner or an administrator orders the whole kit and chooses the logo. You can make single pieces below." %}</div>{% endif %}
     {% elif not kit.symbol and has_name %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#kitModal"><i class="bi bi-stars"></i> {% translate "Create the whole kit" %}</button>
       <span class="small-muted">{% translate "The whole kit" %}: {% for value, label, total, logo, later, now in totals %}{{ label }} <b>{{ total }}</b>{% if not forloop.last %} · {% endif %}{% endfor %}</span>
     {% elif kit.symbol and remaining %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#restModal"><i class="bi bi-stars"></i> {% translate "Make the rest of the kit" %}</button>
@@ -36,18 +28,29 @@
     {% elif kit.symbol %}<span class="st-chip st-chip--ok"><i class="bi bi-check2-circle"></i> {% translate "Your kit is complete" %}</span>{% endif %}
     </div>
   </div>
+  <div class="st-board__look">
+    <div class="st-palette" aria-label="{% translate 'Colours' %}">{% for name, hex in identity_colors %}<div class="st-palette__c" style="background:{{ hex }}"><span dir="ltr">{{ hex }}</span></div>{% endfor %}</div>
+    <div class="st-type">
+      <div class="st-type__a" style="font-family:'{{ heading_family }}'">Aa أبجد</div>
+      <div class="st-type__list">
+        <div class="st-type__n"><b style="font-family:'{{ heading_family }}'">{{ heading_font }}</b> <span class="small-muted">{% translate "Headings" %}</span></div>
+        <div class="st-type__n"><b style="font-family:'{{ body_family }}'">{{ body_font }}</b> <span class="small-muted">{% translate "Text" %}</span></div>
+      </div>
+    </div>
+  </div>
 </section>
 
+<nav class="st-nav">{% for title, desc, ready, cards in sections %}<a href="#st-{{ forloop.counter }}">{{ title }} <span>{% blocktranslate with ready=ready n=cards|length %}{{ ready }} of {{ n }} ready{% endblocktranslate %}</span></a>{% endfor %}</nav>
+
 {% for title, desc, ready, cards in sections %}
-<section class="mb-4">
-  <div class="st-section-head"><h2 class="h5 mb-0">{{ title }}</h2><span class="small-muted">{% blocktranslate with ready=ready n=cards|length %}{{ ready }} of {{ n }} ready{% endblocktranslate %}</span></div>
-  <p class="small-muted mb-3">{{ desc }}</p>
-  <div class="row g-3">
+<section class="st-section" id="st-{{ forloop.counter }}">
+  <div class="st-section-head"><h2 class="h5 mb-0">{{ title }}</h2><span class="small-muted">{{ desc }}</span></div>
+  <div class="st-grid">
   {% for c in cards %}
-    <div class="col-sm-6 col-lg-4 col-xxl-3"><article class="wk-card st-card h-100{% if c.locked %} is-locked{% endif %}">
+    <article class="wk-card st-card{% if c.locked %} is-locked{% endif %}">
       <div class="st-card__preview">
         {% if c.preview %}<img class="st-paper" src="{% url 'brand:file' c.asset.pk c.preview.name %}?w=520" alt="{{ c.name }}" loading="lazy">
-        {% elif c.owned.image %}<img class="st-paper" src="{{ c.owned.image }}" alt="{{ c.name }}" loading="lazy">
+        {% elif c.owned.image %}<img class="{% if c.key == 'logo' %}st-mark{% else %}st-paper{% endif %}" src="{{ c.owned.image }}" alt="{{ c.name }}" loading="lazy">
         {% elif c.owned.colors %}<span class="st-owned-colors">{% for hex in c.owned.colors %}<i style="background:{{ hex }}" title="{{ hex }}"></i>{% endfor %}</span>
         {% elif c.owned.fonts %}<span class="st-owned-fonts" dir="ltr">{% for f in c.owned.fonts %}<span{% if forloop.first %} class="st-owned-fonts__h"{% endif %}>{{ f }}</span>{% endfor %}</span>
         {% elif c.sample %}<img class="st-paper st-paper--sample" src="{{ c.sample }}" alt="{{ c.name }}" loading="lazy">
@@ -61,23 +64,24 @@
       <div class="st-card__body">
         <h3 class="h6 mb-1">{{ c.name }}</h3>
         <p class="st-card__desc">{{ c.desc }}</p>
-        <div class="st-card__prices" data-card-prices="{{ c.key }}">{% for value, label, quote, note in c.prices %}<span>{{ label }} <b dir="ltr">{{ quote.amount }}</b></span>{% endfor %}</div>
+        {% if not c.soon %}<div class="st-card__prices" data-card-prices="{{ c.key }}">{% for value, label, quote, note in c.prices %}<span>{{ label }} <b dir="ltr">{{ quote.amount }}</b></span>{% endfor %}</div>{% endif %}
       </div>
       <div class="st-card__actions">
         {% if c.working %}<a class="btn btn-sm btn-light flex-grow-1" href="{% url 'brand:detail' c.working.pk %}">{% translate "Open" context "open the result" %}</a>
         {% elif c.locked %}<span class="small-muted">{% translate "Choose your logo first" %}</span>
         {% elif c.asset or c.owned %}
-          <a class="btn btn-sm btn-primary flex-grow-1" href="{% if c.asset %}{% url 'brand:detail' c.asset.pk %}{% else %}{{ c.owned.url }}{% endif %}">{% translate "Open" context "open the result" %}</a>
-          <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#d-{{ c.key }}" title="{% if c.asset %}{% translate 'Create again' %}{% else %}{% translate 'Create a new one' %}{% endif %}"><i class="bi bi-arrow-repeat"></i> {% translate "Create again" %}</button>
+          <a class="btn btn-sm st-btn-open flex-grow-1" href="{% if c.asset %}{% url 'brand:detail' c.asset.pk %}{% else %}{{ c.owned.url }}{% endif %}">{% translate "Open" context "open the result" %}</a>
+          {% if not c.soon %}<button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#d-{{ c.key }}" title="{% if c.asset %}{% translate 'Create again' %}{% else %}{% translate 'Create a new one' %}{% endif %}"><i class="bi bi-arrow-repeat"></i> <span>{% translate "Create again" %}</span></button>{% endif %}
+        {% elif c.soon %}<span class="small-muted">{% translate "Coming soon" %}</span>
         {% else %}<button type="button" class="btn btn-sm btn-primary flex-grow-1" data-bs-toggle="modal" data-bs-target="#d-{{ c.key }}"><i class="bi bi-stars"></i> {% translate "Create" %}</button>{% endif %}
       </div>
-    </article></div>
+    </article>
   {% endfor %}
   </div>
 </section>
 {% endfor %}
 </div>
-{% for title, desc, ready, cards in sections %}{% for c in cards %}{% if not c.locked %}
+{% for title, desc, ready, cards in sections %}{% for c in cards %}{% if not c.locked and not c.soon %}
 <div class="modal fade" id="d-{{ c.key }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'brand:create' c.key %}" data-once data-priced>{% csrf_token %}
   <input type="hidden" name="expected_points" value="">
   <div class="modal-header"><h2 class="modal-title h5">{{ c.name }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
@@ -101,7 +105,8 @@
 </form></div></div>
 {% endif %}{% endfor %}{% endfor %}
 
-{% if not kit.symbol and has_name %}
+{% if not kit_on_sale %}
+{% elif not kit.symbol and has_name %}
 <div class="modal fade" id="kitModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'brand:kit_start' %}" data-once data-priced>{% csrf_token %}
   <input type="hidden" name="expected_points" value="">
   <div class="modal-header"><h2 class="modal-title h5">{% translate "Create the whole kit" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>

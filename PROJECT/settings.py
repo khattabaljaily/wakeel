@@ -131,6 +131,14 @@ if RUNNING_TESTS:
     # A company-scoped model used only by the isolation tests (apps/core/tests_tenancy.py).
     INSTALLED_APPS += ['apps.core.testapp']
 
+# The studio pieces drawn from fixed templates (everything but the logo) are not sold: their level is not worth the price
+# (owner, 2026-12-04). Tests keep the sale paths covered.
+BRAND_TEMPLATE_SALES = get_secret('BRAND_TEMPLATE_SALES', False) or RUNNING_TESTS
+# The pieces the new AI designer makes (apps.brand.designer). On by default in local development; production switches it on
+# with BRAND_AI_PIECES in secrets.json, at the owner's order.
+BRAND_AI_PIECES = get_secret('BRAND_AI_PIECES', DEBUG) and not RUNNING_TESTS
+BRAND_AI_CAP_USD = float(get_secret('BRAND_AI_CAP_USD', 3.0))
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',

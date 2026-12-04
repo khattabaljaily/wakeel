@@ -9,6 +9,7 @@ import io
 import logging
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import close_old_connections, transaction
 from django.urls import reverse
@@ -16,13 +17,16 @@ from django.utils.translation import gettext as _
 from enjaz_docai import brand
 from PIL import Image
 
+from apps.ai import client
 from apps.ai.client import AIError
+from apps.companies.logo import remove_background
 from apps.core.tenancy import company_context
 from apps.credits import catalog
 from apps.credits import quote as quotes
 from apps.docops import ops
 from apps.jobs.models import Job
 
+from . import designer
 from .models import BrandAsset, BrandFile, BrandKit
 
 logger = logging.getLogger(__name__)
@@ -120,12 +124,27 @@ def latest(element):
     return BrandAsset.objects.filter(element=element, status=BrandAsset.DONE).first()
 
 
+# studio element -> the designer's group of pieces
+AI_PIECES = {'business_card': 'card', 'letterhead': 'letterhead', 'envelope': 'envelope', 'invoice': 'invoice',
+             'receipt': 'receipt', 'file_jacket': 'jacket'}
+
+
+def by_designer(element):
+    return settings.BRAND_AI_PIECES and element in AI_PIECES
+
+
+def on_sale(element):
+    return element == 'logo' or settings.BRAND_TEMPLATE_SALES or by_designer(element)
+
+
 def refusal(company, element, tier):
     """Why this cannot start now (a message), or ''. Nothing is charged here."""
-    if not catalog.is_launched(option_key(element, tier)):
+    if not on_sale(element) or not catalog.is_launched(option_key(element, tier)):
         return _('This option is not available yet.')
     if not company.name:
         return _('Add your company name in the company details first.')
+    if by_designer(element) and not company.logo:
+        return _('Add your logo first: the design is made from it.')
     if element in NEEDS_SYMBOL and not get_kit(create=False).symbol:
         return _('Create and choose your logo first: its versions are made from it.')
     return ''
@@ -147,6 +166,8 @@ def start(company, user, element, tier, expected_points=None, person=None, note=
 # ── the job ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 def _run(asset, company, job):
     """The work: saves the files (and for the logo its concepts) on the asset; raises AIError on failure."""
+    if by_designer(asset.element):
+        return _design(asset, company, job)
     kit = get_kit()
     data = kit_dict(company, kit)
     usage = ops._usage_collector()
@@ -161,7 +182,40 @@ def _run(asset, company, job):
         raise AIError(_('The service had a problem. You were not charged; please try again.'), str(res.get('code')))
     asset.design = {k: res[k] for k in ('concepts', 'palette', 'pairing', 'keywords', 'personality') if k in res}
     asset.save(update_fields=['design'])
-    for name, content in res['files'].items():
+    _save_files(asset, company, res['files'])
+
+
+def _design(asset, company, job):
+    """A piece designed by the AI from the company's logo: Claude looks at its own render and improves it (twice for premium).
+    It keeps the identity of the pieces already designed this way. Spending is capped; every call's cost is recorded on the job."""
+    names = designer.GROUPS[AI_PIECES[asset.element]]
+    earlier = BrandAsset.objects.filter(status=BrandAsset.DONE, element__in=AI_PIECES).exclude(pk=asset.pk)
+    family = '\n'.join([a.design['body'] for a in earlier if (a.design or {}).get('body')][:2])
+
+    def chat(system, content, max_tokens):
+        result = client.complete_text(system, content, max_tokens=max_tokens, effort='high', tier='premium')
+        job.add_usage(result)
+        return result.data['text'], result.input_tokens, result.output_tokens
+
+    logo = _logo_png(company)
+    try:
+        res = designer.design(chat, designer.facts_of(company, asset.person), logo, settings.BRAND_AI_CAP_USD, names=names,
+                              family=family, rounds=2 if asset.tier == 'premium' else 1, log=logger.info)
+        files = {'design.html': res['html'].encode()}
+        for name in names:
+            stem = name.replace('card-', 'business-card-')
+            files[f'{stem}.png'] = res['shots'][name]
+            files[f'{stem}.pdf'] = designer.pdf(res['html'], name)
+    except designer.DesignError as exc:
+        logger.error('The designer failed: %s', exc)
+        raise AIError(_('The service had a problem. You were not charged; please try again.'), str(exc))
+    asset.design = {'body': res['body'], 'problems': res['problems']}
+    asset.save(update_fields=['design'])
+    _save_files(asset, company, files)
+
+
+def _save_files(asset, company, files):
+    for name, content in files.items():
         if len(content) <= MAX_FILE:
             f = BrandFile(company=company, asset=asset, name=name, size=len(content))
             f.file.save(name, ContentFile(content), save=False)
@@ -205,7 +259,7 @@ def choose_concept(company, asset, n):
     if logo:
         with logo.file.storage.open(logo.file.name, 'rb') as handle:
             data = handle.read()
-        company.logo.save('logo.png', ContentFile(data), save=False)     # the new file first: a failure never leaves the company without
+        company.logo.save('logo.png', ContentFile(remove_background(data)), save=False)     # the new file first: a failure never leaves the company without
     company.primary_color = kit.palette.get('primary') or company.primary_color
     company.secondary_color = kit.palette.get('secondary') or company.secondary_color
     company.accent_color = kit.palette.get('accent') or company.accent_color

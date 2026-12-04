@@ -28,6 +28,7 @@ from apps.audit import log as audit
 from apps.audit.models import AuditEvent
 from apps.core.redirects import safe_next
 
+from .logo import remove_background
 from . import tables
 from .decorators import company_required
 from .forms import AutopilotForm, CompanyForm, MediaUploadForm, MemberAddForm
@@ -60,6 +61,9 @@ def _attach_logo(request, company, form):
     except (FetchError, OSError, SyntaxError, ValueError) as exc:
         logger.info('Could not use logo %s: %s', url, exc)
         return
+    clean = remove_background(data)
+    if clean is not data:
+        data, ext = clean, 'png'
     company.logo.save(f'{company.slug}.{ext}', ContentFile(data), save=True)
 
 

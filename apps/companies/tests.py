@@ -180,3 +180,54 @@ class TimezoneGuessTests(TestCase):
         self.assertEqual(guess_timezone('', ['00974 5555 1234']), 'Asia/Qatar')
         self.assertEqual(guess_timezone('', ['0912345678']), '')
 
+
+
+class LogoBackgroundTests(TestCase):
+    def logo(self, ground):
+        out = io.BytesIO()
+        im = Image.new('RGB', (60, 60), ground)
+        im.paste((10, 20, 60), (20, 20, 40, 40))
+        im.save(out, 'JPEG', quality=95)
+        return out.getvalue()
+
+    def test_a_white_ground_is_removed_and_the_mark_stays(self):
+        with Image.open(io.BytesIO(remove_background(self.logo('white')))) as im:
+            self.assertEqual((im.getpixel((0, 0))[3], im.getpixel((30, 30))[3]), (0, 255))
+
+    def test_a_coloured_ground_is_left_alone(self):
+        data = self.logo((200, 30, 30))
+        self.assertIs(remove_background(data), data)
+
+    def test_an_uploaded_logo_is_stored_transparent(self):
+        company = Company.objects.create(name='Logo Co', logo=SimpleUploadedFile('l.jpg', self.logo('white'), 'image/jpeg'))
+        self.assertTrue(company.logo.name.endswith('.png'))
+        with company.logo.open('rb') as handle, Image.open(handle) as im:
+            self.assertEqual(im.convert('RGBA').getpixel((0, 0))[3], 0)
+
+
+import io  # noqa: E402
+
+from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
+from PIL import Image  # noqa: E402
+
+from .logo import remove_background  # noqa: E402
+
+
+class ArabicNameTests(TestCase):
+    def test_an_arabic_company_with_a_latin_name_is_asked_for_the_arabic_one(self):
+        self.assertTrue(Company(name='Banan Technology', main_language='ar').needs_arabic_name)
+        self.assertFalse(Company(name='بنان للتقنية', main_language='ar').needs_arabic_name)
+        self.assertFalse(Company(name='Banan Technology', main_language='en').needs_arabic_name)
+
+
+class NamesInOtherLanguagesTests(TestCase):
+    def test_they_sit_in_the_first_step_and_the_studio_reads_in_the_page_language(self):
+        company = Company.objects.create(name='شركة المثال', main_language='ar', other_names={'en': {'name': 'Example Co'}})
+        user = User.objects.create_user(username='n@example.com', email='n@example.com', password='Pass12345!x')
+        Membership.objects.create(company=company, user=user, role=Membership.Role.OWNER)
+        self.client.force_login(user)
+        form = self.client.get(reverse('companies:brand')).content.decode()
+        self.assertLess(form.index('data-add-row'), form.index('data-pane="1"'))
+        for language, name in (('ar', 'شركة المثال'), ('en', 'Example Co')):
+            User.objects.filter(pk=user.pk).update(language=language)
+            self.assertContains(self.client.get(reverse('brand:studio')), f'<h2 class="st-board__name">{name}</h2>')

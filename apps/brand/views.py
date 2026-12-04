@@ -36,6 +36,21 @@ NOTES = {
              gettext_lazy('Three different concepts; an art director checks each one by eye and corrects it. You choose.')),
     'default': (gettext_lazy('One design that suits your brand.'), gettext_lazy('Three designs to choose from, with finer details and more formats.')),
 }
+DESCRIPTIONS = {
+    'logo': gettext_lazy('The mark people remember you by.'),
+    'logo_variants': gettext_lazy('Your logo for dark, light and small places.'),
+    'colors': gettext_lazy('The palette with its codes for print and screen.'), 'typography': gettext_lazy('The fonts of your headings and text.'),
+    'letterhead': gettext_lazy('The paper your letters are printed on.'), 'business_card': gettext_lazy('A card for each member of the team.'),
+    'envelope': gettext_lazy('For the letters you send by post.'), 'invoice': gettext_lazy('A ready invoice in your identity.'),
+    'receipt': gettext_lazy('A payment receipt in your identity.'), 'file_jacket': gettext_lazy('A cover for your files.'),
+    'email_signature': gettext_lazy('The end of every e-mail you send.'), 'social_kit': gettext_lazy('Covers and posts for your accounts.'),
+    'favicon': gettext_lazy('The icon of your website and app.'), 'pattern': gettext_lazy('Shapes and patterns for your designs.'),
+    'deck_template': gettext_lazy('A presentation template in your identity.'), 'guidelines': gettext_lazy('How to use your identity, page by page.')}
+GROUP_DESCRIPTIONS = {
+    'foundation': gettext_lazy('Who you are at a glance: the logo, its colours and its fonts.'),
+    'stationery': gettext_lazy('The papers you print and hand over.'),
+    'digital': gettext_lazy('Where people meet you online.'),
+    'reference': gettext_lazy('The rules that keep everything consistent.')}
 ICONS = {'logo': 'bi-bezier2', 'logo_variants': 'bi-bezier2', 'colors': 'bi-palette', 'typography': 'bi-fonts', 'letterhead': 'bi-file-earmark-richtext',
          'business_card': 'bi-person-vcard', 'envelope': 'bi-envelope', 'invoice': 'bi-receipt', 'receipt': 'bi-receipt-cutoff', 'file_jacket': 'bi-folder2',
          'email_signature': 'bi-envelope-paper', 'social_kit': 'bi-megaphone', 'favicon': 'bi-app', 'pattern': 'bi-grid-3x3-gap', 'deck_template': 'bi-easel',
@@ -90,11 +105,11 @@ def studio(request):
             done = service.latest(key)
             working = BrandAsset.objects.filter(element=key, status__in=[BrandAsset.QUEUED, BrandAsset.RUNNING]).first()
             made += 1 if done else 0
-            cards.append({'key': key, 'icon': ICONS[key], 'name': NAMES[key], 'asset': done, 'preview': preview_of(done) if done else None, 'working': working,
+            cards.append({'key': key, 'icon': ICONS[key], 'name': NAMES[key], 'desc': DESCRIPTIONS.get(key, ''), 'asset': done, 'preview': preview_of(done) if done else None, 'working': working,
                           'locked': key in service.NEEDS_SYMBOL and not kit.symbol,
                           'prices': [(t, label, service.quote(key, t), n) for (t, label), n in zip(BrandAsset.TIERS, NOTES.get(key, NOTES['default']))],
                           'person': key in service.PERSON_ELEMENTS, 'note': key == 'logo', 'owned': None if done else owned.get(key)})
-        sections.append((GROUP_NAMES[group], cards))
+        sections.append((GROUP_NAMES[group], GROUP_DESCRIPTIONS[group], sum(1 for c in cards if c['asset'] or c['owned']), cards))
     palette = [('primary', company.primary_color), ('secondary', company.secondary_color), ('accent', company.accent_color)] if kit.symbol else []   # the company's colours: the one source
     remaining = [e for e in service.ELEMENTS if e != 'logo' and not BrandAsset.objects.filter(element=e, status__in=['done', 'queued', 'running']).exists()]
     kit_logo = {t: service.quote('logo', t, True) for t, _label in BrandAsset.TIERS}          # the logo at the kit's discount: the kit starts with it
@@ -105,7 +120,10 @@ def studio(request):
         whole = lambda points: money(points).replace(' ', '\xa0')      # a number never wraps away from its currency
         totals.append((t, label, whole(kit_logo[t].total + later), kit_logo[t], whole(later), whole(kit_logo[t].total)))
     rest = [(t, label, service.quotes.bundle(*[service.quote(e, t, True) for e in remaining])) for t, label in BrandAsset.TIERS] if remaining else []
+    identity_colors = [('primary', company.primary_color), ('secondary', company.secondary_color), ('accent', company.accent_color)]
     return render(request, 'brand/studio.html', {
+        'company': company, 'company_logo': company.logo.url if company.logo else '', 'identity_colors': identity_colors,
+        'heading_font': company.get_heading_font_display(), 'body_font': company.get_body_font_display(),
         'sections': sections, 'kit': kit, 'palette': palette, 'made': made, 'total': len(service.ELEMENTS), 'has_name': bool(company.name),
         'totals': totals, 'rest': rest, 'remaining': len(remaining), 'balance': money(get_wallet(company).balance),
         'discount': int(service.KIT_DISCOUNT * 100), 'symbol_data': kit.symbol})

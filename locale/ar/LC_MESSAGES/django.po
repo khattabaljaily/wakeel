@@ -8354,6 +8354,78 @@ msgstr "تنفيذي"
 msgid "Edge"
 msgstr "الحافة"
 
+msgid "The mark people remember you by."
+msgstr "العلامة التي يتذكرك الناس بها."
+
+msgid "Your logo for dark, light and small places."
+msgstr "شعارك للخلفيات الداكنة والفاتحة والمساحات الصغيرة."
+
+msgid "The palette with its codes for print and screen."
+msgstr "لوحة الألوان برموزها للطباعة والشاشة."
+
+msgid "The fonts of your headings and text."
+msgstr "خطوط عناوينك ونصوصك."
+
+msgid "The paper your letters are printed on."
+msgstr "الورق الذي تُطبع عليه خطاباتك."
+
+msgid "A card for each member of the team."
+msgstr "بطاقة لكل فرد في الفريق."
+
+msgid "For the letters you send by post."
+msgstr "للخطابات التي ترسلها بالبريد."
+
+msgid "A ready invoice in your identity."
+msgstr "فاتورة جاهزة بهويتك."
+
+msgid "A payment receipt in your identity."
+msgstr "سند قبض بهويتك."
+
+msgid "A cover for your files."
+msgstr "غلاف لملفاتك."
+
+msgid "The end of every e-mail you send."
+msgstr "خاتمة كل رسالة بريد ترسلها."
+
+msgid "Covers and posts for your accounts."
+msgstr "أغلفة ومنشورات لحساباتك."
+
+msgid "The icon of your website and app."
+msgstr "أيقونة موقعك وتطبيقك."
+
+msgid "Shapes and patterns for your designs."
+msgstr "أشكال وأنماط لتصاميمك."
+
+msgid "A presentation template in your identity."
+msgstr "قالب عرض تقديمي بهويتك."
+
+msgid "How to use your identity, page by page."
+msgstr "طريقة استخدام هويتك، صفحةً صفحة."
+
+msgid "Who you are at a glance: the logo, its colours and its fonts."
+msgstr "من أنت في لمحة: الشعار وألوانه وخطوطه."
+
+msgid "The papers you print and hand over."
+msgstr "الأوراق التي تطبعها وتسلّمها."
+
+msgid "Where people meet you online."
+msgstr "حيث يلقاك الناس على الإنترنت."
+
+msgid "The rules that keep everything consistent."
+msgstr "القواعد التي تحفظ اتساق كل شيء."
+
+msgid "Colours"
+msgstr "الألوان"
+
+msgid "Your kit"
+msgstr "حزمتك"
+
+msgid "%(ready)s of %(n)s ready"
+msgstr "%(ready)s من %(n)s جاهزة"
+
+msgid "After the logo"
+msgstr "بعد الشعار"
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 

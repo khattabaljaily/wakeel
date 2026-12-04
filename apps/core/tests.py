@@ -308,6 +308,7 @@ class SecurityHeadersTests(TestCase):
         self.assertIn("object-src 'self'", csp)
         self.assertIn("frame-ancestors 'self'", csp)
         self.assertIn('https://cdn.jsdelivr.net', csp)
+        self.assertIn('https://static.cloudflareinsights.com', csp)        # Cloudflare's analytics beacon (found live, 2026-12-04)
 
     def test_the_admin_address_comes_from_settings(self):
         from django.conf import settings

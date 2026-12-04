@@ -128,7 +128,7 @@ def studio(request):
     pending = samples.ensure(company, request.user, fp, have)
     for _title, _desc, _ready, group_cards in sections:
         for card in group_cards:
-            if service.by_designer(card['key']):      # a real design as an example of the level; the old template drawings would mislead
+            if service.by_designer(card['key']) or service.by_code(card['key']):      # a real design as an example of the level; the old template drawings would mislead
                 card['example'] = static(f"img/studio-examples/{card['key']}.png") if card['key'] in EXAMPLES else ''
                 card['sample'] = ''
                 continue

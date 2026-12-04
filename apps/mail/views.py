@@ -19,6 +19,7 @@ from django.views.decorators.http import require_POST
 
 from apps.audit import log as audit
 from apps.audit.models import AuditEvent
+from apps.brand import inuse as brand_in_use
 from apps.companies.decorators import company_required
 from apps.credits.catalog import money
 from apps.credits.charging import get_wallet
@@ -296,16 +297,18 @@ def compose_message(request, subject, raw_html, template=None, for_preview=False
     """(plain text, the finished page, rtl, logo part) of a message: its body made safe, then put into the template (or a plain
     page). On screen the logo is a data address; in a sent message it travels as an inline attachment (cid:logo)."""
     body, _images = htmlsafe.clean(raw_html)
+    body = mailrender.with_signature(body, brand_in_use.signature_html() if not (template and template.style == 'signature') else '')
     text = mailrender.to_text(body)
     company = request.company
+    logo = mailrender.logo_data_uri(company) if for_preview else ('cid:logo' if mailrender.logo_part(company) else '')
     rtl = (template.language in ('ar', 'fa')) if template else _is_rtl(text)
     if template:
-        logo = mailrender.logo_data_uri(company) if for_preview else ('cid:logo' if mailrender.logo_part(company) else '')
         inner = mailrender.fill(template.html, body, subject, mailrender.company_values(company, template.language), logo)
     else:
         inner = mailrender.plain_wrapper(body, rtl)
+    inner = mailrender.fill_logo(inner, logo)
     page = mailrender.document(inner, rtl)
-    return text, page, rtl, (mailrender.logo_part(company) if template and 'cid:logo' in page else None)
+    return text, page, rtl, (mailrender.logo_part(company) if 'cid:logo' in page else None)
 
 
 @editor
@@ -351,7 +354,8 @@ def compose(request):
     def page(status=200):
         return render(request, 'mail/_compose_modal.html' if modal else 'mail/compose.html', {
             'account': account, 'values': values, 'ref': ref if source or request.method == 'POST' else '', 'mode': mode, 'f': folder_raw,
-            'max_files': MAX_FILES, 'modal': modal, **compose_extra(request)}, status=status)
+            'max_files': MAX_FILES, 'modal': modal, 'designed_signature': bool(brand_in_use.signature_html()),
+            **compose_extra(request)}, status=status)
 
     def failed(text):
         """A refused message: in the window, as text for the dialog; on a page, as a message above the form."""
@@ -361,7 +365,7 @@ def compose(request):
         return page()
 
     if request.method == 'GET':
-        signature = f'<p><br></p><p>-- <br>{_html_lines(account.signature)}</p>' if account.signature else ''
+        signature = f'<p><br></p><p>-- <br>{_html_lines(account.signature)}</p>' if account.signature and not brand_in_use.signature_html() else ''
         if source is not None:
             subject = source.subject
             if mode == 'forward':

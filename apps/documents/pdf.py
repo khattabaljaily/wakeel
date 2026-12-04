@@ -51,6 +51,12 @@ def font_uri() -> str:
     return data_uri(Path(path).read_bytes(), 'font/ttf') if path else ''
 
 
+def fonts_css() -> str:
+    """The bundled web fonts with their files inside the page (for a PDF)."""
+    from apps.brand import designer
+    return designer._fonts_css()
+
+
 class PdfError(Exception):
     pass
 

@@ -14,13 +14,14 @@ from django.views.decorators.http import require_POST
 
 from apps.audit import log as audit
 from apps.companies.decorators import company_required
+from apps.companies.models import Company
 from apps.credits.charging import get_wallet
 from apps.credits import quote as quotes
 from apps.credits.catalog import money
 from apps.credits.jobs import expected_points
 from apps.identity.models import LetterheadVariant
 
-from . import samples, service
+from . import inuse, samples, service
 from .models import BrandAsset, BrandFile
 
 NAMES = {
@@ -151,6 +152,7 @@ def studio(request):
         'heading_font': company.get_heading_font_display(), 'body_font': company.get_body_font_display(),
         'heading_family': FONT_FAMILIES.get(company.heading_font, 'Cairo'), 'body_family': FONT_FAMILIES.get(company.body_font, 'Tajawal'),
         'samples_pending': pending,
+        'in_use': inuse.status(company), 'fonts': Company.Font.choices,
         'sections': sections, 'kit': kit, 'palette': palette, 'made': made, 'total': len(service.ELEMENTS), 'has_name': bool(company.name),
         'totals': totals, 'rest': rest, 'remaining': len(remaining), 'balance': money(get_wallet(company).balance),
         'kit_on_sale': django_settings.BRAND_TEMPLATE_SALES, 'ai_kit': bool(django_settings.BRAND_AI_PIECES and company.logo), 'discount': int(service.KIT_DISCOUNT * 100), 'symbol_data': kit.symbol})
@@ -230,7 +232,7 @@ def detail(request, pk):
     from django.conf import settings
     done_manager = asset.status == BrandAsset.DONE and request.membership.can_manage
     adopt = asset.element == 'letterhead' and done_manager
-    signatures = [f for f in files if SIGNATURE_FILE.match(f.name)] if asset.element == 'email_signature' and done_manager else []
+    signatures = [f for f in files if inuse.SIGNATURE_FILE.match(f.name)] if asset.element == 'email_signature' and done_manager else []
     as_template = [f for f in files if f.name.endswith('.pdf') and not f.name.endswith('-print.pdf')][:3] if asset.element in TEMPLATE_ELEMENTS and done_manager else []
     return render(request, 'brand/detail.html', {'revise_quote': quotes.make(service.REVISE) if service.can_revise(asset) else None, 'adopt': adopt, 'signatures': signatures, 'as_template': as_template, 'languages': settings.LANGUAGES, 'main_language': request.company.main_language,
                                                   'a': asset, 'name': NAMES[asset.element], 'files': shown, 'concepts': concepts, 'designs': designs,
@@ -335,54 +337,58 @@ def adopt_letterhead(request, pk):
     """A letterhead designed in the studio becomes the company's letterhead in a language: the one documents are printed on
     (Khattab Test KT-11). Only a PNG page of this design can be chosen."""
     from django.conf import settings
-    from django.core.files.base import ContentFile
-    from apps.identity import letterheads
     asset = _asset(pk)
     name = request.POST.get('name', '')
-    f = asset.files.filter(name=name).first() if asset.element == 'letterhead' and asset.status == BrandAsset.DONE and name.endswith('.png') else None
+    f = next((f for f in inuse.choices(asset) if f.name == name), None) if asset.element == 'letterhead' else None
     language = request.POST.get('language') or request.company.main_language
     if f is None or language not in dict(settings.LANGUAGES):
         raise Http404
-    with f.file.storage.open(f.file.name, 'rb') as handle:
-        letterheads.save(request.company, language, ContentFile(handle.read()), 'letterhead.png', 'created')
+    inuse.use_letterhead(request.company, f, language)
     audit.record(request, 'brand.letterhead_adopted', f'{asset.pk}:{name}', language=language)
     messages.success(request, _('This is now your letterhead: documents in this language are printed on it.'))
     return redirect('identity:letterheads')
 
 
-SIGNATURE_FILE = re.compile(r'^signature-\d-[a-z]+\.html$')
-TEMPLATE_ELEMENTS = {'invoice': 'finance', 'receipt': 'finance'}       # studio pieces that become document templates, and their folder
+@_managers
+@require_POST
+def adopt_signature(request, pk):
+    """An e-mail signature designed in the studio becomes the company's signature: it closes every message written in the
+    company mailbox, with or without a template, and the logo travels inside the message."""
+    asset = _asset(pk)
+    name = request.POST.get('name', '')
+    f = next((f for f in inuse.choices(asset) if f.name == name), None) if asset.element == 'email_signature' else None
+    if f is None:
+        raise Http404
+    inuse.use_signature(f)
+    audit.record(request, 'brand.signature_adopted', f'{asset.pk}:{name}')
+    messages.success(request, _('This signature now closes every message you write in the company e-mail.'))
+    return redirect('brand:studio')
 
 
 @_managers
 @require_POST
-def adopt_signature(request, pk):
-    """An e-mail signature designed in the studio becomes an e-mail template of the company mailbox: the message, then the
-    signature with the company logo (sent inside the message, so every mail app shows it)."""
-    from apps.mail import htmlsafe
-    from apps.mail.models import MailTemplate
-    asset = _asset(pk)
-    name = request.POST.get('name', '')
-    f = asset.files.filter(name=name).first() if asset.element == 'email_signature' and asset.status == BrandAsset.DONE and SIGNATURE_FILE.match(name) else None
-    if f is None:
+def stop_signature(request):
+    inuse.stop_signature()
+    audit.record(request, 'brand.signature_stopped', '')
+    messages.success(request, _('The designed signature is no longer added to your messages.'))
+    return redirect('brand:studio')
+
+
+@_managers
+@require_POST
+def document_font(request):
+    font = request.POST.get('font', '')
+    if font and font not in Company.Font.values:
         raise Http404
-    with f.file.storage.open(f.file.name, 'rb') as handle:
-        signature = handle.read().decode('utf-8', 'replace')
-    signature = re.sub(r'src="[^"]*logo-for-email\.png"', 'src="{{logo}}"', signature)
-    company = request.company
-    rtl = company.main_language in ('ar', 'fa')
-    html, _images = htmlsafe.clean(f'<div dir="{"rtl" if rtl else "ltr"}" style="font-size:15px;line-height:1.6;color:#18181b">{{{{body}}}}</div>'
-                                   f'<p><br></p>{signature}', template=True)
-    if html.count('{{body}}') != 1:
-        raise Http404
-    who = (asset.person or {}).get('name', '')
-    first = not MailTemplate.objects.exists()
-    template = MailTemplate.objects.create(company=company, name=(f"{_('Signature')} · {who}" if who else str(_('Signature')))[:120],
-                                           language=company.main_language, style='signature', html=html, is_default=first,
-                                           created_by=request.user)
-    audit.record(request, 'brand.signature_adopted', f'{asset.pk}:{name}', template=template.pk)
-    messages.success(request, _('The signature is now an e-mail template of your mailbox. Choose it when you write, or make it the default.'))
-    return redirect('mail:templates')
+    kit = service.get_kit()
+    kit.document_font = font
+    kit.save(update_fields=['document_font', 'updated_at'])
+    audit.record(request, 'brand.document_font', font or 'almohanad')
+    messages.success(request, _('Saved.'))
+    return redirect('brand:studio')
+
+
+TEMPLATE_ELEMENTS = {'invoice': 'finance', 'receipt': 'finance'}       # studio pieces that become document templates, and their folder
 
 
 @_managers

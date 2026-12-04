@@ -1106,7 +1106,7 @@ html[dir=rtl] .wk-afield__box:has(.wk-afield__eye) .form-control { padding-left:
 .wk-studio .st-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--wk-primary), var(--wk-primary-600)); }
 .wk-studio .st-board__action { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
 .wk-studio .st-board__action:empty { display: none; }
-.wk-studio .st-board__action .st-chip { position: static; }
+.wk-studio .st-board__action .st-chip, .wk-studio #in-use .st-chip { position: static; }
 .wk-studio .st-board__look { padding: 1.5rem; display: grid; grid-template-rows: minmax(96px, 1fr) auto; gap: .75rem; min-width: 0; }
 .wk-studio .st-palette { display: flex; gap: .5rem; }
 .wk-studio .st-palette__c { flex: 1; border-radius: 14px; display: flex; align-items: flex-end; padding: .55rem .7rem; box-shadow: inset 0 0 0 1px rgba(16, 18, 43, .08); }

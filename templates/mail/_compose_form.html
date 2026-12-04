@@ -35,6 +35,7 @@
       <label class="clabel" for="subject">{% translate "Subject" %}</label>
       <input type="text" id="subject" name="subject" class="subject-input" value="{{ values.subject }}" maxlength="300" placeholder="{% translate 'What is this about?' %}" dir="auto">
     </div>
+    {% if designed_signature %}<p class="small-muted px-3 mb-1"><i class="bi bi-pen"></i> {% translate "Your company signature from the identity studio is added when the message is sent. See it with Preview." %}</p>{% endif %}
     {% if designs_template %}{% include designs_template %}{% endif %}
     <div class="editor">
       <div class="rte-bar" role="toolbar" aria-label="{% translate 'Formatting' %}">

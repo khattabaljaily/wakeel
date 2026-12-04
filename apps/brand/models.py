@@ -19,6 +19,8 @@ class BrandKit(CompanyScopedModel):
     symbol = models.TextField(blank=True)                            # the chosen logo symbol: a sanitised SVG
     chosen_name = models.CharField(max_length=120, blank=True)
     bundle_tier = models.CharField(max_length=10, blank=True)        # 'standard' | 'premium' while a whole kit is being made (20% off)
+    adopted = models.JSONField(default=dict, blank=True)             # the designs in use by the other sections (see inuse.py)
+    document_font = models.CharField(max_length=20, blank=True)      # Arabic documents: '' = Almohanad, else a Company.Font
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

@@ -42,6 +42,8 @@
   </div>
 </section>
 
+{% include "brand/_in_use.html" %}
+
 <nav class="st-nav">{% for title, desc, ready, cards in sections %}<a href="#st-{{ forloop.counter }}">{{ title }} <span>{% blocktranslate with ready=ready n=cards|length %}{{ ready }} of {{ n }} ready{% endblocktranslate %}</span></a>{% endfor %}</nav>
 
 {% for title, desc, ready, cards in sections %}

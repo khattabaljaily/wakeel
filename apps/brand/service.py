@@ -26,7 +26,7 @@ from apps.credits import quote as quotes
 from apps.docops import ops
 from apps.jobs.models import Job
 
-from . import deck, designer, marks
+from . import deck, designer, inuse, marks
 from .models import BrandAsset, BrandFile, BrandKit
 
 logger = logging.getLogger(__name__)
@@ -307,6 +307,8 @@ def run_asset(job):
                                                  _('The service had a problem. You were not charged; please try again.'))[:300])
             raise
         BrandAsset.objects.filter(pk=asset.pk).update(status=BrandAsset.DONE, error='')
+        asset.status = BrandAsset.DONE
+        inuse.adopt_first(asset, job.company)
     return _('Done.')
 
 

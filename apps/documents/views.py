@@ -22,10 +22,12 @@ from django.views.decorators.http import require_POST
 
 from apps.audit import log as audit
 from apps.audit.models import AuditEvent
+from apps.brand.models import BrandKit
 from apps.companies.decorators import company_required
 from apps.core import throttle
 from apps.credits.jobs import expected_points
 from apps.identity import letterheads
+from apps.studio.designs import FONT_FAMILIES
 from apps.jobs.models import Job
 from apps.library.models import Record
 from apps.notifications.services import notify_event, notify_managers_event, who
@@ -204,6 +206,16 @@ def working(request, pk):
 
 # --- The page of a document: print, PDF, Word, e-mail ---------------------------------------------------------------
 
+def _chosen_font(company, language, pdf):
+    """The font the company chose for its Arabic documents instead of Almohanad: its family, and where the page gets it."""
+    if language != 'ar':
+        return {}
+    kit = BrandKit.objects.for_company(company).first()
+    if not kit or kit.document_font not in FONT_FAMILIES:
+        return {}
+    return {'doc_font': FONT_FAMILIES[kit.document_font], 'doc_font_css': pdf_tools.fonts_css() if pdf else ''}
+
+
 def _paper_context(request, document, embed=False, pdf=False, company=None):
     """Everything the page of a document needs. With `pdf` the images and the font are embedded as data URIs, so the
     page can be printed to a file without any request back to the app (and shown to a visitor who is not signed in:
@@ -216,6 +228,7 @@ def _paper_context(request, document, embed=False, pdf=False, company=None):
     designed = safehtml.render_design(document.design, document.values) if document.is_designed else ''
     context = {'designed_html': designed, 'show_meta': show_meta, 'document': document, 'profile': company,
                'company_name': company.name_for(document.language), 'letterhead': letterhead, 'embed': embed}
+    context.update(_chosen_font(company, document.language, pdf))
     if pdf:
         context['pdf'] = True
         context['font_src'] = pdf_tools.font_uri()

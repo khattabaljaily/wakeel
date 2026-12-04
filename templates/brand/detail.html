@@ -56,7 +56,7 @@
   </form>
 </div></div>{% endif %}
 {% if signatures %}<div class="wk-card mb-3"><div class="wk-card-body"><h2 class="h5">{% translate "Use it in the company e-mail" %}</h2>
-  <p class="small-muted">{% translate "The signature becomes an e-mail template of your mailbox, with your logo sent inside each message." %}</p>
+  <p class="small-muted">{% translate "The signature closes every message you write in the company e-mail, with your logo sent inside it." %}</p>
   <div class="d-flex flex-wrap gap-2">{% for f in signatures %}<form method="post" action="{% url 'brand:adopt_signature' a.pk %}" data-once>{% csrf_token %}<input type="hidden" name="name" value="{{ f.name }}">
     <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-envelope-check"></i> {% blocktranslate with n=forloop.counter %}Use signature {{ n }}{% endblocktranslate %}</button></form>{% endfor %}</div>
 </div></div>{% endif %}

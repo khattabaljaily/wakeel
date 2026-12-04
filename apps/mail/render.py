@@ -34,6 +34,25 @@ def fill(template_html: str, body_html: str, subject: str, values: dict, logo_sr
     return page if logo_src else re.sub(r'<img\b[^>]*\bsrc=""[^>]*>', '', page)       # no logo: no broken picture
 
 
+def with_signature(body_html: str, signature: str) -> str:
+    """The message closed by the company signature: before the quoted message of a reply or a forward, else at the end."""
+    if not signature:
+        return body_html
+    block = f'<p><br></p>{signature}'
+    if body_html.rstrip().endswith('</blockquote>'):
+        quote = body_html.find('<blockquote')
+        intro = body_html.rfind('<p', 0, quote)                 # the "On ... wrote:" line above the quote
+        cut = intro if intro >= 0 else quote
+        return body_html[:cut] + block + body_html[cut:]
+    return body_html + block
+
+
+def fill_logo(page: str, logo_src: str) -> str:
+    """The signature's logo blank, filled after the message is put together (without a logo the picture is removed)."""
+    page = page.replace('{{logo}}', logo_src)
+    return page if logo_src else re.sub(r'<img\b[^>]*\bsrc=""[^>]*>', '', page)
+
+
 def plain_wrapper(body_html: str, rtl: bool) -> str:
     """The look of a message sent without a template: just the body, in the right direction."""
     return f'<div dir="{"rtl" if rtl else "auto"}" style="font-size:15px;line-height:1.6;color:#18181b">{body_html}</div>'

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>{{ document.title }}</title>
+{% if doc_font %}{% if doc_font_css %}<style>{{ doc_font_css|safe }}</style>{% else %}<link rel="stylesheet" href="{% static 'fonts/fonts.css' %}">{% endif %}{% endif %}
 <style>
   /* Arabic documents are always set in Almohanad. Only the regular face is shipped: its bold draws the final jeem like a khaa, so bold is synthesised. */
   @font-face { font-family: "Almohanad"; src: url("{% if font_src %}{{ font_src }}{% else %}{% static 'fonts/Almohanad-Regular.ttf' %}{% endif %}") format("truetype"); font-weight: normal; font-style: normal;
@@ -10,6 +11,8 @@
   @page { size: A4; margin: 0; }
   body { margin: 0; background: #eee; color: #000; font-family: "Noto Sans", Arial, sans-serif; font-size: 12pt; line-height: 1.8; }
   {% if document.language == 'ar' %}body { font-family: "Almohanad", "Noto Sans Arabic", "Noto Sans", Arial, sans-serif; font-size: 14.5pt; line-height: 1.75; } .subject { font-size: 1.15em; } .certificate .subject { font-size: 28pt; }{% else %}body { font-family: "Noto Naskh Arabic", "Noto Sans", Arial, sans-serif; }{% endif %}
+  {% if doc_font %}body { font-family: "{{ doc_font }}", "Noto Sans Arabic", "Noto Sans", Arial, sans-serif; font-size: 12.5pt; }
+  .dh, .dh * { font-family: "{{ doc_font }}", "Noto Sans Arabic", sans-serif !important; }{% endif %}   /* the company chose its own font */
   .sheet { position: relative; width: 210mm; min-height: 297mm; margin: 8mm auto; background-color: #fff; box-sizing: border-box; }
   {% if letterhead %}/* On screen the letterhead is the page background, repeated per A4 page; in print it is fixed, so it is on every page. */
   .sheet { background-image: url("{% if letterhead.src %}{{ letterhead.src }}{% else %}{{ letterhead.url }}{% endif %}"); background-size: 210mm 297mm; background-repeat: repeat-y; background-position: top center; }{% endif %}

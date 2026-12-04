@@ -12,13 +12,14 @@ from pptx import Presentation
 from apps.ai import client as ai_client
 from apps.ai.client import AIResult
 from apps.companies.models import Membership
+from apps.core.tenancy import company_context
 from apps.content.tests import make_company, make_user
 from apps.credits.models import Wallet
 from apps.mail.models import MailTemplate
 from apps.jobs.models import Job
 from apps.jobs.runner import claim_next, run_job
 
-from . import designer, service
+from . import designer, inuse, service
 from .models import BrandAsset, BrandFile, BrandKit
 
 
@@ -287,7 +288,6 @@ class IdentityLinkTests(Base):
         self.work({'ok': True, 'files': {'letterhead.png': png('blue'), 'letterhead.pdf': b'%PDF-1.4'}})
         asset = BrandAsset.all_companies.get(element='letterhead')
         self.assertContains(self.client.get(reverse('brand:detail', args=[asset.pk])), reverse('brand:adopt_letterhead', args=[asset.pk]))
-        self.assertFalse(self.company.letterhead)
         self.client.post(reverse('brand:adopt_letterhead', args=[asset.pk]), {'name': 'letterhead.png', 'language': self.company.main_language})
         self.company.refresh_from_db()
         self.assertTrue(self.company.letterhead)
@@ -329,28 +329,93 @@ class StudioHygieneTests(Base):
 
 
 class StudioLinksTests(Base):
-    """Linking the studio to the rest of the product (2026-12-03): the e-mail signature becomes a template of the company mailbox,
+    """Linking the studio to the rest of the product (2026-12-03): the e-mail signature closes the company's messages,
     an invoice or a receipt becomes a document template, and opening the studio writes nothing (KT-15)."""
 
     def test_kt15_opening_the_studio_writes_nothing(self):
         self.client.get(reverse('brand:studio'))
         self.assertFalse(BrandKit.all_companies.exists())
 
-    def test_the_signature_becomes_an_email_template_with_the_logo(self):
-        from apps.mail.models import MailTemplate
-        sig = ('<table dir="rtl"><tr><td><img src="https://YOUR-SITE/logo-for-email.png" width="96" alt="x"></td>'
-               '<td><div style="color:#123456">Sara</div><script>alert(1)</script></td></tr></table>')
-        self.create('email_signature', name='Sara', title='CEO', phone='1', email='s@x.test')
+    SIG = ('<table dir="rtl"><tr><td><img src="https://YOUR-SITE/logo-for-email.png" width="96" alt="x"></td>'
+           '<td><div style="color:#123456">Sara</div><script>alert(1)</script></td></tr></table>')
+
+    def make_signature(self, text='Sara'):
+        self.create('email_signature', name=text, title='CEO', phone='1', email='s@x.test')
+        sig = self.SIG.replace('Sara', text)
         self.work({'ok': True, 'files': {'signature-1-classic.html': sig.encode(), 'signature-1-classic.png': png(), 'HOW-TO.txt': b'x'}})
-        asset = BrandAsset.all_companies.get(element='email_signature')
-        self.assertContains(self.client.get(reverse('brand:detail', args=[asset.pk])), reverse('brand:adopt_signature', args=[asset.pk]))
-        self.client.post(reverse('brand:adopt_signature', args=[asset.pk]), {'name': 'signature-1-classic.html'})
-        template = MailTemplate.all_companies.get(company=self.company)
-        self.assertEqual(template.html.count('{{body}}'), 1)
-        self.assertIn('src="{{logo}}"', template.html)
-        self.assertNotIn('script', template.html)
-        self.assertTrue(template.is_default)
-        self.assertEqual(self.client.post(reverse('brand:adopt_signature', args=[asset.pk]), {'name': 'HOW-TO.txt'}).status_code, 404)
+        return BrandAsset.all_companies.filter(element='email_signature').order_by('-pk').first()
+
+    def in_use(self):
+        with company_context(self.company):
+            return inuse.signature_html()
+
+    def test_the_first_signature_is_used_by_itself_and_a_newer_one_asks(self):
+        first = self.make_signature()
+        html = self.in_use()
+        self.assertIn('Sara', html)
+        self.assertIn('src="{{logo}}"', html)
+        self.assertNotIn('script', html)
+        self.assertFalse(MailTemplate.all_companies.exists())
+        second = self.make_signature('Omar')
+        self.assertIn('Sara', self.in_use())                                   # the newer one waits for a yes
+        self.assertContains(self.client.get(reverse('brand:studio')), reverse('brand:adopt_signature', args=[second.pk]))
+        self.client.post(reverse('brand:adopt_signature', args=[second.pk]), {'name': 'signature-1-classic.html'})
+        self.assertIn('Omar', self.in_use())
+        self.client.post(reverse('brand:stop_signature'))
+        self.assertEqual(self.in_use(), '')
+        self.assertEqual(self.client.post(reverse('brand:adopt_signature', args=[first.pk]), {'name': 'HOW-TO.txt'}).status_code, 404)
+
+    def test_the_signature_closes_a_message_with_and_without_a_template(self):
+        from apps.mail.views import compose_message
+        self.company.logo.save('l.png', ContentFile(png('black')), save=True)
+        self.make_signature()
+        request = type('R', (), {'company': self.company})()
+        template = MailTemplate(company=self.company, name='t', language='en', html='<div><img src="{{logo}}">{{body}}</div>')
+        for chosen in (None, template):
+            with company_context(self.company):
+                text, page, _rtl, logo = compose_message(request, 'Hi', '<p>Hello</p>', chosen)
+            self.assertEqual(page.count('Sara'), 1)
+            self.assertIn('Sara', text)
+            self.assertIn('src="cid:logo"', page)
+            self.assertNotIn('{{logo}}', page)
+            self.assertTrue(logo)
+
+    def test_the_signature_stands_before_a_quoted_message(self):
+        from apps.mail.render import with_signature
+        out = with_signature('<p>Yes.</p><p>On Monday, A wrote:</p><blockquote><p>Q?</p></blockquote>', '<div>SIG</div>')
+        self.assertLess(out.index('SIG'), out.index('On Monday'))
+        self.assertGreater(out.index('SIG'), out.index('Yes.'))
+
+    def test_the_first_letterhead_is_used_and_an_uploaded_or_newer_one_is_not_overwritten(self):
+        self.create('letterhead')
+        self.work({'ok': True, 'files': {'letterhead.png': png('blue')}})
+        self.company.refresh_from_db()
+        first = self.company.letterhead.name
+        self.assertTrue(first)
+        self.create('letterhead')
+        self.work({'ok': True, 'files': {'letterhead.png': png('red')}})
+        self.company.refresh_from_db()
+        self.assertEqual(self.company.letterhead.name, first)
+        newer = BrandAsset.all_companies.filter(element='letterhead').order_by('-pk').first()
+        self.assertContains(self.client.get(reverse('brand:studio')), reverse('brand:adopt_letterhead', args=[newer.pk]))
+        with company_context(self.company):
+            self.assertIsNotNone(inuse.current(self.company, 'letterhead'))
+            self.company.letterhead.save('own.png', ContentFile(png('green')), save=True)
+            self.assertIsNone(inuse.current(self.company, 'letterhead'))       # the company's own upload took its place
+
+    def test_the_arabic_documents_font_is_the_company_choice(self):
+        from apps.documents.views import _chosen_font
+        with company_context(self.company):
+            self.assertEqual(_chosen_font(self.company, 'ar', False), {})
+        self.client.post(reverse('brand:document_font'), {'font': 'cairo'})
+        with company_context(self.company):
+            self.assertEqual(_chosen_font(self.company, 'ar', False)['doc_font'], 'Cairo')
+            self.assertIn('@font-face', _chosen_font(self.company, 'ar', True)['doc_font_css'])
+            self.assertEqual(_chosen_font(self.company, 'en', False), {})
+        self.assertEqual(self.client.post(reverse('brand:document_font'), {'font': 'comic'}).status_code, 404)
+        self.client.force_login(self.viewer)
+        self.client.post(reverse('brand:document_font'), {'font': 'amiri'})
+        self.assertEqual(BrandKit.all_companies.get(company=self.company).document_font, 'cairo')
 
     def test_an_invoice_becomes_a_document_template(self):
         from apps.library.models import Record
@@ -531,10 +596,9 @@ class DesignerButtonTests(TestCase):
         asset, names = self.work('email_signature', {'html': '<html></html>', 'body': body, 'problems': [], 'spent': 0.1,
                                                      'shots': {'signature': png()}})
         self.assertEqual(names, ['design.html', 'logo-for-email.png', 'signature-1-design.html', 'signature-1-design.png'])
-        self.client.post(reverse('brand:adopt_signature', args=[asset.pk]), {'name': 'signature-1-design.html'})
-        template = MailTemplate.all_companies.get(company=self.company)
-        self.assertIn('{{logo}}', template.html)
-        self.assertIn('Sara', template.html)
+        with company_context(self.company):                # the first signature is taken into use by itself
+            self.assertIn('{{logo}}', inuse.signature_html())
+            self.assertIn('Sara', inuse.signature_html())
 
     def test_the_social_kit_is_images_only(self):
         shots = {n: png() for n in designer.GROUPS['social']}

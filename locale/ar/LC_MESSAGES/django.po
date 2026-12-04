@@ -8551,9 +8551,6 @@ msgstr "العناوين"
 #~ "هما للمالك وللأعضاء الذين يسمح لهم المالك. كل ما يتم بهما يُسجَّل في سجل "
 #~ "النشاط."
 
-#~ msgid "Replace"
-#~ msgstr "استبدال"
-
 #~ msgid "This file will be deleted for good. Enter your password to confirm."
 #~ msgstr "سيتم حذف هذا الملف نهائيًا. أدخل كلمة المرور للتأكيد."
 
@@ -8695,3 +8692,60 @@ msgstr "مثال على المستوى"
 
 msgid "Example: designed for another company"
 msgstr "مثال: صُمِّم لشركة أخرى"
+
+msgid "The identity in use"
+msgstr "الهوية المعتمدة"
+
+msgid "What your documents and messages are made with."
+msgstr "ما تُصنع به مستنداتكم ورسائلكم."
+
+msgid "Letterhead of your documents"
+msgstr "ترويسة المستندات"
+
+msgid "Studio design in use"
+msgstr "تصميم الاستوديو مستخدم"
+
+msgid "Your own file is in use"
+msgstr "ملفكم المرفوع مستخدم"
+
+msgid "None yet"
+msgstr "لا يوجد بعد"
+
+msgid "See the newer design"
+msgstr "عرض التصميم الأحدث"
+
+msgid "See the design"
+msgstr "عرض التصميم"
+
+msgid "The one in use now will be replaced."
+msgstr "سيحلّ محل المستخدم حالياً."
+
+msgid "Replace"
+msgstr "استبدال"
+
+msgid "Replace with it"
+msgstr "استبدال به"
+
+msgid "Use it"
+msgstr "اعتماده"
+
+msgid "Stop adding it"
+msgstr "إيقاف إضافته"
+
+msgid "Font of Arabic documents"
+msgstr "خط المستندات العربية"
+
+msgid "Almohanad (the default)"
+msgstr "المهند (الأساسي)"
+
+msgid "This signature now closes every message you write in the company e-mail."
+msgstr "صار هذا التوقيع يُختم به كل ما تكتبونه من بريد الشركة."
+
+msgid "The designed signature is no longer added to your messages."
+msgstr "لن يُضاف التوقيع المصمَّم إلى رسائلكم بعد الآن."
+
+msgid "Your company signature from the identity studio is added when the message is sent. See it with Preview."
+msgstr "يُضاف توقيع الشركة من استوديو الهوية عند الإرسال. يظهر لكم في المعاينة."
+
+msgid "The signature closes every message you write in the company e-mail, with your logo sent inside it."
+msgstr "يُختم بالتوقيع كل ما تكتبونه من بريد الشركة، وشعاركم مرفق داخل الرسالة."

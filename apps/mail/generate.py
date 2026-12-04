@@ -41,6 +41,8 @@ SYSTEM = (
     'where the message text goes, in a cell with comfortable padding and line-height 1.6), {{logo}} (use it only as the src of '
     'ONE <img src="{{logo}}" alt="" height="48" style="...">, and wrap it so that an empty logo leaves no broken picture: '
     'give the company name next to it), {{company}}, {{address}}, {{phone}}, {{email}}, {{website}}, {{subject}}. '
+    'The logo is the company\'s coloured logo as uploaded: it always stands on white or a very light ground, never on a dark or '
+    'brand-coloured band (put the white area around it if the design has such a band). '
     'Put the company details in the footer using those blanks; a blank may be empty, so never build a sentence that breaks '
     'when one is. {{website}} and {{email}} may be used as the text of a link: <a href="{{website}}">{{website}}</a>. '
     'Set dir on the outer table (rtl for Arabic and Persian, ltr otherwise) and align text to match. '

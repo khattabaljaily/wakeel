@@ -17,6 +17,7 @@ from enjaz_docai import presentation as docai_presentation
 from enjaz_docai import source as docai_source
 
 from apps.ai.client import AIError
+from apps.brand import inuse
 from apps.core.tenancy import company_context
 from apps.credits import catalog, guards
 from apps.credits import quote as quotes
@@ -24,6 +25,7 @@ from apps.credits.charging import can_afford
 from apps.docops import ops
 from apps.jobs.models import Job
 
+from . import studio_deck
 from .models import Presentation
 
 logger = logging.getLogger(__name__)
@@ -138,6 +140,13 @@ def _run(presentation, company, job):
             identity={**identity, 'logo': logo} if logo else identity, author=identity.get('name', ''), tier=presentation.tier)
     finally:
         ops._record_usage(job, usage)
+    art = inuse.deck_art(company)
+    if art and result.get('ok') and result.get('deck'):
+        try:
+            result.update(studio_deck.render(result['deck'], language=presentation.language, identity={**identity, 'logo': logo},
+                                             author=identity.get('name', ''), art=art))
+        except Exception:                                  # the work is paid for: the library's own design is delivered
+            logger.warning('The deck could not be put on the studio template', exc_info=True)
     pptx, pdf = result.get('pptx'), result.get('pdf')
     if not result.get('ok') or not (pptx and pdf):
         logger.error('A presentation failed (%s)', result.get('code'))

@@ -12,8 +12,9 @@ from apps.identity import letterheads
 from .models import BrandAsset, BrandKit
 
 logger = logging.getLogger(__name__)
-PIECES = ('letterhead', 'email_signature', 'invoice', 'receipt')
-FORMS = {'invoice': ('فاتورة', 'Invoice'), 'receipt': ('سند قبض', 'Receipt')}       # pieces that become document templates
+PIECES = ('letterhead', 'email_signature', 'invoice', 'receipt', 'envelope', 'file_jacket', 'deck_template')
+FORMS = {'invoice': ('فاتورة', 'Invoice', 'finance'), 'receipt': ('سند قبض', 'Receipt', 'finance'),      # pieces that become document
+         'envelope': ('ظرف', 'Envelope', 'letters'), 'file_jacket': ('ملف', 'File jacket', 'letters')}    # templates
 LETTERHEAD_FILE = re.compile(r'^letterhead(-\d-[a-z]+)?\.png$')
 SIGNATURE_FILE = re.compile(r'^signature-\d-[a-z]+\.html$')
 FILE_OF = {'letterhead': LETTERHEAD_FILE, 'email_signature': SIGNATURE_FILE}
@@ -81,11 +82,29 @@ def use_form(company, asset):
         if DocumentTemplate.objects.filter(key=DocumentTemplate.make_key(name), language=language, studio='').exists():
             name = f'{name} · ' + ('الاستوديو' if language == 'ar' else 'Studio')
         template = (DocumentTemplate.objects.filter(key=DocumentTemplate.make_key(name), language=language).first()
-                    or DocumentTemplate(company=company, kind=Document.GENERAL, name=name, language=language, category='finance'))
+                    or DocumentTemplate(company=company, kind=Document.GENERAL, name=name, language=language, category=FORMS[asset.element][2]))
     template.studio, template.html, template.body, template.subject = form_body(asset), '', '', name
     template.save()
     _remember(asset.element, {'asset': asset.pk, 'template': template.pk})
     return template
+
+
+def deck_files(asset):
+    """{name: file} of the four slide backgrounds of a finished presentation template, or {} when it has not all of them."""
+    if asset.element != 'deck_template' or asset.status != BrandAsset.DONE:
+        return {}
+    files = {f.name[:-4]: f for f in asset.files.all() if f.name.startswith('slide-') and f.name.endswith('.png')}
+    return files if len(files) == 4 else {}
+
+
+def use_deck(asset):
+    _remember('deck_template', {'asset': asset.pk})
+
+
+def deck_art(company):
+    """{name: PNG bytes} of the presentation template in use, or {}."""
+    asset = current(company, 'deck_template')
+    return {name: _read(f) for name, f in deck_files(asset).items()} if asset else {}
 
 
 def current(company, element):
@@ -109,6 +128,10 @@ def adopt_first(asset, company):
         if asset.element in FORMS:
             if form_body(asset) and not (_kit().adopted or {}).get(asset.element):
                 use_form(company, asset)
+            return
+        if asset.element == 'deck_template':
+            if deck_files(asset) and not (_kit().adopted or {}).get('deck_template'):
+                use_deck(asset)
             return
         found = choices(asset)
         if len(found) != 1:
@@ -180,9 +203,9 @@ def status(company):
         used = current(company, element)
         latest = BrandAsset.objects.filter(element=element, status=BrandAsset.DONE).first()
         newer = latest if latest and (used is None or latest.pk != used.pk) else None
-        if element in FORMS and newer and not form_body(newer):
+        if newer and ((element in FORMS and not form_body(newer)) or (element == 'deck_template' and not deck_files(newer))):
             newer = None
         found = choices(newer) if newer else []
-        rows.append({'element': element, 'used': used, 'newer': newer, 'file': found[0] if len(found) == 1 else None, 'form': element in FORMS,
+        rows.append({'element': element, 'used': used, 'newer': newer, 'file': found[0] if len(found) == 1 else None, 'form': element in FORMS, 'deck': element == 'deck_template',
                      'own_file': element == 'letterhead' and used is None and bool(company.letterhead)})
     return rows

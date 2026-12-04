@@ -8779,3 +8779,12 @@ msgstr "قالب سند القبض"
 
 msgid "New designs follow your identity studio designs."
 msgstr "التصاميم الجديدة تتبع تصاميمكم في استوديو الهوية."
+
+msgid "Your new presentations are now drawn on this template."
+msgstr "صارت عروضكم التقديمية الجديدة تُبنى على هذا القالب."
+
+msgid "Envelope template"
+msgstr "قالب الظرف"
+
+msgid "File jacket template"
+msgstr "قالب الملف"

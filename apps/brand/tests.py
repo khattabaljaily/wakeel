@@ -19,6 +19,7 @@ from apps.documents.models import Document, DocumentTemplate
 from apps.content.tests import make_company, make_user
 from apps.credits.models import Wallet
 from apps.mail.models import MailTemplate
+from apps.presentations import studio_deck
 from apps.jobs.models import Job
 from apps.jobs.runner import claim_next, run_job
 
@@ -854,3 +855,94 @@ class AIDesignsFollowTheIdentityTests(TestCase):
             BrandAsset.all_companies.create(company=self.company, element=element, status=BrandAsset.DONE, design={'body': 'x' * 90000})
         with company_context(self.company):
             self.assertLessEqual(len(inuse.design_reference(self.company)), 2 * inuse.REFERENCE_CHARS + 1)
+
+
+class StudioDeckTests(TestCase):
+    """A presentation is drawn on the studio's template: its backgrounds behind the library's slides, in both directions."""
+
+    DECK = {'title': 'Plan', 'slides': [
+        {'layout': 'title', 'title': 'Our plan', 'subtitle': 'Next year', 'notes': ''},
+        {'layout': 'bullets', 'title': 'What we do', 'bullets': ['One thing', 'Another thing'], 'notes': ''},
+        {'layout': 'section', 'title': 'Money', 'subtitle': '', 'notes': ''},
+        {'layout': 'table', 'title': 'Figures', 'columns': ['a', 'b'], 'rows': [['1', '2']], 'notes': ''},
+        {'layout': 'closing', 'title': 'Thank you', 'text': 'Say yes', 'notes': ''}]}
+
+    def art(self, content=(250, 250, 250)):
+        def picture(color):
+            out = io.BytesIO()
+            Image.new('RGB', (960, 540), color).save(out, 'PNG')
+            return out.getvalue()
+        return {'slide-cover': picture((10, 20, 60)), 'slide-section': picture((10, 20, 60)),
+                'slide-content': picture(content), 'slide-closing': picture((10, 20, 60))}
+
+    def test_every_slide_stands_on_the_company_background(self):
+        art = self.art()
+        for language in ('ar', 'en'):
+            files = studio_deck.render(self.DECK, language=language, identity={'name': 'X', 'primary': '#112233'}, author='X', art=art)
+            deck = Presentation(io.BytesIO(files['pptx']))
+            self.assertEqual(len(deck.slides), 5)
+            for slide in deck.slides:
+                first = list(slide.shapes)[0]
+                self.assertEqual((first.shape_type, first.width), (13, deck.slide_width))
+                for shape in list(slide.shapes)[1:]:
+                    self.assertLessEqual(shape.top + shape.height, 470 * 12700)
+            with pymupdf.open(stream=files['pdf'], filetype='pdf') as pdf:
+                self.assertEqual(len(pdf), 5)
+
+    def test_a_dark_content_design_leaves_the_content_slides_readable(self):
+        files = studio_deck.render(self.DECK, language='en', identity={'name': 'X'}, author='X', art=self.art(content=(5, 5, 5)))
+        shapes = list(Presentation(io.BytesIO(files['pptx'])).slides[1].shapes)
+        self.assertNotEqual(shapes[0].shape_type, 13)
+
+    def test_the_first_template_is_used_and_a_newer_one_asks(self):
+        company = make_company('Deck Co')
+        user = make_user('deck@example.com', company)
+        made = []
+        for _n in range(2):
+            asset = BrandAsset.all_companies.create(company=company, element='deck_template', status=BrandAsset.DONE)
+            with company_context(company):
+                for name, data in self.art().items():
+                    f = BrandFile(company=company, asset=asset, name=f'{name}.png', size=len(data))
+                    f.file.save(f.name, ContentFile(data), save=False)
+                    f.save()
+                inuse.adopt_first(asset, company)
+            made.append(asset)
+        with company_context(company):
+            self.assertEqual(inuse.current(company, 'deck_template').pk, made[0].pk)
+            self.assertEqual(len(inuse.deck_art(company)), 4)
+        self.client.force_login(user)
+        self.client.post(reverse('brand:adopt_deck', args=[made[1].pk]))
+        with company_context(company):
+            self.assertEqual(inuse.current(company, 'deck_template').pk, made[1].pk)
+
+
+class EnvelopeAndFormPageTests(TestCase):
+    def setUp(self):
+        self.company = make_company('Post Co')
+        self.company.main_language = 'en'
+        self.company.primary_color = '#123456'
+        self.company.logo.save('l.png', ContentFile(png('black')), save=False)
+        self.company.save()
+
+    def test_a_file_jacket_prints_both_covers(self):
+        body = ('<section class="piece" data-piece="jacket-front"><img src="{{logo}}">{{Client}}</section>'
+                '<section class="piece" data-piece="jacket-back"><img src="{{logo}}">{{Number}}</section>')
+        with company_context(self.company):
+            out = studio_page.to_pdf(self.company, body, {'Client': 'Acme', 'Number': '12'})
+        with pymupdf.open(stream=out, filetype='pdf') as pdf:
+            self.assertEqual(len(pdf), 2)
+            self.assertIn('Acme', pdf[0].get_text())
+            self.assertIn('12', pdf[1].get_text())
+
+    def test_the_public_form_wears_the_company_identity(self):
+        from apps.forms.models import Form
+        form = Form.all_companies.create(company=self.company, title='Ask', code='abcdefghijkl', audience=Form.PUBLIC)
+        from apps.forms.public import _identity
+        page = self.client.get(f'/f/{form.code}/')
+        self.assertContains(page, '--accent: #123456')
+        self.assertContains(page, 'class="vp-logo"')
+        found = _identity(self.company)
+        self.assertEqual(found['brand_color'], '#123456')
+        self.assertTrue(found['brand_logo'].startswith('data:image/png;base64,'))
+        self.company.primary_color = '#FFFF99'                      # white text would not read on it
+        self.assertNotIn('brand_color', _identity(self.company))

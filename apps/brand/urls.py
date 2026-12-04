@@ -5,6 +5,7 @@ from . import views
 app_name = 'brand'
 
 urlpatterns = [
+    path('<int:pk>/as-deck/', views.adopt_deck, name='adopt_deck'),
     path('<int:pk>/as-form/', views.adopt_form, name='adopt_form'),
     path('signature/stop/', views.stop_signature, name='stop_signature'),
     path('document-font/', views.document_font, name='document_font'),

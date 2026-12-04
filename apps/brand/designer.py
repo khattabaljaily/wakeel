@@ -71,7 +71,8 @@ An invoice or a receipt is a form the client's system fills in later, with this 
 exactly one blank written {{name}}, the name in the document language, short and distinct (for example {{رقم الفاتورة}},
 {{التاريخ}}, {{العميل}}, then for each of up to 6 table rows {{البند 1}} {{الكمية 1}} {{السعر 1}} {{المبلغ 1}}, and the totals).
 Blanks are printed empty when unused, so give each place its own height and width and never sample items, amounts or dates.
-Leave room for long values (text may wrap). A file jacket has labelled lines for the file's number, client, subject and date.
+Leave room for long values (text may wrap). An envelope is such a form too, with blanks for who receives it
+({{المستلم}}, {{عنوان المستلم}}), and so is a file jacket ({{رقم الملف}}, {{العميل}}, {{الموضوع}}, {{التاريخ}}). A file jacket has labelled lines for the file's number, client, subject and date.
 The size and overflow:hidden of .piece are already set. Position everything in mm, mm-based font sizes, no smaller than 2.2mm.
 The logo is <img src="{{logo}}"> (transparent background) or <img src="{{logo_white}}"> (all white, for dark grounds); every piece
 shows the logo at least once. Never redraw, stretch, recolour or box the logo. In right-to-left pieces the symbol stands to the

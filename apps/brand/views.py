@@ -401,6 +401,19 @@ def adopt_form(request, pk):
     return redirect('documents:templates')
 
 
+@_managers
+@require_POST
+def adopt_deck(request, pk):
+    """A presentation template of the studio: the company's presentations are drawn on it."""
+    asset = _asset(pk)
+    if not inuse.deck_files(asset):
+        raise Http404
+    inuse.use_deck(asset)
+    audit.record(request, 'brand.deck_adopted', str(asset.pk))
+    messages.success(request, _('Your new presentations are now drawn on this template.'))
+    return redirect('brand:studio')
+
+
 TEMPLATE_ELEMENTS = {'invoice': 'finance', 'receipt': 'finance'}       # studio pieces that become document templates, and their folder
 
 

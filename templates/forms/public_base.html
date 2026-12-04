@@ -40,7 +40,9 @@
   .vp-icon svg { width: 1.7rem; height: 1.7rem; }
   .vp-center h1 { font-size: 1.3rem; margin: .6rem 0 .5rem; }
   .vp-by { display: flex; align-items: center; gap: .45rem; margin: 0; color: var(--muted); font-size: .8rem; }
+  .vp-logo { max-height: 4rem; max-width: 12rem; object-fit: contain; }
+  {% if brand_color %}:root { --accent: {{ brand_color }}; --accent-soft: {{ brand_color }}14; }{% endif %}
 </style></head><body>
-<main class="vp">{% block body %}{% endblock %}
+<main class="vp">{% if brand_logo %}<img class="vp-logo" src="{{ brand_logo }}" alt="{{ company }}">{% endif %}{% block body %}{% endblock %}
 <p class="vp-by"><img src="{% static 'img/logo.svg' %}" alt="" width="20" height="20"><span>Wakeel</span></p></main>
 </body></html>

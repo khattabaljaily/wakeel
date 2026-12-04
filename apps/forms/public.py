@@ -1,6 +1,9 @@
 """The page a form's link or QR code opens. The link is the key (12 random characters), the page is kept out of search
 engines and never cached, tries from one address are counted, and a hidden field catches simple robots. A public form
 asks nothing about the person; a team form asks them to sign in and keeps one answer each."""
+import logging
+import re
+
 from django.conf import settings
 from django.db import transaction
 from django.shortcuts import redirect, render
@@ -12,12 +15,14 @@ from django.utils.translation import gettext as _
 from apps.companies.models import Membership
 from apps.core import throttle
 from apps.core.tenancy import company_context
+from apps.documents import pdf as pdf_tools
 from apps.notifications.models import Notification
 from apps.notifications.services import notify_event
 
 from . import answers as answer_tools
 from .models import Answer, Form, Response
 
+logger = logging.getLogger(__name__)
 VIEWS_PER_MINUTE = (60, 60)
 SENDS_PER_TEN_MINUTES = (12, 600)       # answers sent from one address
 
@@ -43,9 +48,25 @@ def fill(request, code):
         return _fill(request, form)
 
 
+def _identity(company):
+    """The company's logo (inside the page: the visitor is not signed in) and its colour, when white text reads on it."""
+    context = {}
+    color = company.primary_color or ''
+    if re.fullmatch(r'#[0-9a-fA-F]{6}', color):
+        r, g, b = (int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        if 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.62:
+            context['brand_color'] = color
+    if company.logo:
+        try:
+            context['brand_logo'] = pdf_tools.file_uri(company.logo)
+        except (ValueError, OSError):
+            logger.warning('The logo of company %s could not be read', company.pk, exc_info=True)
+    return context
+
+
 def _fill(request, form):
     company = form.company.name_for(translation.get_language() or 'en') or form.company.name
-    context = {'f': form, 'company': company, 'questions': list(form.questions.all())}
+    context = {'f': form, 'company': company, 'questions': list(form.questions.all()), **_identity(form.company)}
     if not form.accepting:
         return _page(request, 'forms/fill_message.html', {**context, 'kind': 'closed'})
     if form.responses.count() >= settings.FORM_MAX_RESPONSES:

@@ -146,20 +146,41 @@ class OfficialDetailsTests(Base):
         self.assertEqual((c.legal_name, c.address, c.cr_number, c.tax_number, c.official_email, c.documents_need_approval),
                          ('Alpha W.L.L.', 'Doha, West Bay', '12345', 'T-9', 'info@alpha.test', True))
 
-    def test_the_name_and_address_in_other_languages_are_kept_per_language(self):
-        self.post_brand(address='الدوحة', other_lang=['en', 'de', 'fr'], other_name=['Alpha Co', '', ''],
-                        other_address=['Doha, West Bay', '', ''])
+    def test_the_details_in_the_other_language_are_kept_beside_the_main_ones(self):
+        self.post_brand(address='الدوحة', other_name='Alpha Co', other_address='Doha, West Bay', other_city='Doha')
         c = Company.objects.get(pk=self.company.pk)
-        self.assertEqual(c.other_names, {'en': {'name': 'Alpha Co', 'address': 'Doha, West Bay'}})     # empty rows are dropped
+        self.assertEqual(c.other_names, {'en': {'name': 'Alpha Co', 'address': 'Doha, West Bay', 'city': 'Doha'}})
         self.assertEqual((c.name_for('en'), c.address_for('en')), ('Alpha Co', 'Doha, West Bay'))
-        self.assertEqual((c.name_for('de'), c.address_for('de')), ('Alpha', 'الدوحة'))               # no entry: the main language
-
-    def test_the_same_language_twice_or_the_main_language_is_refused(self):
-        r = self.post_brand(other_lang=['en', 'en'], other_name=['A', 'B'], other_address=['', ''])
-        self.assertEqual(r.status_code, 200)
+        self.assertEqual((c.name_for('ar'), c.address_for('ar')), ('Alpha', 'الدوحة'))
+        self.post_brand(address='الدوحة')                                    # cleared: the entry goes
         self.assertEqual(Company.objects.get(pk=self.company.pk).other_names, {})
-        r = self.post_brand(other_lang=['ar'], other_name=['A'], other_address=[''])
+
+    def test_either_language_is_enough_for_the_name(self):
+        self.post_brand(name='', other_name='Alpha Co')
+        c = Company.objects.get(pk=self.company.pk)
+        self.assertEqual((c.name, c.name_for('en')), ('Alpha Co', 'Alpha Co'))
+        r = self.post_brand(name='', other_name='')
         self.assertEqual(r.status_code, 200)
+        self.assertEqual(Company.objects.get(pk=self.company.pk).name, 'Alpha Co')
+
+    def test_the_two_language_header_needs_both_names(self):
+        self.assertIsNone(self.company.heads())
+        self.company.other_names = {'en': {'name': 'Alpha Co'}}
+        self.assertEqual((self.company.heads()['ar']['name'], self.company.heads()['en']['name']), ('Alpha', 'Alpha Co'))
+
+    def test_the_suggestion_is_free_and_answers_only_the_keys_asked(self):
+        from unittest import mock
+
+        from apps.ai.client import AIResult
+        url = reverse('companies:suggest')
+        with mock.patch('apps.companies.views.suggest_details', return_value=AIResult(data={'name': 'Alpha', 'extra': 'x'})) as ask:
+            r = self.client.post(url, {'to': 'en', 'values': {'name': 'ألفا', 'city': ''}}, content_type='application/json')
+        self.assertEqual(r.json(), {'values': {'name': 'Alpha'}})
+        ask.assert_called_once_with({'name': 'ألفا'}, 'en')
+        self.assertEqual(self.client.post(url, {'to': 'fr', 'values': {'name': 'a'}}, content_type='application/json').status_code, 400)
+        self.assertEqual(self.client.post(url, {'to': 'en', 'values': {}}, content_type='application/json').status_code, 400)
+        with mock.patch('apps.companies.views.SUGGEST_LIMIT', (0, 60)):
+            self.assertEqual(self.client.post(url, {'to': 'en', 'values': {'name': 'a'}}, content_type='application/json').status_code, 429)
 
     def test_the_form_shows_the_official_step_and_the_saved_other_names(self):
         Company.objects.filter(pk=self.company.pk).update(other_names={'en': {'name': 'Alpha Co'}})
@@ -174,15 +195,15 @@ class OfficialDetailsTests(Base):
         from apps.ai.client import AIResult
         site = {'url': 'https://alpha.test', 'title': 't', 'description': 'd', 'text': 'x' * 400, 'logo_url': '', 'colors': [],
                 'contacts': {'phone': '+97455551234', 'official_email': 'info@alpha.test'}}
-        data = {'name': 'Alpha', 'legal_name': 'Alpha W.L.L.', 'address': 'Doha, West Bay', 'industry': 'تقنية', 'country': 'قطر',
-                'city': 'الدوحة', 'description': 'د', 'products': '', 'usp': '', 'target_audience': '', 'goals': '', 'voice_notes': '',
+        data = {'en_name': 'Alpha', 'en_legal_name': 'Alpha W.L.L.', 'en_address': 'Doha, West Bay', 'ar_industry': 'تقنية', 'country': 'قطر',
+                'ar_city': 'الدوحة', 'description': 'د', 'products': '', 'usp': '', 'target_audience': '', 'goals': '', 'voice_notes': '',
                 'dos': '', 'donts': '', 'brand_hashtags': '', 'tone': 'professional', 'content_language': 'ar_msa'}
         with mock.patch('apps.companies.views.read_site', return_value=site), \
                 mock.patch('apps.companies.views.look_at', return_value={'logo_png': None, 'colors': []}), \
                 mock.patch('apps.companies.views.draft_brand', return_value=AIResult(data=data)):
             r = self.client.post(reverse('companies:autofill'), {'url': 'https://alpha.test'}, content_type='application/json')
         fields = r.json()['fields']
-        self.assertEqual((fields['legal_name'], fields['address'], fields['official_email']),
+        self.assertEqual((fields['en_legal_name'], fields['en_address'], fields['official_email']),
                          ('Alpha W.L.L.', 'Doha, West Bay', 'info@alpha.test'))
 
 
@@ -258,8 +279,8 @@ class IdentityAiTests(_TestCase):
         self.create_letterhead()
         self.assertEqual(_Job.objects.count(), 0)
 
-    DETAILS = {'name': 'Alpha', 'legal_name': 'Alpha LLC', 'address': 'Doha', 'cr_number': 'CR-9', 'tax_number': '', 'phone': '+974',
-               'email': '', 'website': '', 'language': 'en'}
+    DETAILS = {'ar_name': 'ألفا', 'en_name': 'Alpha', 'ar_legal_name': '', 'en_legal_name': 'Alpha LLC', 'ar_address': '',
+               'en_address': 'Doha', 'cr_number': 'CR-9', 'tax_number': '', 'phone': '+974', 'email': '', 'website': ''}
 
     def detect(self, upload=None, shown=None):
         upload = upload or SimpleUploadedFile('cr.pdf', __import__('apps.library.tests', fromlist=['PDF']).PDF, content_type='application/pdf')
@@ -273,7 +294,7 @@ class IdentityAiTests(_TestCase):
         job = self.work(call_json=mock.Mock(return_value=_ai.AIResult(dict(self.DETAILS), 100, 50, 0, 'claude-opus-5-5')))
         self.assertEqual((job.status, response.json()['job']), (_Job.Status.DONE, job.pk))
         api = self.client.get(reverse('job_detail', args=[job.pk]) if False else f'/api/jobs/{job.pk}/').json()
-        self.assertEqual((api['result']['name'], api['result']['cr_number'], api['result']['main_language']), ('Alpha', 'CR-9', 'en'))
+        self.assertEqual((api['result']['ar_name'], api['result']['en_name'], api['result']['cr_number']), ('ألفا', 'Alpha', 'CR-9'))
         self.assertEqual(job.params['paper'], '')                          # the stored paper is gone
 
     def test_a_paper_with_nothing_readable_is_refunded(self):

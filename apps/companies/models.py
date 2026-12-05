@@ -261,6 +261,12 @@ class Company(models.Model):
         other = (self.other_names or {}).get(language) or {}
         return other.get(key) or getattr(self, key)
 
+    def heads(self):
+        """The name and address in both languages for a two-language header, or None when one of the names is missing."""
+        heads = {code: {'name': (self.name_for(code) or '').strip(), 'address': self.address_for(code)} for code in ('ar', 'en')}
+        return heads if self.main_language in heads and (self.other_names or {}).get(
+            'en' if self.main_language == 'ar' else 'ar', {}).get('name') else None
+
     def name_for(self, language):
         """The company name for a document written in `language`, falling back to the main one."""
         return self._in(language, 'name')

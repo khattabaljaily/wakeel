@@ -29,6 +29,10 @@
   .dh table { border-collapse: collapse; } .dh p { margin: 0 0 3mm; }
   .brand { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid {{ profile.primary_color|default:"#000" }}; padding-bottom: 8px; margin-bottom: 14mm; }
   .brand img { height: 18mm; }
+  .brand.two { justify-content: space-between; }
+  .brand.two .head { flex: 1; display: flex; flex-direction: column; font-size: 9.5pt; line-height: 1.5; }
+  .brand.two .head strong { font-size: 13pt; }
+  .brand.two .head[lang="ar"] { font-family: "Almohanad", "Noto Sans Arabic", sans-serif; text-align: right; }
   .meta { display: flex; justify-content: space-between; gap: 8mm; margin-bottom: 9mm; }
   .meta .to { font-weight: bold; }
   .subject { font-weight: bold; text-align: center; margin: 0 0 9mm; }
@@ -83,7 +87,13 @@
   {% if letterhead %}<img class="letterhead" src="{% if letterhead.src %}{{ letterhead.src }}{% else %}{{ letterhead.url }}{% endif %}" alt="">{% endif %}
   <table class="flow"><thead><tr><td><div></div></td></tr></thead><tfoot><tr><td><div></div></td></tr></tfoot><tbody><tr><td>
   <div class="content">
-    {% if not letterhead %}
+    {% if not letterhead and heads %}
+      <div class="brand two" dir="ltr">
+        <div class="head" lang="en"><strong>{{ heads.en.name }}</strong><span>{{ heads.en.address|linebreaksbr }}</span></div>
+        {% if logo_src %}<img src="{{ logo_src }}" alt="">{% elif profile.logo %}<img src="{{ profile.logo.url }}" alt="">{% endif %}
+        <div class="head" lang="ar" dir="rtl"><strong>{{ heads.ar.name }}</strong><span>{{ heads.ar.address|linebreaksbr }}</span></div>
+      </div>
+    {% elif not letterhead %}
       <div class="brand">{% if logo_src %}<img src="{{ logo_src }}" alt="">{% elif profile.logo %}<img src="{{ profile.logo.url }}" alt="">{% endif %}
         <strong>{{ company_name }}</strong></div>
     {% endif %}

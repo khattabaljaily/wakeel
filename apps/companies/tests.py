@@ -113,14 +113,14 @@ class AutofillViewTests(TestCase):
     @mock.patch('apps.companies.views.draft_brand')
     @mock.patch('apps.companies.scrape.safe_get', side_effect=fake_get)
     def test_returns_clean_fields(self, _, draft, __):
-        draft.return_value = AIResult(data={'name': 'نايل تك', 'industry': 'برمجيات', 'tone': 'sarcastic',
-                                            'content_language': 'ar_msa', 'city': ''})
+        draft.return_value = AIResult(data={'ar_name': 'نايل تك', 'en_name': 'Nile Tech', 'ar_industry': 'برمجيات', 'tone': 'sarcastic',
+                                            'content_language': 'ar_msa', 'ar_city': ''})
         r = self.client.post(reverse('companies:autofill'), {'url': 'https://nile.test'}, content_type='application/json')
         self.assertEqual(r.status_code, 200)
         data = r.json()
-        self.assertEqual(data['fields']['name'], 'نايل تك')
+        self.assertEqual((data['fields']['ar_name'], data['fields']['en_name']), ('نايل تك', 'Nile Tech'))
         self.assertNotIn('tone', data['fields'])      # invalid enum dropped
-        self.assertNotIn('city', data['fields'])      # empty dropped
+        self.assertNotIn('ar_city', data['fields'])      # empty dropped
         self.assertEqual(data['fields']['website'], 'https://nile.test')
         self.assertEqual(data['logo_url'], 'https://nile.test/img/logo.png')
 
@@ -152,7 +152,7 @@ class CapturedLogoTests(TestCase):
         buf = io.BytesIO()
         Image.new('RGBA', (8, 8), (204, 168, 48, 255)).save(buf, 'PNG')
         look.return_value = {'colors': ['#cca830', '#0f1414'], 'logo_png': buf.getvalue()}
-        draft.return_value = AIResult(data={'name': 'نايل'})
+        draft.return_value = AIResult(data={'ar_name': 'نايل'})
         user = User.objects.create_user(username='l@x.test', email='l@x.test', password='Strong-pass-123')
         self.client.force_login(user)
         data = self.client.post(reverse('companies:autofill'), {'url': 'https://nile.test'}, content_type='application/json').json()
@@ -227,7 +227,7 @@ class NamesInOtherLanguagesTests(TestCase):
         Membership.objects.create(company=company, user=user, role=Membership.Role.OWNER)
         self.client.force_login(user)
         form = self.client.get(reverse('companies:brand')).content.decode()
-        self.assertLess(form.index('data-add-row'), form.index('data-pane="1"'))
+        self.assertLess(form.index('data-fill="en_name"'), form.index('data-pane="1"'))
         for language, name in (('ar', 'شركة المثال'), ('en', 'Example Co')):
             User.objects.filter(pk=user.pk).update(language=language)
             self.assertContains(self.client.get(reverse('brand:studio')), f'<h2 class="st-board__name">{name}</h2>')

@@ -36,21 +36,15 @@
         {% endif %}
         {{ form.logo_url }}
         <p class="text-muted">{% translate "لنبدأ بالمعلومات الأساسية عن الشركة." %}</p>
+        {% with bi=form.bilingual %}
+        {% include "companies/_bi_row.html" with pair=bi.name ar="اسم الشركة" en="Company name" required=True %}
+        {% include "companies/_bi_row.html" with pair=bi.industry ar="المجال" en="Industry" required=True %}
+        {% include "companies/_bi_row.html" with pair=bi.city ar="المدينة" en="City" %}
+        {% endwith %}
+        {% include "companies/_suggest.html" %}
         <div class="row">
-            {% include "_field.html" with field=form.name wrap_class="col-md-6" %}
-            {% include "_field.html" with field=form.industry wrap_class="col-md-6" %}
-            <div class="col-12">
-        <div class="border rounded-3 p-3 mb-3" data-rows>
-            <div class="fw-semibold">{% translate "In other languages" %}</div>
-            <div class="small-muted mb-2">{% translate "Optional. A document written in one of these languages uses this name and address instead." %}</div>
-            {% for row in form.other_rows %}{% include "companies/_other_row.html" %}{% endfor %}
-            <template data-row-template>{% include "companies/_other_row.html" with row=None %}</template>
-            <button type="button" class="btn btn-sm btn-light" data-add-row><i class="bi bi-plus-lg"></i> {% translate "Add a language" %}</button>
-        </div>
-            </div>
-            {% include "_field.html" with field=form.country wrap_class="col-md-4" %}
-            {% include "_field.html" with field=form.city wrap_class="col-md-4" %}
-            {% include "_field.html" with field=form.timezone wrap_class="col-md-4" %}
+            {% include "_field.html" with field=form.country wrap_class="col-md-6" %}
+            {% include "_field.html" with field=form.timezone wrap_class="col-md-6" %}
             <div class="col-md-6">
                 {% include "_field.html" with field=form.logo %}
                 {% if form.instance.logo %}<img src="{{ form.instance.logo.url }}" alt="" class="rounded-3 border p-2 bg-white" style="height:64px">{% endif %}
@@ -125,11 +119,11 @@
     </div>
     <div class="wk-pane" data-pane="5">
         <p class="text-muted">{% translate "الاسم والعنوان الرسمي الذي يُطبع على الخطابات والشهادات والمستندات." %}</p>
-        <div class="row">
-            {% include "_field.html" with field=form.main_language wrap_class="col-md-4" %}
-            {% include "_field.html" with field=form.legal_name wrap_class="col-md-8" %}
-        </div>
-        {% include "_field.html" with field=form.address %}
+        {% with bi=form.bilingual %}
+        {% include "companies/_bi_row.html" with pair=bi.legal_name ar="الاسم القانوني" en="Legal name" %}
+        {% include "companies/_bi_row.html" with pair=bi.address ar="العنوان" en="Address" %}
+        {% endwith %}
+        {% include "companies/_suggest.html" %}
         <div class="row">
             {% include "_field.html" with field=form.cr_number wrap_class="col-md-4" %}
             {% include "_field.html" with field=form.tax_number wrap_class="col-md-4" %}
@@ -218,24 +212,31 @@
     });
     paint();
 
-    // Name and address in other languages: add and remove rows.
-    var rowsBox = form.querySelector('[data-rows]');
-    if (rowsBox) {
-        rowsBox.querySelector('[data-add-row]').addEventListener('click', function () {
-            var tpl = rowsBox.querySelector('[data-row-template]');
-            rowsBox.insertBefore(tpl.content.cloneNode(true), tpl);
+    // Write one language from the other (free). Only empty fields are filled.
+    form.querySelectorAll('[data-suggest]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var to = button.dataset.suggest, from = to === 'en' ? 'ar' : 'en', values = {};
+            ['name', 'legal_name', 'industry', 'address', 'city'].forEach(function (k) {
+                var source = form.querySelector('[data-fill="' + from + '_' + k + '"]'), target = form.querySelector('[data-fill="' + to + '_' + k + '"]');
+                if (source && target && source.value.trim() && !target.value.trim()) values[k] = source.value.trim();
+            });
+            if (!Object.keys(values).length) { Wakeel.toast('{{ _("لا توجد خانات فارغة يمكن ملؤها من اللغة الأخرى.")|escapejs }}', 'error'); return; }
+            button.disabled = true;
+            Wakeel.api('{% url "companies:suggest" %}', 'POST', {to: to, values: values}, {silent: true}).then(function (r) {
+                Object.keys(r.values).forEach(function (k) { fill(to + '_' + k, r.values[k]); });
+                paint();
+                Wakeel.toast('{{ _("راجع الاقتراح وصحّحه قبل الحفظ.")|escapejs }}', 'success');
+            }).catch(function (e) {
+                Wakeel.toast(Wakeel.errorText(e, '{{ _("تعذّر الاقتراح، حاول مرة أخرى.")|escapejs }}'), 'error');
+            }).finally(function () { button.disabled = false; });
         });
-        rowsBox.addEventListener('click', function (e) {
-            var x = e.target.closest('[data-remove-row]');
-            if (x) x.closest('[data-row]').remove();
-        });
-    }
+    });
 
     // Website autofill: fill only empty fields (or ones still at their defaults).
     var DEFAULTS = {primary_color: '#4f46e5', secondary_color: '#0ea5e9', accent_color: '#f59e0b', tone: 'professional', content_language: 'ar_msa', timezone: 'asia/qatar'};
     var afBtn = document.getElementById('autofillBtn'), afStatus = document.getElementById('autofillStatus');
     function fill(name, value) {
-        var el = form.elements[name];
+        var el = form.querySelector('[data-fill="' + name + '"]') || form.elements[name];
         if (!el || !value) return false;
         var current = (el.value || '').trim().toLowerCase();
         if (current && current !== DEFAULTS[name]) return false;

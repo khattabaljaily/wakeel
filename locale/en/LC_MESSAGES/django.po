@@ -6898,3 +6898,24 @@ msgstr ""
 
 msgid "وكيل يقرأ الورقة…"
 msgstr "Wakeel is reading the paper…"
+
+msgid "اقترح الإنجليزية"
+msgstr "Suggest the English"
+
+msgid "اقترح العربية"
+msgstr "Suggest the Arabic"
+
+msgid "مجاناً، ويملأ الخانات الفارغة فقط."
+msgstr "Free, and fills only the empty fields."
+
+msgid "لا توجد خانات فارغة يمكن ملؤها من اللغة الأخرى."
+msgstr "There are no empty fields to fill from the other language."
+
+msgid "راجع الاقتراح وصحّحه قبل الحفظ."
+msgstr "Check the suggestion and correct it before saving."
+
+msgid "تعذّر الاقتراح، حاول مرة أخرى."
+msgstr "The suggestion did not work. Please try again."
+
+msgid "ابحث عن لغة"
+msgstr "Search for a language"

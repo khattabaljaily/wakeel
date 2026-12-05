@@ -34,31 +34,3 @@ class LetterheadUploadForm(forms.Form):
         if getattr(upload, 'size', 0) > MAX_LETTERHEAD_BYTES:
             raise forms.ValidationError(_('The image must be smaller than %(mb)d MB.') % {'mb': MAX_LETTERHEAD_BYTES // (1024 * 1024)})
         return upload
-
-
-class OtherNamesMixin:
-    """The name and address in languages other than the main one, posted as parallel lists (other_lang, other_name,
-    other_address) and kept in `other_names`. Empty rows are dropped."""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.is_bound:
-            d = self.data
-            rows = zip(d.getlist('other_lang'), d.getlist('other_name'), d.getlist('other_address'))
-            self.other_rows = [{'lang': lang, 'name': name.strip(), 'address': address.strip()} for lang, name, address in rows]
-        else:
-            self.other_rows = [{'lang': lang, **values} for lang, values in (self.instance.other_names or {}).items()]
-
-    def clean(self):
-        cleaned = super().clean()
-        known = dict(settings.LANGUAGES)
-        main = cleaned.get('main_language')
-        names = {}
-        for row in self.other_rows:
-            if not (row['name'] or row['address']):
-                continue
-            if row['lang'] not in known or row['lang'] == main or row['lang'] in names:
-                raise forms.ValidationError(_('Choose a different language for each extra name.'))
-            names[row['lang']] = {k: row[k][:400] for k in ('name', 'address') if row[k]}
-        self.instance.other_names = names
-        return cleaned

@@ -11,6 +11,7 @@ urlpatterns = [
     path('brand/lessons/', views.lessons, name='lessons'),
     path('autopilot/', views.autopilot, name='autopilot'),
     path('autofill/', views.autofill, name='autofill'),
+    path('suggest/', views.suggest, name='suggest'),
     path('delete/', views.delete_company, name='delete'),
     path('leave/', views.leave_company, name='leave'),
     path('switch/<int:pk>/', views.switch, name='switch'),

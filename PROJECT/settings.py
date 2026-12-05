@@ -205,32 +205,14 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Internationalization
 LANGUAGE_CODE = 'ar'
-# The screens are in Arabic and English only (owner's decision, 2026-11-25); the other catalogs in locale/ stay on disk, unused.
-INTERFACE_LANGUAGES = [
-    ('ar', 'العربية'),
-    ('en', 'English'),
-]
-# LANGUAGES is wider: the languages a company can WRITE in (documents, letterheads, presentations, translations), the same 16
-# as MyDocHub and TakeWing (the names are the languages' own). Wakeel's own texts are written in Arabic and translated to
-# English; the texts that came from MyDocHub are written in English.
+# Wakeel is bilingual (owner's decision, 2026-12-05): screens, company details, documents, letterheads, presentations and mail
+# templates are Arabic and English. Only the translation tool goes further (apps.docops.languages: TRANSLATION_LANGUAGES).
 LANGUAGES = [
     ('ar', 'العربية'),
     ('en', 'English'),
-    ('tr', 'Türkçe'),
-    ('de', 'Deutsch'),
-    ('fr', 'Français'),
-    ('es', 'Español'),
-    ('pt', 'Português'),
-    ('it', 'Italiano'),
-    ('ru', 'Русский'),
-    ('zh-hans', '简体中文'),
-    ('ja', '日本語'),
-    ('ko', '한국어'),
-    ('hi', 'हिन्दी'),
-    ('id', 'Bahasa Indonesia'),
-    ('fa', 'فارسی'),
-    ('am', 'አማርኛ'),
 ]
+INTERFACE_LANGUAGES = LANGUAGES
+from PROJECT.translation_languages import TRANSLATION_LANGUAGES  # noqa: E402,F401
 # Django ships no Amharic; register it so get_language_info and the language menu know its name.
 from django.conf.locale import LANG_INFO  # noqa: E402
 LANG_INFO.setdefault('am', {'bidi': False, 'code': 'am', 'name': 'Amharic', 'name_local': 'አማርኛ'})

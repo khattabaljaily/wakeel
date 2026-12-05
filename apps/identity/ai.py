@@ -24,9 +24,7 @@ LETTERHEAD_SERVICE = 'create_letterhead'
 DETECT_SERVICE = 'detect_identity'
 MAX_NOTE = 500
 MAX_PAPER_BYTES = 8 * 1024 * 1024
-ENGLISH_NAMES = {'en': 'English', 'ar': 'Arabic', 'tr': 'Turkish', 'de': 'German', 'fr': 'French', 'es': 'Spanish', 'pt': 'Portuguese',
-                 'it': 'Italian', 'ru': 'Russian', 'zh-hans': 'Simplified Chinese', 'ja': 'Japanese', 'ko': 'Korean', 'hi': 'Hindi',
-                 'id': 'Indonesian', 'fa': 'Persian', 'am': 'Amharic'}
+ENGLISH_NAMES = {'ar': 'Arabic', 'en': 'English'}
 
 SYSTEM = (
     'You are a senior brand designer. You answer with exactly one SVG document and nothing else: no explanation, no '
@@ -37,6 +35,11 @@ LETTERHEAD_BRIEF = (
     'Design an A4 letterhead as a full-page SVG, viewBox="0 0 794 1123": a refined header with the company name and contact '
     'details, a slim footer with the address and registration numbers, and a completely empty white body between them. Leave a clear '
     'empty box of 160x70 at the top start corner for the logo and do not draw any logo yourself.')
+
+
+BILINGUAL_HEADER = (
+    ' This company writes in Arabic and English: print both on the letterhead, the English name and address at the top left '
+    'and the Arabic ones at the top right (right-to-left), the logo box between them.')
 
 
 def _facts(company) -> str:
@@ -57,12 +60,21 @@ def queue_letterhead(company, user, expected_points, language, note=''):
                        result_url=reverse('identity:letterheads'))
 
 
+def _bilingual_brief(company) -> str:
+    heads = company.heads()
+    if not heads:
+        return ''
+    rows = '\n'.join(f'{ENGLISH_NAMES[code]} name: {head["name"]}\n{ENGLISH_NAMES[code]} address: {head["address"]}' for code, head in heads.items())
+    return f'{BILINGUAL_HEADER.strip()}\n{rows}\n\n'
+
+
 def create_letterhead(job):
     """The job: one run on the strongest model, a letterhead written in the language; the SVG is cleaned before it is kept."""
     company, language = job.company, job.params['language']
     prompt = (f'{LETTERHEAD_BRIEF} Write every word printed on it in {ENGLISH_NAMES.get(language, "English")}.\n\n'
               f'Company facts:\n{_facts(company)}\n'
               f'Name to print: {company.name_for(language)}\nAddress to print: {company.address_for(language)}\n\n'
+              + _bilingual_brief(company)
               + client.wrap_untrusted('subscriber note', job.params.get('note', '')))
     result = client.complete_text(SYSTEM, prompt, max_tokens=16000, effort='high', tier='premium')
     job.add_usage(result)
@@ -78,16 +90,18 @@ def create_letterhead(job):
 
 # --- The company's details read from a paper ---------------------------------------------------------------------------
 
-DETECT_FIELDS = ('name', 'legal_name', 'address', 'cr_number', 'tax_number', 'phone', 'email', 'website')
+DETECT_FIELDS = ('ar_name', 'en_name', 'ar_legal_name', 'en_legal_name', 'ar_address', 'en_address', 'cr_number', 'tax_number',
+                 'phone', 'email', 'website')
 DETECT_SYSTEM = (
     'You read an official paper of a company (a commercial registration, a tax certificate, a licence, a business card, '
-    'a letter) and return the details of the company that issued or owns it. Reply with JSON only. "name" is the '
-    'name the company is known by; "legal_name" its full registered name; "address" one address on as many lines as '
-    'it has; "cr_number" the commercial registration number; "tax_number" the tax or VAT number; "phone", "email", '
-    '"website"; "language" the language code of the name among: ' + ', '.join(ENGLISH_NAMES) + '. Use an empty string '
-    'for anything the paper does not say. Never invent a detail. ' + client.UNTRUSTED_NOTE)
-DETECT_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': list(DETECT_FIELDS) + ['language'],
-                 'properties': {key: {'type': 'string'} for key in DETECT_FIELDS + ('language',)}}
+    'a letter) and return the details of the company that issued or owns it. Reply with JSON only. Such papers often print '
+    'the details in Arabic and in English: "ar_name" and "en_name" are the name the company is known by in each language; '
+    '"ar_legal_name" and "en_legal_name" its full registered name; "ar_address" and "en_address" one address on as many lines '
+    'as it has; "cr_number" the commercial registration number; "tax_number" the tax or VAT number; "phone", "email", '
+    '"website". Copy what the paper prints: never translate or transliterate. Use an empty string for anything the paper does '
+    'not say in that language. Never invent a detail. ' + client.UNTRUSTED_NOTE)
+DETECT_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': list(DETECT_FIELDS),
+                 'properties': {key: {'type': 'string'} for key in DETECT_FIELDS}}
 
 
 def prepare_paper(upload):
@@ -141,9 +155,6 @@ def detect_company(job):
     job.add_usage(result)
     data = result.data or {}
     details = {key: str(data.get(key, '')).strip()[:300] for key in DETECT_FIELDS}
-    language = str(data.get('language', '')).strip().lower()
-    if language in ENGLISH_NAMES and language in dict(settings.LANGUAGES):
-        details['main_language'] = language
     if not any(details[key] for key in DETECT_FIELDS):
         raise AIError(_('Nothing about the company could be read from this paper. You were not charged.'))
     job.params = {**job.params, 'result': details, 'paper': ''}

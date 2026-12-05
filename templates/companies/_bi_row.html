@@ -1,0 +1,12 @@
+{% load widget_tweaks %}<div class="row" dir="rtl">
+    <div class="col-md-6 mb-3" dir="rtl">
+        <label class="form-label d-block" for="{{ pair.0.id_for_label }}">{{ ar }}{% if required %} <span class="text-danger">*</span>{% endif %}</label>
+        {% render_field pair.0 class="form-control" %}
+        {% for e in pair.0.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6 mb-3" dir="ltr">
+        <label class="form-label d-block" for="{{ pair.1.id_for_label }}" lang="en">{{ en }}</label>
+        {% render_field pair.1 class="form-control" %}
+        {% for e in pair.1.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+    </div>
+</div>

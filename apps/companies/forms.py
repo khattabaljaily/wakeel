@@ -2,14 +2,69 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
-from apps.identity.forms import OtherNamesMixin
 
 from .models import Company, MediaAsset, Membership
 
 COLOR_FIELDS = ('primary_color', 'secondary_color', 'accent_color')
 
 
-class CompanyForm(OtherNamesMixin, forms.ModelForm):
+# The details a company holds in both languages. The model fields are in `main_language`; the other language is in `other_names`.
+BILINGUAL_FIELDS = ('name', 'legal_name', 'industry', 'address', 'city')
+
+
+class BilingualMixin(forms.Form):
+    other_name = forms.CharField(required=False, max_length=200)
+    other_legal_name = forms.CharField(required=False, max_length=200)
+    other_industry = forms.CharField(required=False, max_length=120)
+    other_address = forms.CharField(required=False, max_length=400, widget=forms.Textarea(attrs={'rows': 2}))
+    other_city = forms.CharField(required=False, max_length=80)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.main = 'en' if self.instance.main_language == 'en' else 'ar'
+        self.other = 'ar' if self.main == 'en' else 'en'
+        for key, value in ((self.instance.other_names or {}).get(self.other) or {}).items():
+            if key in BILINGUAL_FIELDS:
+                self.initial.setdefault('other_' + key, value)
+        # Either language is enough: what is missing in the main one is taken from the other (see clean).
+        self.required_either = [key for key in ('name', 'industry') if self.fields[key].required]
+        for key in self.required_either:
+            self.fields[key].required = False
+        for key in BILINGUAL_FIELDS:
+            for field, language in ((key, self.main), ('other_' + key, self.other)):
+                self.fields[field].widget.attrs.update({'dir': 'rtl' if language == 'ar' else 'ltr', 'lang': language,
+                                                        'data-fill': f'{language}_{key}',
+                                                        'style': 'text-align: right' if language == 'ar' else 'text-align: left'})
+
+    @property
+    def bilingual(self):
+        """{'name': (Arabic field, English field), ...} for the template."""
+        pairs = {}
+        for key in BILINGUAL_FIELDS:
+            main, other = self[key], self['other_' + key]
+            pairs[key] = (main, other) if self.main == 'ar' else (other, main)
+        return pairs
+
+    def clean(self):
+        cleaned = super().clean()
+        values = {key: cleaned.get('other_' + key, '').strip() for key in BILINGUAL_FIELDS}
+        for key in self.required_either:
+            if not cleaned.get(key):
+                if values[key]:
+                    cleaned[key] = values[key]
+                else:
+                    self.add_error(key, forms.Field.default_error_messages['required'])
+        names = dict(self.instance.other_names or {})
+        values = {key: value for key, value in values.items() if value}
+        if values:
+            names[self.other] = values
+        else:
+            names.pop(self.other, None)
+        self.instance.other_names = names
+        return cleaned
+
+
+class CompanyForm(BilingualMixin, forms.ModelForm):
     # Filled by the website autofill: a logo found on the site, downloaded on save
     # unless a file is uploaded.
     logo_url = forms.CharField(required=False, max_length=500, widget=forms.HiddenInput)

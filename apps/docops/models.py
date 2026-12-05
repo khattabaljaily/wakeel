@@ -8,7 +8,7 @@ from apps.core.storage import private_storage
 from apps.core.tenancy import CompanyScopedModel
 from apps.library.models import Record
 
-RTL_LANGUAGES = ('ar', 'fa')
+RTL_LANGUAGES = ('ar', 'fa', 'he', 'ur', 'ps', 'sd', 'ug', 'ckb', 'yi', 'dv')
 
 
 def upload_result(instance, filename):
@@ -33,7 +33,7 @@ class Operation(CompanyScopedModel):
 
     record = models.ForeignKey(Record, on_delete=models.CASCADE, related_name='operations')
     kind = models.CharField(max_length=10, choices=KINDS)
-    language = models.CharField(max_length=8, choices=settings.LANGUAGES)
+    language = models.CharField(max_length=8, choices=settings.TRANSLATION_LANGUAGES)
     # Translation and summary: plain text, shown escaped. Extracted data: {"parties": [...], "dates": [...], ...}.
     text = models.TextField(blank=True)
     data = models.JSONField(default=dict, blank=True)

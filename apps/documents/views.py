@@ -230,7 +230,7 @@ def _paper_context(request, document, embed=False, pdf=False, company=None):
     letterhead = letterheads.for_document(company, document.language)
     designed = safehtml.render_design(document.design, document.values) if document.is_designed else ''
     context = {'designed_html': designed, 'show_meta': show_meta, 'document': document, 'profile': company,
-               'company_name': company.name_for(document.language), 'letterhead': letterhead, 'embed': embed}
+               'company_name': company.name_for(document.language), 'letterhead': letterhead, 'embed': embed, 'heads': company.heads()}
     context.update(_chosen_font(company, document.language, pdf))
     if pdf:
         context['pdf'] = True

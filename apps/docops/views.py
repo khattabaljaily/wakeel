@@ -109,7 +109,7 @@ def download(request, pk, fmt):
     text = summarize.summary_markup(operation.text) if markdown else operation.text
     # A result is sent out in the company's name: its files carry the company's name and colour, not Wakeel's.
     brand_name = request.company.name_for(language) or request.company.name
-    with translation.override(language):
+    with translation.override(ops.written_in(language)):
         title = f'{record.title} — {operation.get_kind_display()}'
         try:
             if fmt == 'txt':

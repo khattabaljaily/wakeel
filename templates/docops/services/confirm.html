@@ -18,8 +18,10 @@
   {% else %}{% for tier, label, quote, by_script in options %}<input type="hidden" name="tier" value="{{ tier }}"><p class="mb-3">{% translate "Price" %}: <span class="badge text-bg-light border" dir="ltr" data-chip data-points="{{ quote.total }}">{{ quote.amount }}</span></p>{% endfor %}{% endif %}
   {% if kind == 'translate' %}
   <div class="row"><div class="col-md-6 mb-3"><label class="form-label" for="svc-src">{% translate "From" %}</label>
+    <input type="search" class="form-control form-control-sm mb-1" data-filter="svc-src" placeholder="{% translate "ابحث عن لغة" %}" aria-label="{% translate "ابحث عن لغة" %}">
     <select class="form-select" id="svc-src" name="source_language"><option value="">{% translate "Detect it" %}</option>{% for code, name, script in languages %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select></div>
   <div class="col-md-6 mb-3"><label class="form-label" for="svc-lang">{% translate "Into" %}</label>
+    <input type="search" class="form-control form-control-sm mb-1" data-filter="svc-lang" placeholder="{% translate "ابحث عن لغة" %}" aria-label="{% translate "ابحث عن لغة" %}">
     <select class="form-select" id="svc-lang" name="language">{% for code, name, script in languages %}<option value="{{ code }}" data-script="{{ script }}"{% if code == current_language %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div></div>
   {% elif kind == 'summarize' or kind == 'extract' %}
   <div class="mb-3"><label class="form-label" for="svc-lang">{% if kind == 'extract' %}{% translate "Write the results in" %}{% else %}{% translate "Language" %}{% endif %}</label>
@@ -51,6 +53,19 @@
     out.value = p === null ? '' : p;
     document.getElementById('runPrice').textContent = p === null ? '' : PATTERN.replace('{n}', fmt(p));
   }
+  // Typing narrows a long list of languages; the first match is chosen.
+  form.querySelectorAll('[data-filter]').forEach(function (box) {
+    var list = document.getElementById(box.dataset.filter), all = Array.prototype.slice.call(list.options);
+    box.addEventListener('input', function () {
+      var q = box.value.trim().toLowerCase(), keep = list.value;
+      var found = all.filter(function (o) { return !q || !o.value || o.text.toLowerCase().indexOf(q) !== -1; });
+      list.replaceChildren.apply(list, found);
+      var first = found.filter(function (o) { return o.value; })[0];
+      list.value = q && first ? first.value : keep;
+      refresh();
+    });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  });
   form.addEventListener('change', refresh); refresh();
 })();
 </script>{% endblock %}

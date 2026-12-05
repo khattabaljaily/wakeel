@@ -68,9 +68,10 @@ def confirm(request, kind, pk):
     from enjaz_docai import pricing
     current = translation.get_language() or 'en'
     current = current if current in dict(settings.LANGUAGES) else 'en'
+    offered = settings.TRANSLATION_LANGUAGES if kind == 'translate' else settings.LANGUAGES
     return render(request, 'docops/services/confirm.html', {
         'kind': kind, 'record': record, 'pages': pages, 'pages_total': ops.total_pages(record),
         'max_pages': ops.MAX_PAGES,
-        'languages': [(code, name, pricing.language_script(code)) for code, name in settings.LANGUAGES],
+        'languages': [(code, name, pricing.language_script(code)) for code, name in offered],
         'current_language': current, 'lengths': Operation.LENGTHS,
         'options': ops.option_prices(kind, record, pages, current if kind == 'translate' else '')})

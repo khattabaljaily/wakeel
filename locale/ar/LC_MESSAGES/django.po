@@ -8435,6 +8435,173 @@ msgstr "Aa"
 msgid "Headings"
 msgstr "العناوين"
 
+#: templates/brand/studio.html
+msgid ""
+"Your official language is Arabic, but the company name has no Arabic "
+"letters. Write the Arabic name before ordering a design."
+msgstr ""
+"لغة شركتك الرسمية العربية، لكن اسم الشركة بلا حروف عربية. اكتب الاسم العربي "
+"قبل طلب أي تصميم."
+
+msgid "Add your logo first: the design is made from it."
+msgstr "أضف شعارك أولاً: التصميم يُبنى عليه."
+
+msgid ""
+"Designed for your company from your logo, then reviewed and improved once."
+msgstr "يُصمَّم لشركتك من شعارك، ثم يُراجَع ويُحسَّن مرة."
+
+msgid ""
+"Designed for your company from your logo, then reviewed and improved twice."
+msgstr "يُصمَّم لشركتك من شعارك، ثم يُراجَع ويُحسَّن مرتين."
+
+msgid "The essential sizes and versions, made exactly from your logo."
+msgstr "المقاسات والنسخ الأساسية، مستخرجة من شعارك كما هو."
+
+msgid "More versions and sizes, made exactly from your logo."
+msgstr "نسخ ومقاسات أكثر، مستخرجة من شعارك كما هو."
+
+msgid "The design to edit is no longer there. You were not charged."
+msgstr "التصميم المراد تعديله لم يعد موجوداً. لم يُخصم منك شيء."
+
+msgid "Write what you want changed."
+msgstr "اكتب ما تريد تغييره."
+
+msgid "Edit this design"
+msgstr "عدّل هذا التصميم"
+
+msgid "Say what to change. You get a new version, and this one stays."
+msgstr "اكتب ما تريد تغييره. تحصل على نسخة جديدة، وتبقى هذه كما هي."
+
+msgid "For example: make the logo larger, and calm the decoration."
+msgstr "مثلاً: كبّر الشعار، وخفّف الزخرفة."
+
+msgid "Make all remaining pieces"
+msgstr "أنشئ كل القطع المتبقية"
+
+msgid "%(n)s pieces will be designed with one identity, one after another."
+msgstr "ستُصمَّم %(n)s قطعة بهوية واحدة، واحدة بعد الأخرى."
+
+msgid "Example of the level"
+msgstr "مثال على المستوى"
+
+msgid "Example: designed for another company"
+msgstr "مثال: صُمِّم لشركة أخرى"
+
+msgid "The identity in use"
+msgstr "الهوية المعتمدة"
+
+msgid "What your documents and messages are made with."
+msgstr "ما تُصنع به مستنداتكم ورسائلكم."
+
+msgid "Letterhead of your documents"
+msgstr "ترويسة المستندات"
+
+msgid "Studio design in use"
+msgstr "تصميم الاستوديو مستخدم"
+
+msgid "Your own file is in use"
+msgstr "ملفكم المرفوع مستخدم"
+
+msgid "None yet"
+msgstr "لا يوجد بعد"
+
+msgid "See the newer design"
+msgstr "عرض التصميم الأحدث"
+
+msgid "See the design"
+msgstr "عرض التصميم"
+
+msgid "The one in use now will be replaced."
+msgstr "سيحلّ محل المستخدم حالياً."
+
+msgid "Replace"
+msgstr "استبدال"
+
+msgid "Replace with it"
+msgstr "استبدال به"
+
+msgid "Use it"
+msgstr "اعتماده"
+
+msgid "Stop adding it"
+msgstr "إيقاف إضافته"
+
+msgid "Font of Arabic documents"
+msgstr "خط المستندات العربية"
+
+msgid "Almohanad (the default)"
+msgstr "المهند (الأساسي)"
+
+msgid ""
+"This signature now closes every message you write in the company e-mail."
+msgstr "صار هذا التوقيع يُختم به كل ما تكتبونه من بريد الشركة."
+
+msgid "The designed signature is no longer added to your messages."
+msgstr "لن يُضاف التوقيع المصمَّم إلى رسائلكم بعد الآن."
+
+msgid ""
+"Your company signature from the identity studio is added when the message is "
+"sent. See it with Preview."
+msgstr "يُضاف توقيع الشركة من استوديو الهوية عند الإرسال. يظهر لكم في المعاينة."
+
+msgid ""
+"The signature closes every message you write in the company e-mail, with "
+"your logo sent inside it."
+msgstr "يُختم بالتوقيع كل ما تكتبونه من بريد الشركة، وشعاركم مرفق داخل الرسالة."
+
+msgid "This design is changed in the identity studio. You were not charged."
+msgstr "يُعدَّل هذا التصميم من استوديو الهوية. لم يُخصم منكم شيء."
+
+msgid "This design is changed in the identity studio."
+msgstr "يُعدَّل هذا التصميم من استوديو الهوية."
+
+msgid "A studio design is kept exactly as designed, so it is a PDF only."
+msgstr "تصميم الاستوديو يُحفظ كما صُمِّم، لذلك يصدر بصيغة PDF فقط."
+
+msgid ""
+"Each field is a place of your studio design. An empty field stays blank."
+msgstr "كل خانة موضع في تصميم الاستوديو. الخانة الفارغة تبقى بيضاء."
+
+msgid ""
+"It is now a document template, with this design: fill it in from the "
+"documents section."
+msgstr "صار قالب مستندات بهذا التصميم: عبّئوه من قسم المستندات."
+
+msgid "Use it in your documents"
+msgstr "استخدامه في المستندات"
+
+msgid ""
+"It becomes a document template with this very design. Documents made from it "
+"are PDF files."
+msgstr "يصير قالب مستندات بهذا التصميم نفسه. المستندات الصادرة منه ملفات PDF."
+
+msgid "Invoice template"
+msgstr "قالب الفاتورة"
+
+msgid "Receipt template"
+msgstr "قالب سند القبض"
+
+msgid "New designs follow your identity studio designs."
+msgstr "التصاميم الجديدة تتبع تصاميمكم في استوديو الهوية."
+
+msgid "Your new presentations are now drawn on this template."
+msgstr "صارت عروضكم التقديمية الجديدة تُبنى على هذا القالب."
+
+msgid "Envelope template"
+msgstr "قالب الظرف"
+
+msgid "File jacket template"
+msgstr "قالب الملف"
+
+msgid "The request is not valid."
+msgstr "الطلب غير صالح."
+
+msgid "Fill in the details in one language first."
+msgstr "املأ البيانات بإحدى اللغتين أولاً."
+
+msgid "You have asked for many suggestions. Please try again in an hour."
+msgstr "طلبت اقتراحات كثيرة. حاول مرة أخرى بعد ساعة."
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 
@@ -8646,145 +8813,3 @@ msgstr "العناوين"
 
 #~ msgid "New letter or certificate"
 #~ msgstr "خطاب أو شهادة جديدة"
-
-#: templates/brand/studio.html
-msgid "Your official language is Arabic, but the company name has no Arabic letters. Write the Arabic name before ordering a design."
-msgstr "لغة شركتك الرسمية العربية، لكن اسم الشركة بلا حروف عربية. اكتب الاسم العربي قبل طلب أي تصميم."
-
-msgid "Add your logo first: the design is made from it."
-msgstr "أضف شعارك أولاً: التصميم يُبنى عليه."
-
-msgid "Designed for your company from your logo, then reviewed and improved once."
-msgstr "يُصمَّم لشركتك من شعارك، ثم يُراجَع ويُحسَّن مرة."
-
-msgid "Designed for your company from your logo, then reviewed and improved twice."
-msgstr "يُصمَّم لشركتك من شعارك، ثم يُراجَع ويُحسَّن مرتين."
-
-msgid "The essential sizes and versions, made exactly from your logo."
-msgstr "المقاسات والنسخ الأساسية، مستخرجة من شعارك كما هو."
-
-msgid "More versions and sizes, made exactly from your logo."
-msgstr "نسخ ومقاسات أكثر، مستخرجة من شعارك كما هو."
-
-msgid "The design to edit is no longer there. You were not charged."
-msgstr "التصميم المراد تعديله لم يعد موجوداً. لم يُخصم منك شيء."
-
-msgid "Write what you want changed."
-msgstr "اكتب ما تريد تغييره."
-
-msgid "Edit this design"
-msgstr "عدّل هذا التصميم"
-
-msgid "Say what to change. You get a new version, and this one stays."
-msgstr "اكتب ما تريد تغييره. تحصل على نسخة جديدة، وتبقى هذه كما هي."
-
-msgid "For example: make the logo larger, and calm the decoration."
-msgstr "مثلاً: كبّر الشعار، وخفّف الزخرفة."
-
-msgid "Make all remaining pieces"
-msgstr "أنشئ كل القطع المتبقية"
-
-msgid "%(n)s pieces will be designed with one identity, one after another."
-msgstr "ستُصمَّم %(n)s قطعة بهوية واحدة، واحدة بعد الأخرى."
-
-msgid "Example of the level"
-msgstr "مثال على المستوى"
-
-msgid "Example: designed for another company"
-msgstr "مثال: صُمِّم لشركة أخرى"
-
-msgid "The identity in use"
-msgstr "الهوية المعتمدة"
-
-msgid "What your documents and messages are made with."
-msgstr "ما تُصنع به مستنداتكم ورسائلكم."
-
-msgid "Letterhead of your documents"
-msgstr "ترويسة المستندات"
-
-msgid "Studio design in use"
-msgstr "تصميم الاستوديو مستخدم"
-
-msgid "Your own file is in use"
-msgstr "ملفكم المرفوع مستخدم"
-
-msgid "None yet"
-msgstr "لا يوجد بعد"
-
-msgid "See the newer design"
-msgstr "عرض التصميم الأحدث"
-
-msgid "See the design"
-msgstr "عرض التصميم"
-
-msgid "The one in use now will be replaced."
-msgstr "سيحلّ محل المستخدم حالياً."
-
-msgid "Replace"
-msgstr "استبدال"
-
-msgid "Replace with it"
-msgstr "استبدال به"
-
-msgid "Use it"
-msgstr "اعتماده"
-
-msgid "Stop adding it"
-msgstr "إيقاف إضافته"
-
-msgid "Font of Arabic documents"
-msgstr "خط المستندات العربية"
-
-msgid "Almohanad (the default)"
-msgstr "المهند (الأساسي)"
-
-msgid "This signature now closes every message you write in the company e-mail."
-msgstr "صار هذا التوقيع يُختم به كل ما تكتبونه من بريد الشركة."
-
-msgid "The designed signature is no longer added to your messages."
-msgstr "لن يُضاف التوقيع المصمَّم إلى رسائلكم بعد الآن."
-
-msgid "Your company signature from the identity studio is added when the message is sent. See it with Preview."
-msgstr "يُضاف توقيع الشركة من استوديو الهوية عند الإرسال. يظهر لكم في المعاينة."
-
-msgid "The signature closes every message you write in the company e-mail, with your logo sent inside it."
-msgstr "يُختم بالتوقيع كل ما تكتبونه من بريد الشركة، وشعاركم مرفق داخل الرسالة."
-
-msgid "This design is changed in the identity studio. You were not charged."
-msgstr "يُعدَّل هذا التصميم من استوديو الهوية. لم يُخصم منكم شيء."
-
-msgid "This design is changed in the identity studio."
-msgstr "يُعدَّل هذا التصميم من استوديو الهوية."
-
-msgid "A studio design is kept exactly as designed, so it is a PDF only."
-msgstr "تصميم الاستوديو يُحفظ كما صُمِّم، لذلك يصدر بصيغة PDF فقط."
-
-msgid "Each field is a place of your studio design. An empty field stays blank."
-msgstr "كل خانة موضع في تصميم الاستوديو. الخانة الفارغة تبقى بيضاء."
-
-msgid "It is now a document template, with this design: fill it in from the documents section."
-msgstr "صار قالب مستندات بهذا التصميم: عبّئوه من قسم المستندات."
-
-msgid "Use it in your documents"
-msgstr "استخدامه في المستندات"
-
-msgid "It becomes a document template with this very design. Documents made from it are PDF files."
-msgstr "يصير قالب مستندات بهذا التصميم نفسه. المستندات الصادرة منه ملفات PDF."
-
-msgid "Invoice template"
-msgstr "قالب الفاتورة"
-
-msgid "Receipt template"
-msgstr "قالب سند القبض"
-
-msgid "New designs follow your identity studio designs."
-msgstr "التصاميم الجديدة تتبع تصاميمكم في استوديو الهوية."
-
-msgid "Your new presentations are now drawn on this template."
-msgstr "صارت عروضكم التقديمية الجديدة تُبنى على هذا القالب."
-
-msgid "Envelope template"
-msgstr "قالب الظرف"
-
-msgid "File jacket template"
-msgstr "قالب الملف"

@@ -25,6 +25,7 @@ from PIL import Image
 from apps.ai.brand import BRAND_SCHEMA, draft_brand
 from apps.ai.client import AIError
 from apps.audit import log as audit
+from apps.core import throttle
 from apps.audit.models import AuditEvent
 from apps.core.redirects import safe_next
 
@@ -36,6 +37,8 @@ from .middleware import SESSION_KEY
 from .models import Company, MediaAsset, Membership
 from .scrape import FetchError, read_site, safe_get
 from .visual import look_at
+from .forms import BILINGUAL_FIELDS
+from .suggest import suggest_details
 
 AUTOFILL_LOGO_DIR = 'tmp/autofill'
 AUTOFILL_LOGO_RE = re.compile(r'^' + re.escape(settings.MEDIA_URL) + AUTOFILL_LOGO_DIR + r'/([0-9a-f]{32})\.png$')
@@ -224,6 +227,32 @@ def autofill(request):
         fields.setdefault('country', TIMEZONE_COUNTRY[tz])
     logo_url = _keep_logo(visuals['logo_png']) if visuals['logo_png'] else site['logo_url']
     return JsonResponse({'fields': fields, 'colors': visuals['colors'] or site['colors'], 'logo_url': logo_url})
+
+
+SUGGEST_LIMIT = (30, 3600)      # free for the subscriber, so each account has a ceiling
+
+
+@login_required
+@require_POST
+def suggest(request):
+    """Fill the details of one language from the other (free). The person reviews them before saving."""
+    try:
+        body = json.loads(request.body or b'{}')
+        target, values = body['to'], body['values']
+        values = {key: str(values.get(key) or '').strip()[:400] for key in BILINGUAL_FIELDS}
+    except (json.JSONDecodeError, KeyError, TypeError, AttributeError):
+        return JsonResponse({'error': _('The request is not valid.')}, status=400)
+    values = {key: value for key, value in values.items() if value}
+    if target not in ('ar', 'en') or not values:
+        return JsonResponse({'error': _('Fill in the details in one language first.')}, status=400)
+    limit, window = SUGGEST_LIMIT
+    if throttle.hit(throttle.key('suggest', request.user.pk), window) > limit:
+        return JsonResponse({'error': _('You have asked for many suggestions. Please try again in an hour.')}, status=429)
+    try:
+        result = suggest_details(values, target)
+    except AIError as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+    return JsonResponse({'values': {key: str(result.data.get(key) or '').strip()[:400] for key in values}})
 
 
 # Country (as the AI or the user writes it, Arabic or English) or phone prefix -> timezone choice.

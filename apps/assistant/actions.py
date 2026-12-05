@@ -54,11 +54,12 @@ def _text(params, key, limit, required=False):
     return value[:limit]
 
 
-def _language(params, key='language'):
+def _language(params, key='language', known=None):
     code = str(params.get(key) or '').strip().lower().replace('_', '-')
     code = {'zh': 'zh-hans', 'zh-cn': 'zh-hans'}.get(code, code)
-    if code not in dict(settings.LANGUAGES):
-        raise Invalid(f'"{key}" must be one of: ' + ', '.join(dict(settings.LANGUAGES)))
+    known = dict(known or settings.LANGUAGES)
+    if code not in known:
+        raise Invalid(f'"{key}" must be one of: ' + ', '.join(known))
     return code
 
 
@@ -161,13 +162,13 @@ def _doc_validate(params, request):
         raise Invalid('The original-design option needs a PDF file, and this document is an image.')
     clean = {'service': name, 'document_id': record.pk, 'option': tier, 'language': '', 'length': '', 'source_language': ''}
     if kind in (Operation.TRANSLATE, Operation.SUMMARIZE, Operation.EXTRACT):
-        clean['language'] = _language(params)
+        clean['language'] = _language(params, known=settings.TRANSLATION_LANGUAGES if kind == Operation.TRANSLATE else None)
     if kind == Operation.SUMMARIZE:
         clean['length'] = str(params.get('length') or 'medium').lower()
         if clean['length'] not in dict(Operation.LENGTHS):
             raise Invalid('"length" must be short, medium or detailed.')
     if kind == Operation.TRANSLATE and params.get('source_language'):
-        clean['source_language'] = _language(params, 'source_language')
+        clean['source_language'] = _language(params, 'source_language', settings.TRANSLATION_LANGUAGES)
     return clean
 
 
@@ -186,7 +187,7 @@ def _doc_describe(clean):
     tiers = dict(Operation.TIERS)
     rows = [(_('Document'), record.title if record else '—'), (_('Option'), tiers[clean['option']])]
     if clean['language']:
-        rows.append((_('Language'), dict(settings.LANGUAGES)[clean['language']]))
+        rows.append((_('Language'), dict(settings.TRANSLATION_LANGUAGES)[clean['language']]))
     if clean['length']:
         rows.append((_('Length'), dict(Operation.LENGTHS)[clean['length']]))
     return rows

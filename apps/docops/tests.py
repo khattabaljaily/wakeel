@@ -2,7 +2,7 @@
 from unittest import mock
 
 from django.core.files.base import ContentFile
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from apps.ai import client as ai
@@ -249,3 +249,18 @@ class DensityTests(TestCase):
         self.assertEqual(scan, 2)
         self.assertIsNone(density.units('generate_document', 2, {}))
         self.assertTrue(catalog.page_pricing('summarize_document'))
+
+
+class WorldLanguagesTests(SimpleTestCase):
+    """The translation tool takes the world's languages; the rest of Wakeel is Arabic and English (2026-12-05)."""
+
+    def test_only_translation_goes_beyond_arabic_and_english(self):
+        from django.conf import settings
+        from enjaz_docai import languages
+
+        from . import ops
+        self.assertEqual([code for code, _name in settings.LANGUAGES], ['ar', 'en'])
+        self.assertGreater(len(settings.TRANSLATION_LANGUAGES), 120)
+        self.assertEqual(ops.valid_language('th'), 'th')
+        self.assertEqual((languages.english_name('th'), languages.is_rtl('ps'), languages.is_rtl('th')), ('Thai', True, False))
+        self.assertEqual((ops.written_in('th'), ops.written_in('fr'), ops.written_in('ar')), ('en', 'fr', 'ar'))

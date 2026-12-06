@@ -1,4 +1,4 @@
-"""Khattab Test seed: two companies (A, B), every role, a pending company, a suspended user, a superuser. Passwords are fake."""
+"""Enjaz Comprehensive Test seed: two companies (A, B), every role, a pending company, a suspended user, a superuser. Passwords are fake."""
 from apps.accounts.models import User
 from apps.companies.models import Company, Membership
 from apps.credits.models import Wallet
@@ -8,7 +8,7 @@ def user(email, **kw):
     u = User.objects.filter(email=email).first() or User.objects.create_user(email, email, PW, first_name=email.split('@')[0], **kw)
     return u
 def company(name, **kw):
-    d = dict(industry='تقنية المعلومات', country='قطر', description='شركة تجريبية لاختبار خطاب', city='الدوحة', phone='+97455550000',
+    d = dict(industry='تقنية المعلومات', country='قطر', description='شركة تجريبية لاختبار إنجاز الشامل', city='الدوحة', phone='+97455550000',
              website='https://example.com', official_email='info@example.com', legal_name=name + ' ذ.م.م', address='الدوحة، قطر',
              cr_number='12345', tax_number='999')
     d.update(kw)

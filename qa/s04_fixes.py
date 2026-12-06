@@ -1,4 +1,4 @@
-"""Retest of the Khattab Test findings on the live isolated server (after the fixes). Each line: PASS/FAIL, the finding, what was seen."""
+"""Retest of the Enjaz Comprehensive Test findings on the live isolated server (after the fixes). Each line: PASS/FAIL, the finding, what was seen."""
 import re, time
 from kt import *
 django_up()

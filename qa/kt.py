@@ -1,4 +1,4 @@
-"""Small HTTP user for the Khattab Test of Wakeel (requests, multipart uploads, no redirects followed unless asked)."""
+"""Small HTTP user for the Enjaz Comprehensive Test of Wakeel (requests, multipart uploads, no redirects followed unless asked)."""
 import re, requests
 BASE = 'http://127.0.0.1:8765'
 PW = 'Kt-Strong-pass-2026'
@@ -56,7 +56,7 @@ def form_values(html, form_index=None, contains=None):
     return out, f.get('action')
 
 
-# ---- in-process DB snapshots (the Khattab-Test dbdiff idea, without a subprocess per action) ----
+# ---- in-process DB snapshots (the Enjaz-Comprehensive-Test dbdiff idea, without a subprocess per action) ----
 _django = None
 def django_up():
     global _django

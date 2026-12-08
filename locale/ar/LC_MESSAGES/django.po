@@ -8602,6 +8602,56 @@ msgstr "املأ البيانات بإحدى اللغتين أولاً."
 msgid "You have asked for many suggestions. Please try again in an hour."
 msgstr "طلبت اقتراحات كثيرة. حاول مرة أخرى بعد ساعة."
 
+msgid "Design style"
+msgstr "أسلوب التصميم"
+
+msgid "Wakeel chooses what suits your logo"
+msgstr "وكيل يختار ما يناسب شعارك"
+
+msgid "Geometric lines and shapes"
+msgstr "خطوط وأشكال هندسية"
+
+msgid "Quiet and elegant"
+msgstr "هادئ وأنيق"
+
+msgid "Bold colour areas"
+msgstr "مساحات لونية بارزة"
+
+msgid "An element from the logo"
+msgstr "عنصر من الشعار"
+
+msgid "Write it on the letterhead"
+msgstr "اكتبه على الورق المروّس"
+
+msgid "Use a custom design"
+msgstr "تصميم مخصص"
+
+msgid "Add your letterhead"
+msgstr "أضف ورقك المروّس"
+
+msgid ""
+"Most documents need no design: the letterhead is enough. The custom design "
+"price is for a type you already have a design for; a new type asks you "
+"first, with the whole price."
+msgstr ""
+"أغلب المستندات لا تحتاج تصميماً: الورق المروّس يكفي. سعر التصميم المخصص لنوع "
+"لديك تصميمه، والنوع الجديد نسألك أولاً مع السعر الكامل."
+
+msgid "For example: Experience certificate, price quotation, official letter."
+msgstr "مثلاً: شهادة خبرة، عرض سعر، خطاب رسمي."
+
+msgid "Design an identity piece"
+msgstr "تصميم عنصر من الهوية"
+
+msgid "Writing the document. This page shows it as soon as it is ready."
+msgstr "جارٍ كتابة المستند، وتعرضه هذه الصفحة فور جاهزيته."
+
+msgid "Design"
+msgstr "التصميم"
+
+msgid "Write a salary certificate letter on our letterhead"
+msgstr "اكتب خطاب تعريف بالراتب على ورقنا المروّس"
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 

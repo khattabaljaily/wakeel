@@ -1,4 +1,4 @@
-"""What Marid can do: the document services, presentations, a question about a document, and creating tasks, notes, contacts
+"""What Marid can do: writing documents, identity designs, the document services, presentations, a question about a document, and creating tasks, notes, contacts
 and forms.
 
 Each action validates what the model wrote (the model is never trusted: a document id must belong to this company, a language
@@ -517,11 +517,96 @@ def _rewrite_run(request, clean, expected):
     return reverse('content:post_edit', args=[post.pk]), _('Rewriting the post. Refresh the page in a moment.')
 
 
+# ── a document written on the letterhead ─────────────────────────────────────────────────────────────────────────────
+def _write_validate(params, request):
+    kind = str(params.get('kind') or 'letter').lower()
+    if kind not in ('letter', 'certificate', 'document'):
+        raise Invalid('"kind" must be letter, certificate or document.')
+    return {'kind': kind, 'document_type': _text(params, 'document_type', 200, required=True),
+            'instructions': _text(params, 'instructions', 2000, required=True), 'recipient': _text(params, 'recipient', 200),
+            'language': _language(params)}
+
+
+def _write_price(clean, request):
+    from apps.documents import generate, jobs
+    return jobs.quote_for([generate.CONTENT_SERVICE])
+
+
+def _write_describe(clean):
+    rows = [(_('Document type'), clean['document_type'])]
+    if clean['recipient']:
+        rows.append((_('To'), clean['recipient']))
+    return rows + [(_('Language'), dict(settings.LANGUAGES)[clean['language']]), (_('What should it say?'), clean['instructions'][:300])]
+
+
+def _write_run(request, clean, expected):
+    from apps.documents import jobs
+    from apps.documents.models import Document
+    from apps.documents.views import _status_for_new
+    try:
+        job = jobs.queue_letterhead(request.company, request.user, expected, doc_kind=clean['kind'],
+                                    category=Document.DEFAULT_CATEGORY[clean['kind']], language=clean['language'],
+                                    doc_type=clean['document_type'], recipient=clean['recipient'],
+                                    instructions=clean['instructions'], status=_status_for_new(request))
+    except (charging.InsufficientCredits, charging.PriceChanged) as exc:
+        raise _refused(exc)
+    audit.record(request, 'assistant.action', 'document')
+    return reverse('documents:working', args=[job.pk]), _('Writing the document. This page shows it as soon as it is ready.')
+
+
+# ── a piece of the identity studio ───────────────────────────────────────────────────────────────────────────────────
+def _identity_validate(params, request):
+    from apps.brand import designer, service
+    from apps.brand.models import BrandAsset
+    element = str(params.get('element') or '')
+    if element not in service.ELEMENTS:
+        raise Invalid('"element" must be one of: ' + ', '.join(e for e in service.ELEMENTS if service.on_sale(e)))
+    tier = str(params.get('quality') or 'premium').lower()
+    if tier not in dict(BrandAsset.TIERS):
+        raise Invalid('"quality" must be standard or premium.')
+    if (reason := service.refusal(request.company, element, tier)):
+        raise Invalid(str(reason))
+    style = str(params.get('style') or '').lower()
+    return {'element': element, 'quality': tier, 'style': style if style in designer.STYLES else '', 'note': _text(params, 'note', 500),
+            **({k: _text(params, k, 120) for k in ('name', 'title', 'phone', 'email')} if element in service.PERSON_ELEMENTS else {})}
+
+
+def _identity_price(clean, request):
+    from apps.brand import service
+    return service.quote(clean['element'], clean['quality'])
+
+
+def _identity_describe(clean):
+    from apps.brand.models import BrandAsset
+    from apps.brand.views import NAMES
+    rows = [(_('Design'), NAMES[clean['element']]), (_('Quality'), dict(BrandAsset.TIERS)[clean['quality']])]
+    if clean.get('name'):
+        rows.append((_('name'), clean['name']))
+    if clean['note']:
+        rows.append((_('note'), clean['note'][:200]))
+    return rows
+
+
+def _identity_run(request, clean, expected):
+    from apps.brand import service
+    person = {k: clean[k] for k in ('name', 'title', 'phone', 'email') if k in clean}
+    note = clean['note'] if clean['element'] == 'logo' or service.by_designer(clean['element']) else ''
+    try:
+        asset = service.start(request.company, request.user, clean['element'], clean['quality'], expected, person, note,
+                              style=clean['style'])
+    except (charging.InsufficientCredits, charging.PriceChanged) as exc:
+        raise _refused(exc)
+    audit.record(request, 'brand.created', f'{clean["element"]}:{clean["quality"]}')
+    return reverse('brand:detail', args=[asset.pk]), _('Working on it. This page shows the result as soon as it is ready.')
+
+
 def _free(clean, request):
     return None
 
 
 REGISTRY = {a.key: a for a in (
+    Action('write_document', gettext_lazy('Write a document'), _write_validate, _write_describe, _write_price, _write_run),
+    Action('design_identity', gettext_lazy('Design an identity piece'), _identity_validate, _identity_describe, _identity_price, _identity_run),
     Action('make_presentation', gettext_lazy('Make a presentation'), _present_validate, _present_describe, _present_price, _present_run),
     Action('document_service', gettext_lazy('Run a document service'), _doc_validate, _doc_describe, _doc_price, _doc_run),
     Action('ask_document', gettext_lazy('Ask about a document'), _ask_validate, _ask_describe, _ask_price, _ask_run),

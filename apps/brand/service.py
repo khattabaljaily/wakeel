@@ -163,12 +163,13 @@ def refusal(company, element, tier):
     return ''
 
 
-def start(company, user, element, tier, expected_points=None, person=None, note='', bundle=False):
+def start(company, user, element, tier, expected_points=None, person=None, note='', bundle=False, style=''):
     """Save the request and queue its paid job (charged here at the quote shown: a refused payment raises, and nothing is kept).
     Returns the asset."""
     with transaction.atomic():
         asset = BrandAsset.objects.create(company=company, element=element, tier=tier, person=person or {}, note=(note or '')[:500],
-                                          bundled=bundle, created_by=user)
+                                          bundled=bundle, created_by=user,
+                                          design={'style': style} if style in designer.STYLES else {})
         job = Job.enqueue(company, Job.Kind.CALL, user, expected_points=expected_points, func=FUNC, service=option_key(element, tier),
                           units=str(units(bundle)), pages=1, asset_id=asset.pk, result_url=reverse('brand:detail', args=[asset.pk]))
         asset.job_id = job.pk
@@ -223,13 +224,32 @@ def _run(asset, company, job):
     _save_files(asset, company, res['files'])
 
 
+def family_of(company, asset):
+    """(HTML of up to two other pieces whose identity the new design keeps, directions already tried for this piece). A piece
+    ordered again is a wish for something else: it is tied to nothing. Never the old tries of the same piece."""
+    done = BrandAsset.objects.filter(status=BrandAsset.DONE, element__in=AI_PIECES).exclude(pk=asset.pk)
+    again = list(done.filter(element=asset.element))
+    tried = [a.design['direction'] for a in again if (a.design or {}).get('direction')]
+    if again:
+        return '', tried
+    others = [a for a in done.order_by('-created_at', '-pk') if (a.design or {}).get('body')]
+    used = {a.pk for a in (inuse.current(company, element) for element in inuse.PIECES) if a}
+    others.sort(key=lambda a: a.pk not in used)                      # the identity in use first, then the newest
+    style = (asset.design or {}).get('style') or (others[0].design.get('direction') if others else '')
+    return '\n'.join([a.design['body'] for a in others if not style or a.design.get('direction') in (style, None, '')][:2]), tried
+
+
+def taste_of(asset):
+    """What this company wrote to the designer before, the newest first: its own taste, never another company's."""
+    notes = (BrandAsset.objects.filter(element__in=AI_PIECES).exclude(pk=asset.pk).exclude(note='')
+             .order_by('-created_at', '-pk').values_list('note', flat=True)[:5])
+    return list(notes)
+
+
 def _design(asset, company, job):
     """A piece designed by the AI from the company's logo: Claude looks at its own render and improves it (twice for premium).
     It keeps the identity of the pieces already designed this way. Spending is capped; every call's cost is recorded on the job."""
     names = designer.GROUPS[AI_PIECES[asset.element]]
-    earlier = BrandAsset.objects.filter(status=BrandAsset.DONE, element__in=AI_PIECES).exclude(pk=asset.pk)
-    family = '\n'.join([a.design['body'] for a in earlier.order_by('created_at', 'pk') if (a.design or {}).get('body')][:2])
-
     # Every paid reply is kept the moment it arrives: a job cut by a restart takes up where it stopped and pays for no call twice.
     kept = dict(asset.design or {})
     replies = list(kept.get('replies') or [])
@@ -249,6 +269,8 @@ def _design(asset, company, job):
     previous = (source.design or {}).get('body', '') if source else ''
     if kept.get('revise_of') and not previous:
         raise AIError(_('The design to edit is no longer there. You were not charged.'))
+    family, tried = ('', []) if previous else family_of(company, asset)
+    style = kept.get('style') or ''
     logo = _logo_png(company)
     facts = designer.facts_of(company, asset.person)
     if asset.element in ('guidelines', 'pattern', 'deck_template'):
@@ -256,7 +278,7 @@ def _design(asset, company, job):
         facts['fonts'] = [company.get_heading_font_display(), company.get_body_font_display()]
     try:
         res = designer.design(chat, facts, logo, settings.BRAND_AI_CAP_USD, names=names,
-                              family=family, note=asset.note, previous=previous,
+                              family=family, note=asset.note, previous=previous, style=style, tried=tried, taste=taste_of(asset),
                               rounds=0 if previous else 2 if asset.tier == 'premium' else 1, log=logger.info)
         files = {'design.html': res['html'].encode()}
         if asset.element == 'email_signature':      # the names the studio's "use as my signature" button reads
@@ -280,7 +302,8 @@ def _design(asset, company, job):
     except designer.DesignError as exc:
         logger.error('The designer failed: %s', exc)
         raise AIError(_('The service had a problem. You were not charged; please try again.'), str(exc))
-    asset.design = {'body': res['body'], 'problems': res['problems']}
+    asset.design = {'body': res['body'], 'problems': res['problems'],
+                    'direction': res.get('direction') or (source.design.get('direction', '') if source else '')}
     asset.save(update_fields=['design'])
     _save_files(asset, company, files)
 
@@ -345,7 +368,7 @@ def choose_concept(company, asset, n):
     return ''
 
 
-def rest_of_kit(company, user, tier, expected_points):
+def rest_of_kit(company, user, tier, expected_points, style=''):
     """Order every element that is not made yet, at the kit's discount. The whole order is one payment: the total shown is checked
     first, and each piece is then charged its own quote (so a kit is never half-bought). Returns (assets, '' or an error message)."""
     kit = get_kit()
@@ -366,5 +389,5 @@ def rest_of_kit(company, user, tier, expected_points):
         if expected_points is not None and int(expected_points) != total:
             from apps.credits.charging import PriceChanged
             raise PriceChanged(int(expected_points), total)
-        assets = [start(company, user, e, tier, quote(e, tier, True).total, bundle=True) for e in todo]
+        assets = [start(company, user, e, tier, quote(e, tier, True).total, bundle=True, style=style) for e in todo]
     return assets, ''

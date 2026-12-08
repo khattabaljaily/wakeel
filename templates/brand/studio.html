@@ -98,6 +98,7 @@
         <span class="flex-grow-1"><span class="d-flex justify-content-between"><b>{{ label }}</b><span class="badge text-bg-light border" dir="ltr">{{ quote.amount }}</span></span><small class="small-muted">{{ note }}</small></span></label>
       {% endfor %}
     </fieldset>
+    {% if c.styled %}{% with field_id="s-"|add:c.key %}{% include "brand/_style.html" %}{% endwith %}{% endif %}
     {% if c.note %}<div class="mb-3"><label class="form-label" for="n-{{ c.key }}">{% translate "Anything to tell the designer?" %}</label>
       <textarea class="form-control" id="n-{{ c.key }}" name="note" rows="3" maxlength="500" dir="auto"></textarea><div class="form-text">{% translate "Optional: what your company does, the feeling you want, things to avoid." %}</div></div>{% endif %}
     {% if c.person %}
@@ -134,6 +135,7 @@
   <input type="hidden" name="expected_points" value="">
   <div class="modal-header"><h2 class="modal-title h5">{% translate "Make the rest of the kit" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
   <div class="modal-body">
+    {% if ai_kit %}{% include "brand/_style.html" with field_id="s-rest" %}{% endif %}
     {% if discount %}<p class="small-muted">{% blocktranslate with n=remaining d=discount balance=balance %}{{ n }} pieces will be designed from your logo, {{ d }}% off. Your balance: {{ balance }}.{% endblocktranslate %}</p>{% else %}<p class="small-muted">{% translate "Balance" %}: {{ balance }}</p>{% endif %}
     <fieldset class="mb-3"><legend class="h6">{% translate "Quality" context "presentation quality" %}</legend>
       {% for value, label, quote in rest %}

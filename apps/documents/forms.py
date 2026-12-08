@@ -44,7 +44,7 @@ class AIDocumentForm(forms.Form):
 
     doc_type = forms.CharField(
         label=_('Document type'), max_length=200, widget=forms.TextInput(attrs={'list': 'template-names', 'autocomplete': 'off'}),
-        help_text=_('For example: Experience certificate. The first time, a template of it is made for your company; after that it is reused.'))
+        help_text=_('For example: Experience certificate, price quotation, official letter.'))
     category = forms.ChoiceField(label=_('Category'), choices=Record.CATEGORIES, required=False)
     language = forms.ChoiceField(label=_('Language'), choices=settings.LANGUAGES, required=False)
     recipient = forms.CharField(label=_('To'), max_length=200, required=False,

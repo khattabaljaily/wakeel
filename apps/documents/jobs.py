@@ -34,6 +34,12 @@ def write_services(template, make_template):
     return [generate.TEMPLATE_SERVICE, fill] if template is None and make_template else [fill]
 
 
+def queue_letterhead(company, user, expected_points, **params):
+    """A document written straight onto the letterhead (no template)."""
+    return _enqueue(company, user, expected_points, 'write_document', [generate.CONTENT_SERVICE], template_id=None,
+                    make_template=False, letterhead=True, **params)
+
+
 def quote_for(services):
     return quotes.bundle(*[quotes.make(name) for name in services])
 
@@ -51,7 +57,11 @@ def write_document(job):
         document = Document(company=company, kind=p['doc_kind'], category=p['category'], language=p['language'], doc_type=p['doc_type'],
                             title=p['doc_type'][:200], recipient=p['recipient'], created_by=job.created_by, status=p['status'])
         template = DocumentTemplate.objects.filter(pk=p['template_id']).first() if p.get('template_id') else None
-        if template is None:
+        if p.get('letterhead'):
+            job.set_progress(40, 'Writing the document')
+            generate.write_on_letterhead(job, document, company, p['instructions'])
+            document.save()
+        elif template is None:
             if not p.get('make_template'):
                 raise AIError('There is no template of this type.')
             job.set_progress(15, 'Designing the template')
@@ -62,10 +72,11 @@ def write_document(job):
                     category=p['category'], language=p['language'], created_by=job.created_by)
             except IntegrityError:       # somebody made the same type a moment ago: use theirs
                 template = DocumentTemplate.objects.get(key=DocumentTemplate.make_key(p['doc_type']), language=p['language'])
-        job.set_progress(60, 'Writing the document')
-        write = generate.fill_design if template.has_fields else generate.write_from_template
-        write(job, document, template, company, p['instructions'])
-        document.save()
+        if not p.get('letterhead'):
+            job.set_progress(60, 'Writing the document')
+            write = generate.fill_design if template.has_fields else generate.write_from_template
+            write(job, document, template, company, p['instructions'])
+            document.save()
     job.params = {**p, 'result_url': reverse('documents:edit', args=[document.pk]), 'document_id': document.pk}
     job.save(update_fields=['params'])
     return 'Written. Review it and edit anything you like.'

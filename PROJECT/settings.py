@@ -374,7 +374,7 @@ DEEPSEEK_BASE_URL = get_secret('DEEPSEEK_BASE_URL', 'https://api.deepseek.com')
 AI_TIERS = get_secret('AI_TIERS', {
     'interactive': ['anthropic', ANTHROPIC_MODEL_FAST],
     'background': ['deepseek', DEEPSEEK_MODEL],
-    'assistant': ['deepseek', DEEPSEEK_MODEL],         # Marid's free chat (short turns, tools): the cheapest
+    'assistant': ['anthropic', ANTHROPIC_MODEL_FAST],  # Marid: it must understand and deliver (owner, 2026-12-08)
     'premium': ['anthropic', ANTHROPIC_MODEL],
 })
 # Spend guards (apps/credits/guards.py): the platform's monthly AI budget in USD (0 = no limit), and per company the paid jobs an

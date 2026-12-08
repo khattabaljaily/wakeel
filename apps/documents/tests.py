@@ -540,3 +540,19 @@ class LockedPaperTests(Base):
         page = self.client.get(reverse('verify', args=[code]))
         self.assertContains(page, 'This document is not approved')
         self.assertNotContains(page, '<h1>Verified document</h1>')
+
+
+class LetterheadWritingTests(Base):
+    """Most documents need no design: written straight onto the letterhead, for the price on the button."""
+
+    def test_no_template_is_asked_for_or_made_and_the_shown_price_is_charged(self):
+        url = reverse('documents:new', args=['letter'])
+        price = quotes.make('generate_document').total
+        self.assertContains(self.client.get(url), f'name="expected_points_letterhead" value="{price}"')
+        before = self.balance()
+        self.client.post(url, {**AI_FORM, 'action': 'write_letterhead', 'expected_points_letterhead': price})
+        self.run_next(data=[{'subject': 'S', 'body': 'Dear all'}])
+        document = Document.all_companies.get()
+        self.assertEqual((document.body, document.design), ('Dear all', ''))
+        self.assertFalse(DocumentTemplate.all_companies.exists())
+        self.assertEqual(before - self.balance(), price)

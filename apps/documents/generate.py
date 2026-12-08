@@ -10,6 +10,7 @@ from django.utils.translation import gettext as _
 
 from apps.ai import client
 from apps.ai.client import UNTRUSTED_NOTE, AIError, wrap_untrusted
+from apps.ai.lessons import lessons
 
 logger = logging.getLogger(__name__)
 MAX_INSTRUCTIONS = 2000
@@ -53,6 +54,21 @@ CONTENT_SYSTEM = (
     'Do not write a line naming the addressee (it is printed above the text from the recipient field), nor the date. '
     'Write in the template\'s language. ' + 'Write every amount of money with thousands separators and two decimals, like 1,000.00 followed by its currency (never 1000 or 1000.5). ' + UNTRUSTED_NOTE)
 
+
+LETTERHEAD_SYSTEM = (
+    'You write one official business document from the subscriber\'s request; it is printed on the company\'s own letterhead. '
+    'Reply with JSON only: "subject" and "body". It must be ready to hand over as it is. Give it the shape its type normally '
+    'has: a letter or a notice is a greeting, a few well written paragraphs and a courteous close, never a form; a contract has '
+    'numbered clauses; a quotation or an invoice has its items table and totals (work the totals out); a certificate is short '
+    'and formal. Keep it to one page whenever the content allows, and never say the same facts twice (no table repeating what '
+    'the paragraphs say). ' + MARKUP_RULES +
+    'These rules override the ones above. Use only the facts given and never invent a name, number, date, amount, term or '
+    'promise. Leave OUT altogether every row, line and section for something not given (document number, reference, tax, '
+    'discount, payment terms and so on): no empty fields and no tax unless asked. Only where the document would be void '
+    'without a fact (a contract\'s salary, say) leave a dotted line "..........". No {{blanks}} in the result. No stamp line '
+    'and no place for a stamp; close with the company\'s name, and add name and signature lines only to contracts and minutes. '
+    'Do not write the letterhead, a line naming the addressee (it is printed above the text), nor the date. Write every amount '
+    'of money as 1,000.00 followed by its currency. ' + UNTRUSTED_NOTE)
 
 IMPORT_SYSTEM = (
     'You turn a document the company already has (a contract, a form, a certificate...) into a reusable template of the '
@@ -234,6 +250,20 @@ def write_from_template(job, document, template, company, instructions):
               f'The template:\nSubject: {template.subject}\n{template.body}\n\n'
               + wrap_untrusted('subscriber details', (instructions or '')[:MAX_INSTRUCTIONS]))
     data = _call(job, CONTENT_SYSTEM, prompt, SCHEMA, effort='medium')
+    body = str(data.get('body', '')).strip()
+    if not body:
+        raise AIError(_('The text could not be read. You were not charged; please try again.'), 'empty body', retry=True)
+    document.subject = str(data.get('subject', ''))[:300]
+    document.body = body
+    document.written_by_ai = True
+
+
+def write_on_letterhead(job, document, company, instructions):
+    """Write a document straight onto the letterhead: no template is made or needed."""
+    prompt = (f'Language: {LANGUAGE_NAMES.get(document.language, "English")}\nCompany: {company.name_for(document.language)}\n'
+              f'Document: {document.doc_type}\nAddressed to: {document.recipient or "not given"}\n\n'
+              + wrap_untrusted('subscriber details', (instructions or '')[:MAX_INSTRUCTIONS]))
+    data = _call(job, LETTERHEAD_SYSTEM + lessons('documents'), prompt, SCHEMA, effort='medium')
     body = str(data.get('body', '')).strip()
     if not body:
         raise AIError(_('The text could not be read. You were not charged; please try again.'), 'empty body', retry=True)

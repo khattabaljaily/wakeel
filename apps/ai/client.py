@@ -218,7 +218,8 @@ def _to_anthropic_messages(messages):
 
 def _anthropic_chat(system, messages, tools, *, max_tokens, model):
     model = settings.ANTHROPIC_MODEL_FAST if model.startswith('deepseek') else model
-    kwargs = {'model': model, 'max_tokens': max_tokens, 'system': system, 'messages': _to_anthropic_messages(messages)}
+    kwargs = {'model': model, 'max_tokens': max_tokens, 'messages': _to_anthropic_messages(messages),
+              'system': [{'type': 'text', 'text': system, 'cache_control': {'type': 'ephemeral'}}]}
     if tools:
         kwargs['tools'] = [{'name': t['function']['name'], 'description': t['function'].get('description', ''),
                             'input_schema': t['function'].get('parameters') or {'type': 'object', 'properties': {}}} for t in tools]

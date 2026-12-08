@@ -946,3 +946,71 @@ class EnvelopeAndFormPageTests(TestCase):
         self.assertTrue(found['brand_logo'].startswith('data:image/png;base64,'))
         self.company.primary_color = '#FFFF99'                      # white text would not read on it
         self.assertNotIn('brand_color', _identity(self.company))
+
+
+@override_settings(BRAND_AI_PIECES=True, BRAND_TEMPLATE_SALES=False)
+class DesignDirectionTests(TestCase):
+    """A weak logo part must not be forced on the stationery, and a piece ordered again is not tied to the rejected try."""
+
+    def setUp(self):
+        self.company = make_company('Direction Co')
+        self.user = make_user('direction@example.com', self.company)
+
+    def made(self, element, direction, body):
+        return BrandAsset.all_companies.create(company=self.company, element=element, tier='standard', status=BrandAsset.DONE,
+                                               design={'body': body, 'direction': direction})
+
+    def family(self, element, style=''):
+        asset = BrandAsset.all_companies.create(company=self.company, element=element, tier='standard',
+                                                design={'style': style} if style else {})
+        with company_context(self.company):
+            return service.family_of(self.company, asset)
+
+    def test_a_piece_ordered_again_takes_a_new_direction(self):
+        self.made('letterhead', 'logo', 'OLD-ARROW')
+        self.made('business_card', 'logo', 'CARD-ARROW')
+        self.assertEqual(self.family('letterhead'), ('', ['logo']))
+
+    def test_another_piece_keeps_the_family_unless_another_style_is_chosen(self):
+        self.made('letterhead', 'logo', 'LETTER')
+        self.assertEqual(self.family('envelope')[0], 'LETTER')
+        self.assertEqual(self.family('invoice', 'minimal')[0], '')
+
+    def test_the_chosen_style_and_the_tried_ones_reach_the_designer(self):
+        out = io.BytesIO()
+        Image.new('RGBA', (20, 20), (0, 0, 0, 255)).save(out, 'PNG')
+        asked = []
+        reply = 'DIRECTION: geometry - clean\n```html\n<section class="piece" data-piece="letterhead"></section>\n```'
+
+        def chat(system, content, max_tokens):
+            asked.append(content[-1]['text'])
+            return reply, 10, 10
+        run = lambda **kw: designer.design(chat, {}, out.getvalue(), 5, names=('letterhead',), rounds=0, log=lambda *a: None,
+                                           renderer=lambda html: ({'letterhead': png()}, {'letterhead': ''}, []), **kw)
+        with mock.patch.object(designer, 'writing_area_problems', return_value=[]):
+            self.assertEqual(run(style='minimal')['direction'], 'geometry')
+            run(tried=['logo'])
+        self.assertIn('chose the direction "minimal"', asked[0])
+        self.assertIn('clearly different', asked[1])
+
+    def test_the_order_keeps_the_chosen_style(self):
+        self.company.logo.save('l.png', ContentFile(png('black')), save=True)
+        self.client.force_login(self.user)
+        self.client.post(reverse('brand:create', args=['letterhead']), {'tier': 'standard', 'style': 'geometry'})
+        self.assertEqual(BrandAsset.all_companies.get().design, {'style': 'geometry'})
+
+
+class LearningTests(TestCase):
+    def test_the_lessons_reach_the_designer_and_hold_no_empty_file(self):
+        from apps.ai.lessons import lessons
+        for area in ('design', 'documents', 'marid'):
+            self.assertIn('\n- ', lessons(area))
+        self.assertEqual(lessons('nothing'), '')
+
+    def test_a_company_taste_is_remembered_and_never_another_company_s(self):
+        mine, other = make_company('Taste Co'), make_company('Other Co')
+        BrandAsset.all_companies.create(company=mine, element='letterhead', tier='standard', note='calm colours')
+        BrandAsset.all_companies.create(company=other, element='letterhead', tier='standard', note='SECRET WISH')
+        new = BrandAsset.all_companies.create(company=mine, element='envelope', tier='standard')
+        with company_context(mine):
+            self.assertEqual(service.taste_of(new), ['calm colours'])

@@ -133,7 +133,7 @@ class Conversation(Base):
         chat = self.say('hi', [says('Hi')])
         system = chat.call_args.args[0]
         self.assertIn('Alpha', system)
-        self.assertIn('You cannot do anything yourself', system)
+        self.assertIn('waiting for their approval', system)
         self.assertIn('Never state a price', system)
 
     def test_the_models_thinking_goes_back_with_its_tool_call_on_the_next_round(self):
@@ -472,7 +472,7 @@ class ToolCallingClient(TestCase):
                 'choices': [{'message': {'content': '', 'tool_calls': [tool_call('search_documents', {'query': 'x'})]}}]}
         response = mock.Mock(status_code=200, json=mock.Mock(return_value=body))
         with override_settings(DEEPSEEK_API_KEY='k', AI_ENABLED=True), mock.patch('apps.ai.client.requests.post', return_value=response) as post:
-            message, usage = ai.chat_tools('SYS', self.TURNS, self.TOOLS)
+            message, usage = ai.chat_tools('SYS', self.TURNS, self.TOOLS, tier='background')
         sent = post.call_args.kwargs['json']
         self.assertEqual(sent['messages'][0], {'role': 'system', 'content': 'SYS'})
         self.assertEqual(sent['messages'][1:], self.TURNS)
@@ -486,14 +486,14 @@ class ToolCallingClient(TestCase):
             'content': '', 'reasoning_content': 'I should search first.', 'tool_calls': [tool_call('search_documents', {'query': 'x'})]}}]}
         response = mock.Mock(status_code=200, json=mock.Mock(return_value=body))
         with override_settings(DEEPSEEK_API_KEY='k', AI_ENABLED=True), mock.patch('apps.ai.client.requests.post', return_value=response):
-            message, _usage = ai.chat_tools('S', self.TURNS[:1], self.TOOLS)
+            message, _usage = ai.chat_tools('S', self.TURNS[:1], self.TOOLS, tier='background')
         self.assertEqual(message['reasoning_content'], 'I should search first.')
 
     def test_deepseek_errors_become_safe_messages(self):
         response = mock.Mock(status_code=402, text='balance')
         with override_settings(DEEPSEEK_API_KEY='k', AI_ENABLED=True), mock.patch('apps.ai.client.requests.post', return_value=response):
             with self.assertRaises(ai.AIError) as caught:
-                ai.chat_tools('S', self.TURNS[:1], None)
+                ai.chat_tools('S', self.TURNS[:1], None, tier='background')
         self.assertNotIn('DeepSeek', str(caught.exception))
 
     def test_without_a_deepseek_key_the_turn_runs_on_claude_with_converted_turns(self):
@@ -513,7 +513,7 @@ class ToolCallingClient(TestCase):
         with override_settings(DEEPSEEK_API_KEY='', ANTHROPIC_API_KEY='a', AI_ENABLED=True), mock.patch('apps.ai.client.anthropic.Anthropic', return_value=api):
             message, usage = ai.chat_tools('SYS', self.TURNS, self.TOOLS)
         kwargs = api.messages.create.call_args.kwargs
-        self.assertEqual((kwargs['system'], kwargs['model']), ('SYS', settings.ANTHROPIC_MODEL_FAST))
+        self.assertEqual((kwargs['system'][0]['text'], kwargs['model']), ('SYS', settings.ANTHROPIC_MODEL_FAST))
         self.assertEqual(kwargs['tools'][0]['name'], 'search_documents')
         self.assertEqual(kwargs['tools'][0]['input_schema']['type'], 'object')
         self.assertEqual(json.loads(message['tool_calls'][0]['function']['arguments']), {'query': 'q'})
@@ -621,5 +621,45 @@ class MarketingActions(Base):
         system, tools = chat.call_args.args[0], chat.call_args.args[2]
         for action in ('make_content_plan', 'post_from_document', 'rewrite_post', 'make_presentation', 'document_service'):
             self.assertIn(action, system)
-        self.assertEqual({t['function']['name'] for t in tools}, {'search_documents', 'search_posts', 'search_assets', 'whats_waiting', 'propose_action'})
+        self.assertEqual({t['function']['name'] for t in tools}, {'search_documents', 'search_posts', 'search_assets', 'search_contacts', 'search_tasks', 'whats_waiting', 'propose_action'})
         self.assertIn('make_content_plan', tools[-1]['function']['parameters']['properties']['action']['enum'])
+
+
+class Capable(Base):
+    """Owner (2026-12-08): "80% of what I ask, Marid says it cannot". It writes documents, orders designs and reads more."""
+
+    def test_a_document_is_written_on_the_letterhead_for_the_price_on_the_card(self):
+        p = self.proposal('write_document', {'kind': 'letter', 'document_type': 'Salary certificate', 'instructions': 'For Sara',
+                                             'language': 'en'})
+        before = self.balance()
+        card, _page = self.card(p)
+        self.approve(p)
+        p.refresh_from_db()
+        self.assertEqual(p.status, Proposal.DONE, p.outcome)
+        self.assertEqual(before - self.balance(), card['points'])
+        self.assertTrue(Job.objects.get().params['letterhead'])
+
+    @override_settings(BRAND_AI_PIECES=True)
+    def test_an_identity_piece_is_ordered_only_with_a_logo(self):
+        params = {'element': 'letterhead', 'quality': 'standard', 'style': 'minimal'}
+        self.assertIsNone(self.proposal('design_identity', params))
+        self.company.logo.save('l.png', ContentFile(b'png'), save=True)
+        p = self.proposal('design_identity', params)
+        self.approve(p)
+        p.refresh_from_db()
+        self.assertEqual(p.status, Proposal.DONE, p.outcome)
+
+    def test_contacts_and_tasks_are_read_only_from_this_company(self):
+        from apps.contacts.models import Contact
+        Contact.all_companies.create(company=self.company, name='Sara Ali', phone='555')
+        Contact.all_companies.create(company=self.other, name='Sara Other')
+        Task.all_companies.create(company=self.company, title='Renew licence')
+        with company_context(self.company):
+            self.assertIn('555', views._search_contacts('sara'))
+            self.assertNotIn('Other', views._search_contacts('sara'))
+            self.assertIn('Renew licence', views._search_tasks(''))
+
+    def test_it_is_told_to_write_itself_and_is_given_room(self):
+        chat = self.say('write an e-mail to a supplier', [says('Dear supplier...')])
+        self.assertIn('you do yourself', chat.call_args.args[0])
+        self.assertEqual(chat.call_args.kwargs['max_tokens'], views.MAX_TOKENS)

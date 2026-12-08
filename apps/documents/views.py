@@ -158,6 +158,10 @@ def _ai_new(request, kind):
         action = request.POST.get('action')
         details = dict(doc_kind=kind, category=category, language=language, doc_type=doc_type, recipient=data['recipient'],
                        instructions=data['instructions'], status=_status_for_new(request))
+        if action == 'write_letterhead':
+            job = jobs.queue_letterhead(request.company, request.user, expected_points(
+                {'expected_points': request.POST.get('expected_points_letterhead')}), **details)
+            return redirect('documents:working', pk=job.pk)
         if template is not None and action == 'write':
             job = jobs.queue_write(request.company, request.user, expected_points(request.POST.get('expected_points_write') and
                                                                                    {'expected_points': request.POST['expected_points_write']}),
@@ -172,8 +176,10 @@ def _ai_new(request, kind):
     language = form['language'].value() or request.LANGUAGE_CODE
     write_quote = jobs.quote_for([generate.FILL_SERVICE])
     first_quote = jobs.quote_for([generate.TEMPLATE_SERVICE, generate.FILL_SERVICE])
+    letterhead_quote = jobs.quote_for([generate.CONTENT_SERVICE])
     return render(request, 'documents/ai_new.html', {
-        'form': form, 'kind': kind, 'needs_template': needs_template, 'from_studio': bool(brand_inuse.design_reference(request.company)), 'write_quote': write_quote, 'first_quote': first_quote,
+        'form': form, 'kind': kind, 'needs_template': needs_template, 'from_studio': bool(brand_inuse.design_reference(request.company)), 'write_quote': write_quote, 'first_quote': first_quote, 'letterhead_quote': letterhead_quote,
+        'has_letterhead': bool(request.company.letterhead),
         'template_names': DocumentTemplate.objects.filter(language=language).values_list('name', flat=True)})
 
 

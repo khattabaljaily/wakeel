@@ -18,6 +18,7 @@
     <datalist id="template-names">{% for n in template_names %}<option value="{{ n }}">{% endfor %}</datalist>
     <input type="hidden" name="expected_points_write" value="{{ write_quote.total }}">
     <input type="hidden" name="expected_points_template" value="{{ first_quote.total }}">
+    <input type="hidden" name="expected_points_letterhead" value="{{ letterhead_quote.total }}">
     {% if needs_template %}
     <div class="alert alert-warning" role="alert">
       <p><b>{% blocktranslate with name=needs_template %}You do not have a template for «{{ name }}» yet.{% endblocktranslate %}</b>
@@ -26,13 +27,15 @@
       <button type="submit" name="action" value="write_new_template" class="btn btn-primary">{% translate "Yes, make my template and write the document" %} <span dir="ltr" class="badge bg-white bg-opacity-25 ms-1">{{ first_quote.amount }}</span></button>
     </div>
     {% endif %}
-    {% if not needs_template %}{# a new type gets its template first (owner's decision): no button that would do nothing #}
-    <div class="d-flex flex-wrap align-items-center gap-3">
-      <button type="submit" name="action" value="write" class="btn btn-primary"><i class="bi bi-stars"></i> {% translate "Write it for me" %} <span dir="ltr" class="badge bg-white bg-opacity-25 ms-1">{{ write_quote.amount }}</span></button>
-      <small class="small-muted">{% blocktranslate with balance=wallet_amount %}Your balance: {{ balance }}. You are charged only if the text is delivered.{% endblocktranslate %}</small>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="submit" name="action" value="write_letterhead" class="btn btn-primary"><i class="bi bi-file-earmark-text"></i> {% translate "Write it on the letterhead" %} <span dir="ltr" class="badge bg-white bg-opacity-25 ms-1">{{ letterhead_quote.amount }}</span></button>
+      {% if not needs_template %}{# a new type gets its template first (owner's decision): no button that would do nothing #}
+      <button type="submit" name="action" value="write" class="btn btn-light border"><i class="bi bi-brush"></i> {% translate "Use a custom design" %} <span dir="ltr" class="badge text-bg-light border ms-1">{{ write_quote.amount }}</span></button>
+      {% endif %}
     </div>
-    {% else %}<p class="small-muted mb-0">{% blocktranslate with balance=wallet_amount %}Your balance: {{ balance }}. You are charged only if the text is delivered.{% endblocktranslate %}</p>{% endif %}
-    <p class="small-muted mt-3 mb-0">{% translate "The price above is for a type you already have a template for. A new type asks you first, with the whole price." %} <a href="{% url 'documents:new' 'document' %}?manual=1">{% translate "Or write the document yourself" %}</a></p>
+    <p class="small-muted mt-2 mb-0">{% blocktranslate with balance=wallet_amount %}Your balance: {{ balance }}. You are charged only if the text is delivered.{% endblocktranslate %}</p>
+    {% if not has_letterhead %}<p class="small-muted mb-0"><a href="{% url 'identity:letterheads' %}">{% translate "Add your letterhead" %}</a></p>{% endif %}
+    <p class="small-muted mt-3 mb-0">{% translate "Most documents need no design: the letterhead is enough. The custom design price is for a type you already have a design for; a new type asks you first, with the whole price." %} <a href="{% url 'documents:new' 'document' %}?manual=1">{% translate "Or write the document yourself" %}</a></p>
   </div>
 </form>
 {% endblock %}

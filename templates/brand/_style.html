@@ -1,0 +1,8 @@
+{% load i18n %}<div class="mb-3"><label class="form-label" for="{{ field_id }}">{% translate "Design style" %}</label>
+  <select class="form-select" id="{{ field_id }}" name="style">
+    <option value="">{% translate "Wakeel chooses what suits your logo" %}</option>
+    <option value="geometry">{% translate "Geometric lines and shapes" %}</option>
+    <option value="minimal">{% translate "Quiet and elegant" %}</option>
+    <option value="colour">{% translate "Bold colour areas" %}</option>
+    <option value="logo">{% translate "An element from the logo" %}</option>
+  </select></div>

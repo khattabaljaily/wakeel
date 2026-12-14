@@ -25,7 +25,7 @@ from apps.credits.catalog import money
 from apps.credits.charging import get_wallet
 from apps.credits.jobs import expected_points
 
-from . import client, generate, htmlsafe
+from . import client, generate, htmlsafe, presets
 from . import render as mailrender
 from .client import AuthFailed, MailError
 from .forms import SetupForm, TemplateForm, split_recipients
@@ -94,7 +94,9 @@ def setup(request):
         try:
             client.check_settings(candidate, password)
         except MailError as exc:
-            form.add_error(None, f'{exc} ({candidate.imap_host}:{candidate.imap_port} / {candidate.smtp_host}:{candidate.smtp_port})')
+            hint = presets.app_password_hint(candidate.imap_host) if isinstance(exc, AuthFailed) else ''
+            form.add_error(None, f'{exc} ({candidate.imap_host}:{candidate.imap_port} / {candidate.smtp_host}:{candidate.smtp_port})'
+                           + (f' {hint}' if hint else ''))
             advanced = True
         else:
             if data['password']:

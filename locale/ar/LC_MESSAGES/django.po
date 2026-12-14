@@ -8863,3 +8863,12 @@ msgstr "اكتب خطاب تعريف بالراتب على ورقنا المرو
 
 #~ msgid "New letter or certificate"
 #~ msgstr "خطاب أو شهادة جديدة"
+
+msgid ""
+"Namecheap Private Email does not accept the normal mailbox password here. In "
+"its webmail open Settings, Third-party apps, press \"Create an app "
+"password\", and type that password instead."
+msgstr ""
+"لا يقبل Namecheap Private Email كلمة مرور الصندوق العادية هنا. افتح بريدك على "
+"الويب، ثم الإعدادات، ثم Third-party apps، واضغط \"Create an app password\"، "
+"واكتب كلمة المرور التي ينشئها بدلاً منها."

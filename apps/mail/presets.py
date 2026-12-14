@@ -68,3 +68,13 @@ def guess(address: str) -> Settings:
             if host == suffix or host.endswith('.' + suffix):
                 return Settings(**found.__dict__)
     return Settings(f'mail.{domain}', smtp_host=f'mail.{domain}')
+
+
+def app_password_hint(host: str) -> str:
+    """Where to create the app password, for providers that refuse the normal mailbox password from other apps."""
+    from django.utils.translation import gettext as _
+    host = (host or '').lower()
+    if host.endswith('privateemail.com'):
+        return _('Namecheap Private Email does not accept the normal mailbox password here. In its webmail open Settings, '
+                 'Third-party apps, press "Create an app password", and type that password instead.')
+    return ''

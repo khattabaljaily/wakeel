@@ -892,3 +892,9 @@ class LoginFallbackTests(SimpleTestCase):
         conn = imaplib.IMAP4('127.0.0.1', self.serve('none', 'x'))
         with self.assertRaises(imaplib.IMAP4.error):
             client.imap_login(conn, 'u@x.com', 'x')
+
+
+class AppPasswordHintTests(SimpleTestCase):
+    def test_hint_only_for_privateemail(self):
+        self.assertIn('app password', presets.app_password_hint('mail.privateemail.com'))
+        self.assertEqual(presets.app_password_hint('imap.gmail.com'), '')

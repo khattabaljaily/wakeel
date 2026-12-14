@@ -65,7 +65,9 @@ def _explain(exc):
     if isinstance(exc, (imaplib.IMAP4.error, smtplib.SMTPAuthenticationError)):
         text = str(exc).lower()
         if any(w in text for w in ('auth', 'login', 'password', 'credentials', 'invalid')):
-            return AuthFailed(_('The mail server refused the user name or password. Gmail, Outlook and Yahoo need an app password.'))
+            reply = re.sub(r'[^\x20-\x7e]', '', str(exc))[:120]
+            return AuthFailed(_('The mail server refused the user name or password. Gmail, Outlook and Yahoo need an app password.')
+                              + (f' [{reply}]' if reply else ''))
         return MailError(_('The mail server answered with an error.'))
     if isinstance(exc, TimeoutError):
         return MailError(_('The mail server took too long to answer. Some providers do this when the password is wrong: check the '

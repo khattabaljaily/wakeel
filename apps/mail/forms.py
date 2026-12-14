@@ -37,6 +37,9 @@ class SetupForm(forms.Form):
         for name, field in self.fields.items():
             field.widget.attrs['class'] = 'form-select' if isinstance(field.widget, forms.Select) else 'form-control'
 
+    def clean_password(self):
+        return self.cleaned_data['password'].strip()   # a space or line break pasted around it is never part of the password
+
     def clean_address(self):
         return self.cleaned_data['address'].strip().lower()
 

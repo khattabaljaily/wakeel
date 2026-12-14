@@ -46,6 +46,51 @@ class _ImapSSL(imaplib.IMAP4_SSL):
         return self.ssl_context.wrap_socket(sock, server_hostname=self.host)
 
 
+def imap_login(conn, user, password):
+    """LOGIN first; if the server refuses it, the same credentials through the other standard ways of sending them.
+    Some servers reject or mangle symbols (# $ % " \\) in a quoted LOGIN but accept the identical password as a literal or
+    through AUTHENTICATE PLAIN, and a password with non-ASCII characters (Arabic keyboards) cannot go through LOGIN at all."""
+    try:
+        conn.login(user, password)
+        return
+    except (imaplib.IMAP4.error, UnicodeEncodeError) as first:
+        failure = first
+    caps = [str(c).upper() for c in getattr(conn, 'capabilities', ())]
+    if 'AUTH=PLAIN' in caps:
+        try:
+            conn.authenticate('PLAIN', lambda _challenge: ('\0%s\0%s' % (user, password)).encode('utf-8'))
+            return
+        except imaplib.IMAP4.error:
+            pass
+    try:
+        # LOGIN with the password sent as an IMAP literal: no quoting, no escaping, any byte.
+        conn.literal = password.encode('utf-8')
+        typ, data = conn._simple_command('LOGIN', quote(user))
+        if typ == 'OK':
+            conn.state = 'AUTH'
+            return
+    except (imaplib.IMAP4.error, OSError, AttributeError):   # AttributeError: a stand-in connection without raw commands
+        pass
+    finally:
+        conn.literal = None
+    raise failure
+
+
+def smtp_login(server, user, password):
+    """The standard login; if it fails, AUTH PLAIN sent by hand as UTF-8 (the library only sends ASCII, so a password with
+    Arabic letters or symbols from another keyboard layout cannot go through it)."""
+    try:
+        server.login(user, password)
+        return
+    except (smtplib.SMTPAuthenticationError, UnicodeEncodeError) as first:
+        failure = first
+    import base64
+    server.ehlo_or_helo_if_needed()
+    code, _reply = server.docmd('AUTH', 'PLAIN ' + base64.b64encode(('\0%s\0%s' % (user, password)).encode('utf-8')).decode('ascii'))
+    if code != 235:
+        raise failure
+
+
 class _Smtp(smtplib.SMTP):
     def _get_socket(self, host, port, timeout):
         return net.open_socket(host, port, timeout)
@@ -373,7 +418,7 @@ class Mailbox:
             else:
                 self.conn = _Imap(a.imap_host, a.imap_port, timeout=net.TIMEOUT)
                 self.conn.starttls(ssl_context=ssl.create_default_context())
-            self.conn.login(a.username, self.password if self.password is not None else a.get_password())
+            imap_login(self.conn, a.username, self.password if self.password is not None else a.get_password())
         except Exception as exc:
             self._close()
             raise _explain(exc) from exc
@@ -660,7 +705,7 @@ def send(account, to, cc, bcc, subject, body, attachments=(), reply_to_message=N
             server = _Smtp(account.smtp_host, account.smtp_port, timeout=net.TIMEOUT)
             server.starttls(context=ssl.create_default_context())
         with server:
-            server.login(account.username, account.get_password())
+            smtp_login(server, account.username, account.get_password())
             server.send_message(msg, from_addr=account.address, to_addrs=recipients)
     except smtplib.SMTPRecipientsRefused as exc:
         raise MailError(_('The mail server refused these recipients: %(who)s') % {'who': ', '.join(exc.recipients)}) from exc
@@ -689,7 +734,7 @@ def check_settings(account, password):
             server = _Smtp(account.smtp_host, account.smtp_port, timeout=net.TIMEOUT)
             server.starttls(context=ssl.create_default_context())
         with server:
-            server.login(account.username, password)
+            smtp_login(server, account.username, password)
     except Exception as exc:
         err = _explain(exc)
         raise type(err)(_('Reading works, but sending does not: %(why)s') % {'why': err}) from exc

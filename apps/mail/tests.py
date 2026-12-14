@@ -843,3 +843,52 @@ class MailTemplateViewsTests(MailBase):
             page = self.client.get(reverse('documents:working', args=[job.pk]), {'back': back}).content.decode()
             self.assertNotIn(back, page)
         self.assertIn('data-back="/app/mail/templates/"', self.client.get(reverse('documents:working', args=[job.pk]), {'back': '/app/mail/templates/'}).content.decode())
+
+
+class LoginFallbackTests(SimpleTestCase):
+    """A server that refuses a quoted LOGIN must still accept the same password through AUTHENTICATE PLAIN or a literal."""
+
+    def serve(self, mode, password):
+        import base64, re, socket, threading
+        srv = socket.socket()
+        srv.bind(('127.0.0.1', 0))
+        srv.listen(1)
+        self.addCleanup(srv.close)
+
+        def run():
+            conn, _ = srv.accept()
+            reader = conn.makefile('rb')
+            conn.send(b'* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN] hi\r\n')
+            for line in iter(reader.readline, b''):
+                tag, cmd, *rest = line.decode().rstrip().split(' ', 2)
+                ok = False
+                if cmd == 'CAPABILITY':
+                    conn.send(b'* CAPABILITY IMAP4rev1 AUTH=PLAIN\r\n' + tag.encode() + b' OK x\r\n')
+                    continue
+                if cmd == 'LOGIN':
+                    m = re.match(r'(\S+) \{(\d+)\}$', rest[0])
+                    if m:
+                        conn.send(b'+ go\r\n')
+                        data = reader.read(int(m.group(2)))
+                        reader.readline()
+                        ok = mode == 'literal' and data.decode() == password
+                elif cmd == 'AUTHENTICATE':
+                    conn.send(b'+ \r\n')
+                    sent = base64.b64decode(reader.readline().strip()).split(b'\0')[2].decode()
+                    ok = mode == 'plain' and sent == password
+                conn.send(tag.encode() + (b' OK in\r\n' if ok else b' NO [AUTHENTICATIONFAILED] no\r\n'))
+        threading.Thread(target=run, daemon=True).start()
+        return srv.getsockname()[1]
+
+    def test_fallbacks(self):
+        import imaplib
+        for mode, password in (('plain', 'Ab#$%1x'), ('literal', 'Ab#$%1x"\\z'), ('plain', 'كلمة٪1')):
+            conn = imaplib.IMAP4('127.0.0.1', self.serve(mode, password))
+            client.imap_login(conn, 'u@x.com', password)
+            self.assertEqual(conn.state, 'AUTH', mode)
+
+    def test_wrong_password_still_fails(self):
+        import imaplib
+        conn = imaplib.IMAP4('127.0.0.1', self.serve('none', 'x'))
+        with self.assertRaises(imaplib.IMAP4.error):
+            client.imap_login(conn, 'u@x.com', 'x')

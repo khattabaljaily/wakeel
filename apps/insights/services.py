@@ -8,6 +8,7 @@ import datetime
 import logging
 from collections import defaultdict
 
+from django.conf import settings
 from django.utils import timezone
 
 from apps.content.models import Post
@@ -27,6 +28,8 @@ MIN_SAMPLE = 3  # fewer posts than this and a "best time" would be noise
 def collect(company, now=None, force=False):
     """Fetch insights for the company's recent published posts. Returns (rows updated, problems)."""
     now = now or timezone.now()
+    if not settings.META_INSIGHTS_SCOPES:  # read_insights / instagram_manage_insights are not approved yet: Meta would refuse every read
+        return 0, []
     accounts = {a.platform: a for a in SocialAccount.objects.filter(company=company)
                 if a.platform in (SocialAccount.Platform.FACEBOOK, SocialAccount.Platform.INSTAGRAM)}
     if not accounts:

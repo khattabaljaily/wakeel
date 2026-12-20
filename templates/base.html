@@ -162,11 +162,11 @@
                     <a class="rail-btn" href="{% url 'content:calendar' %}"{% nav_current '/app/calendar/' %}><i class="bi bi-calendar3"></i><span class="lbl">{% translate "التقويم" %}</span></a>
                     {% if membership.can_manage %}<a class="rail-btn" href="{% url 'companies:autopilot' %}"{% nav_current '/company/autopilot/' %}><i class="bi bi-calendar2-check"></i><span class="lbl">{% translate "المخطط الآلي" %}</span>{% if company.autopilot %}<span class="rail-badge rail-badge--on wk-nav__badge wk-nav__badge--on" title="{% translate "يعمل" %}">●</span>{% endif %}</a>{% endif %}
                     <a class="rail-btn" href="{% url 'content:post_list' %}"{% nav_current '/app/posts/' %}><i class="bi bi-collection"></i><span class="lbl">{% translate "المنشورات" %}</span></a>
-                    <a class="rail-btn" href="{% url 'inbox:inbox' %}"{% nav_current '/app/inbox/' %}><i class="bi bi-chat-dots"></i><span class="lbl">{% translate "التعليقات" %}</span>
-                        {% inbox_count company as inbox_new %}{% if inbox_new %}<span class="rail-badge wk-nav__badge" title="{% translate "بانتظار الرد" %}">{{ inbox_new }}</span>{% endif %}</a>
-                    <a class="rail-btn" href="{% url 'insights:dashboard' %}"{% nav_current '/app/insights/' %}><i class="bi bi-graph-up"></i><span class="lbl">{% translate "الأداء" %}</span></a>
+                    {% if META_FEATURES.inbox %}<a class="rail-btn" href="{% url 'inbox:inbox' %}"{% nav_current '/app/inbox/' %}><i class="bi bi-chat-dots"></i><span class="lbl">{% translate "التعليقات" %}</span>
+                        {% inbox_count company as inbox_new %}{% if inbox_new %}<span class="rail-badge wk-nav__badge" title="{% translate "بانتظار الرد" %}">{{ inbox_new }}</span>{% endif %}</a>{% endif %}
+                    {% if META_FEATURES.insights %}<a class="rail-btn" href="{% url 'insights:dashboard' %}"{% nav_current '/app/insights/' %}><i class="bi bi-graph-up"></i><span class="lbl">{% translate "الأداء" %}</span></a>{% endif %}
                     <a class="rail-btn" href="{% url 'competitors:list' %}"{% nav_current '/app/competitors/' %}><i class="bi bi-binoculars"></i><span class="lbl">{% translate "المنافسون" %}</span></a>
-                    <a class="rail-btn" href="{% url 'ads:list' %}"{% nav_current '/app/ads/' %}><i class="bi bi-megaphone"></i><span class="lbl">{% translate "الترويج المدفوع" %}</span></a>
+                    {% if META_FEATURES.ads %}<a class="rail-btn" href="{% url 'ads:list' %}"{% nav_current '/app/ads/' %}><i class="bi bi-megaphone"></i><span class="lbl">{% translate "الترويج المدفوع" %}</span></a>{% endif %}
                     <a class="rail-btn" href="{% url 'companies:media' %}"{% nav_current '/company/media/' %}><i class="bi bi-images"></i><span class="lbl">{% translate "مكتبة الوسائط" %}</span></a>
                     {% if membership.can_manage %}<a class="rail-btn" href="{% url 'social:accounts' %}"{% nav_current '/company/social/' %}><i class="bi bi-send"></i><span class="lbl">{% translate "حسابات النشر" %}</span></a>{% endif %}
                 </div>

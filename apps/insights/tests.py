@@ -2,7 +2,7 @@ import datetime
 from unittest import mock
 
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -66,11 +66,17 @@ class MetaStatsTests(TestCase):
             self.assertIn('read_insights', meta.login_url('https://x/cb', 's'))
 
 
+@override_settings(META_INSIGHTS_SCOPES=['read_insights'])
 class CollectTests(TestCase):
     def setUp(self):
         self.company = make_company()
         SocialAccount.objects.create(company=self.company, platform='facebook', external_id='pg', name='P', access_token='tok')
         self.post = published_post(self.company)
+
+    def test_nothing_is_read_without_the_insight_permissions(self):
+        with mock.patch.object(meta, 'facebook_post_stats') as read, self.settings(META_INSIGHTS_SCOPES=[]):
+            self.assertEqual(services.collect(self.company, force=True), (0, []))
+        read.assert_not_called()
 
     def test_collect_stores_numbers_and_skips_fresh_rows(self):
         stats = {'likes': 7, 'comments': 1, 'shares': 0, 'saves': 0, 'reach': 70}

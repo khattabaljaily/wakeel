@@ -33,7 +33,7 @@ def fetch(company, now=None):
     """Store new comments. Returns (new items, problems)."""
     now = now or timezone.now()
     accounts = _accounts(company)
-    if not accounts:
+    if not accounts or not settings.META_INBOX_SCOPES:  # the comment permissions are not approved yet
         return [], []
     posts = Post.objects.filter(company=company, status=Post.Status.PUBLISHED, published_at__gte=now - datetime.timedelta(days=WINDOW_DAYS))
     new, problems, dead = [], [], set()

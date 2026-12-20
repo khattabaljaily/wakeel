@@ -24,6 +24,7 @@ def comment(cid, text, author='سارة', author_id='u1'):
     return {'id': cid, 'author': author, 'author_id': author_id, 'text': text, 'time': '2026-10-01T10:00:00+0000'}
 
 
+@override_settings(META_INBOX_SCOPES=['pages_read_user_content'])
 class InboxTests(TestCase):
     def setUp(self):
         self.company = make_company(phone='+97455551234')
@@ -129,3 +130,14 @@ class InboxTests(TestCase):
             job = run_job(claim_next())
         self.assertEqual(job.status, Job.Status.DONE, job.error)
         self.assertEqual(InboxItem.objects.count(), 1)
+
+
+class InboxClosedTests(TestCase):
+    """Until Meta approves the comment permissions, nothing reads comments."""
+
+    def test_fetch_reads_nothing_without_the_comment_permissions(self):
+        company = make_company()
+        SocialAccount.objects.create(company=company, platform='facebook', external_id='pg', name='P', access_token='t')
+        with mock.patch.object(meta, 'facebook_comments') as read, self.settings(META_INBOX_SCOPES=[]):
+            self.assertEqual(services.fetch(company), ([], []))
+        read.assert_not_called()

@@ -35,10 +35,10 @@ class PricingRuleTests(SimpleTestCase):
         self.assertEqual(sale_price_usd('0.0624', profit='0.5', failures='0.1', card_fees='0.06', step='0.01'), Decimal('0.12'))
 
     def test_rounding_is_up_and_once(self):
-        self.assertEqual(catalog.price_points('generate_plan', 9), 1000)
-        self.assertEqual(catalog.price_points('generate_plan', 1), 1000)
-        # A plan of many posts is not priced as many one-post plans.
-        self.assertLess(catalog.price_points('generate_plan', 9), 9 * catalog.price_points('generate_plan', 1))
+        # The month plan is a fixed price set by the owner (2026-12-21): 20 riyals whatever the number of posts.
+        self.assertEqual(catalog.price_points('generate_plan', 9), 20_000)
+        self.assertEqual(catalog.price_points('generate_plan', 1), 20_000)
+        self.assertEqual(catalog.price_points('generate_plan', 40), 20_000)
 
     def test_every_price_is_a_whole_riyal_and_never_below_one(self):
         # Owner's rule (2026-11-25): the riyal is the base currency, no fractions, nothing cheaper than 1 riyal.
@@ -99,7 +99,7 @@ class QuoteTests(SimpleTestCase):
     def test_the_token_carries_the_total_and_cannot_be_forged(self):
         q = quotes.make('generate_plan', 9)
         data = quotes.read_token(q.token)
-        self.assertEqual((data['s'], data['u'], data['t']), ('generate_plan', 9, 1000))
+        self.assertEqual((data['s'], data['u'], data['t']), ('generate_plan', 9, 20_000))
         self.assertIsNone(quotes.read_token(q.token[:-3] + 'abc'))
 
     def test_a_bundle_shows_every_part_and_the_whole(self):
@@ -110,21 +110,21 @@ class QuoteTests(SimpleTestCase):
 
 class ChargeTests(TestCase):
     def setUp(self):
-        self.company = make_company(balance=10_000)
+        self.company = make_company(balance=50_000)
         self.user = make_user(self.company)
 
     def test_charge_takes_exactly_the_quote_and_keeps_the_breakdown(self):
         q = quotes.make('generate_plan', 9)
         txn = charging.charge(self.company, self.user, q)
-        self.assertEqual(txn.delta, -1000)
-        self.assertEqual(sum(b['points'] for b in txn.breakdown), 1000)
-        self.assertEqual(Wallet.objects.get(company=self.company).balance, 9000)
+        self.assertEqual(txn.delta, -20_000)
+        self.assertEqual(sum(b['points'] for b in txn.breakdown), 20_000)
+        self.assertEqual(Wallet.objects.get(company=self.company).balance, 30_000)
 
     def test_a_price_that_differs_from_the_one_shown_charges_nothing(self):
         with self.assertRaises(charging.PriceChanged) as caught:
             charging.charge(self.company, self.user, quotes.make('generate_plan', 9), expected_total=80)
-        self.assertEqual((caught.exception.shown, caught.exception.now), (80, 1000))
-        self.assertEqual(Wallet.objects.get(company=self.company).balance, 10_000)
+        self.assertEqual((caught.exception.shown, caught.exception.now), (80, 20_000))
+        self.assertEqual(Wallet.objects.get(company=self.company).balance, 50_000)
         self.assertFalse(WalletTransaction.objects.exists())
 
     def test_the_balance_never_goes_below_zero(self):
@@ -133,7 +133,7 @@ class ChargeTests(TestCase):
         wallet.save()
         with self.assertRaises(charging.InsufficientCredits) as caught:
             charging.charge(self.company, self.user, quotes.make('generate_plan', 9))
-        self.assertEqual((caught.exception.cost, caught.exception.balance), (1000, 100))
+        self.assertEqual((caught.exception.cost, caught.exception.balance), (20_000, 100))
         self.assertEqual(Wallet.objects.get(company=self.company).balance, 100)
 
     def test_a_refund_gives_back_once(self):
@@ -141,7 +141,7 @@ class ChargeTests(TestCase):
         first = charging.refund(txn)
         self.assertEqual(first.delta, 1000)
         self.assertIsNone(charging.refund(txn))                       # a second call does nothing
-        self.assertEqual(Wallet.objects.get(company=self.company).balance, 10_000)
+        self.assertEqual(Wallet.objects.get(company=self.company).balance, 50_000)
 
     def test_free_services_exempt_companies_and_superusers_are_not_charged(self):
         self.assertIsNone(charging.charge(self.company, self.user, quotes.make('learn')))
@@ -168,9 +168,10 @@ class JobChargeTests(TestCase):
         self.assertEqual(job.charge_txn.reference, f'job:{job.pk}')
 
     def test_a_plan_is_priced_by_its_posts(self):
+        Wallet.objects.filter(company=self.company).update(balance=50_000)
         plan = ContentPlan.objects.create(company=self.company, month=datetime.date(2026, 12, 1), platforms=['facebook'], posts_per_week=2)
         job = Job.enqueue(self.company, Job.Kind.GENERATE_PLAN, self.user, plan_id=plan.pk)
-        self.assertEqual(job.charge_txn.delta, -1000)              # 9 posts in December at 2 a week
+        self.assertEqual(job.charge_txn.delta, -20_000)            # 9 posts in December at 2 a week; the plan has one fixed price
         self.assertEqual((job.charge_txn.units, job.charge_txn.service_key), (9, 'generate_plan'))
 
     def test_a_refused_payment_makes_no_job(self):

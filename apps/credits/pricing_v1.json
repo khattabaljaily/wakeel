@@ -82,7 +82,7 @@
       "fixed_cost_usd": 0.027,
       "unit_cost_usd": 0.0085,
       "max_units": 40,
-      "note": "Re-measured 2026-11-18 inside Wakeel with real keys: 9 posts built from a library document on Claude Sonnet cost $0.104 (8,215 in / 8,117 out), of which about $0.015 is reading the source document (free to the person, so it sits in the fixed part). Earlier measure without a source: $0.066-0.069. Cost = 0.027 + 0.0085 per post. Draft."
+      "note": "Re-measured 2026-11-18 inside Wakeel with real keys: 9 posts built from a library document on Claude Sonnet cost $0.104 (8,215 in / 8,117 out), of which about $0.015 is reading the source document (free to the person, so it sits in the fixed part). Earlier measure without a source: $0.066-0.069. Cost = 0.027 + 0.0085 per post. Draft. Its price is a fixed value set by the owner (price_overrides, 2026-12-21): 20 riyals per plan, whatever the number of posts."
     },
     "rewrite_post": {
       "name_en": "Rewrite a post",
@@ -179,6 +179,7 @@
     }
   },
   "price_overrides": {
+    "generate_plan": 20,
     "brand_revise": 2,
     "create_form": 1,
     "generate_mail_template": 1,
@@ -216,5 +217,5 @@
     "brand_guidelines_premium": 12
   },
   "brand_kit_discount": 0,
-  "price_overrides_note": "Fixed prices set by the owner, in whole Qatari riyals (2026-11-25), not cost + profit: the brand studio (2026-12-03: lowered and tiered by how big the piece is; no kit discount, whole riyals cannot carry 20% on small prices), the pieces the AI designs (letterhead, business card, envelope, invoice, receipt, file jacket) 4 and 8 premium (2026-12-04, measured $0.45-0.95 a premium print run), e-mail signature, pattern and social kit 4 and 8, guidelines and the presentation template 6 and 12 (2026-12-04, not yet measured), creating a form (2026-11-06) and designing an e-mail template (2026-11-18)."
+  "price_overrides_note": "Fixed prices set by the owner, in whole Qatari riyals (2026-11-25), not cost + profit: the month plan (2026-12-21: 20 riyals a plan, any number of posts), the brand studio (2026-12-03: lowered and tiered by how big the piece is; no kit discount, whole riyals cannot carry 20% on small prices), the pieces the AI designs (letterhead, business card, envelope, invoice, receipt, file jacket) 4 and 8 premium (2026-12-04, measured $0.45-0.95 a premium print run), e-mail signature, pattern and social kit 4 and 8, guidelines and the presentation template 6 and 12 (2026-12-04, not yet measured), creating a form (2026-11-06) and designing an e-mail template (2026-11-18)."
 }

@@ -272,7 +272,7 @@ class PaymentRefusedTests(TestCase):
         Wallet.objects.filter(company=self.company).update(balance=1000)
         page = self.client.get(reverse('content:plan_create')).content.decode()
         self.assertIn('id="expectedPoints"', page)
-        self.assertIn('"9": 1000', page)                              # the price table the screen works from
+        self.assertIn('"9": 20000', page)                             # the price table the screen works from (20 riyals a plan)
         month = (datetime.date.today().replace(day=1) + datetime.timedelta(days=32)).replace(day=1).isoformat()
         r = self.client.post(reverse('content:plan_create'), {'month': month, 'platforms': ['facebook'], 'posts_per_week': 4,
                                                               'brief': '', 'expected_points': 1})
@@ -282,7 +282,7 @@ class PaymentRefusedTests(TestCase):
 
 class WalletPageTests(TestCase):
     def test_only_managers_see_the_wallet_and_the_price_list_and_ledger(self):
-        company = make_company(balance=12_000)
+        company = make_company(balance=30_000)
         owner = make_user(company)
         editor = make_user(company, 'editor', 'e@x.test')
         charging.charge(company, owner, quotes.make('generate_plan', 9))
@@ -291,13 +291,13 @@ class WalletPageTests(TestCase):
         self.assertEqual(self.client.get(reverse('credits:wallet')).status_code, 403)
         self.client.force_login(owner)
         page = self.client.get(reverse('credits:wallet')).content.decode()
-        self.assertIn('11 QAR', page)                                # 12 riyals less the 1 riyal the plan cost
+        self.assertIn('10 QAR', page)                                # 30 riyals less the 20 riyals the plan cost
         self.assertIn('generate_plan', page)
-        self.assertIn('/ <bdi>post</bdi>', page)                        # "From 1 QAR / post": a price that grows with the posts
+        self.assertNotIn('/ <bdi>post</bdi>', page)                     # the month plan is one fixed price, not "per post" (2026-12-21)
         for amount in ('20', '50', '100', '200'):
             self.assertIn(f'>{amount} <small class="wk-unit">QAR</small></span>', page)   # the packages, as they are (sign set smaller)
         self.client.cookies['wakeel_lang'] = 'ar'
-        self.assertIn('/ <bdi>منشور</bdi>', self.client.get(reverse('credits:wallet')).content.decode())
+        self.assertNotIn('/ <bdi>منشور</bdi>', self.client.get(reverse('credits:wallet')).content.decode())
 
 
 class OpsWalletTests(TestCase):
@@ -333,11 +333,11 @@ class OpsWalletTests(TestCase):
         self.assertIsNone(job.charge_txn)
 
     def test_revenue_is_what_was_charged_less_what_was_given_back(self):
-        Wallet.objects.filter(company=self.company).update(balance=10_000)
-        a = charging.charge(self.company, self.owner, quotes.make('generate_plan', 9))     # 1 riyal
+        Wallet.objects.filter(company=self.company).update(balance=30_000)
+        a = charging.charge(self.company, self.owner, quotes.make('generate_plan', 9))     # 20 riyals
         charging.charge(self.company, self.owner, quotes.make('rewrite_post'))             # 1 riyal
         charging.refund(a)
-        self.assertEqual(charging.revenue(), (2000, 1000, 1000))                           # points: 2 charged, 1 given back
+        self.assertEqual(charging.revenue(), (21000, 20000, 1000))                         # points: 21 charged, 20 given back
         self.assertEqual(charging.revenue_usd()[2], Decimal(1000) / 1000 / Decimal('3.64'))   # the same net, in dollars
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse('ops:company', args=[self.company.pk])), '1 QAR')

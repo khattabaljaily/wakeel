@@ -12971,10 +12971,7 @@ msgid "إزالة التصفية"
 msgstr "Filter entfernen"
 
 msgid "اعتماد المشتركين الجدد، وشحن أرصدتهم، وتعليق الشركات وحذفها"
-msgstr ""
-"Neue Abonnenten freigeben, ihr Guthaben aufladen, Firmen sperren und "
-"löschenNeue Abonnenten freigeben, ihr Guthaben aufladen, Firmen sperren und "
-"löschen"
+msgstr "Neue Abonnenten freigeben, ihr Guthaben aufladen, Firmen sperren und löschen"
 
 msgid "الحساب معلّق"
 msgstr "Das Konto ist gesperrt"

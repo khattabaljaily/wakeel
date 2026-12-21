@@ -12755,10 +12755,7 @@ msgid "إزالة التصفية"
 msgstr "Filtreyi kaldır"
 
 msgid "اعتماد المشتركين الجدد، وشحن أرصدتهم، وتعليق الشركات وحذفها"
-msgstr ""
-"Yeni kayıtları onaylayın, bakiyelerini yükleyin, şirketleri askıya alın veya "
-"silinYeni kayıtları onaylayın, bakiyelerini yükleyin, şirketleri askıya alın "
-"veya silin"
+msgstr "Yeni kayıtları onaylayın, bakiyelerini yükleyin, şirketleri askıya alın veya silin"
 
 msgid "الحساب معلّق"
 msgstr "Hesap askıya alındı"

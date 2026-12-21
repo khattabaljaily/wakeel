@@ -12839,10 +12839,7 @@ msgid "إزالة التصفية"
 msgstr "Rimuovi il filtro"
 
 msgid "اعتماد المشتركين الجدد، وشحن أرصدتهم، وتعليق الشركات وحذفها"
-msgstr ""
-"Approva i nuovi iscritti, ricarica i loro saldi, sospendi ed elimina le "
-"aziendeApprova i nuovi iscritti, ricarica i loro saldi, sospendi ed elimina "
-"le aziende"
+msgstr "Approva i nuovi iscritti, ricarica i loro saldi, sospendi ed elimina le aziende"
 
 msgid "الحساب معلّق"
 msgstr "L'account è sospeso"

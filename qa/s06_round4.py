@@ -34,7 +34,7 @@ def drawn(w=400, h=150, ink=True):
 
 cA = A['contact']; tA = A['token']; tB = B['token']
 # --- opening and closing the portal: who may
-act('portal: viewer cannot open', lambda: vw.post(f'/app/contacts/{cA}/portal/', {'days': '30'}), [], status=403)
+act('portal: viewer cannot open', lambda: vw.post(f'/app/contacts/{cA}/portal/', {'days': '30'}), [], status=(302, 403))   # refused: back to the dashboard with a message
 act('portal: client role cannot open', lambda: cl.post(f'/app/contacts/{cA}/portal/', {'days': '30'}), [], status=(302, 403))
 act('portal: other company cannot open', lambda: ob.post(f'/app/contacts/{cA}/portal/', {'days': '30'}), [], status=404)
 act('portal: odd days fall back to 30', lambda: o.post(f'/app/contacts/{cA}/portal/', {'days': '9999'}), ['sharing.ClientPortal'], status=302)
@@ -86,14 +86,14 @@ act('sign: valid', lambda: sig(), ['documents.DocumentSignature', 'contacts.Inte
 act('sign: second time refused', lambda: sig(), [], status=302)
 pdf = o.get(f'/app/documents/d/{A["doc"]}/print/?embed=1'); check('print: shows the signature', 'esign' in pdf.text and 'نور العميل' in pdf.text)
 # --- invoices and payment
-act('invoice: viewer cannot', lambda: vw.post(f'/app/documents/d/{A["doc"]}/invoice/'), [], status=403)
+act('invoice: viewer cannot', lambda: vw.post(f'/app/documents/d/{A["doc"]}/invoice/'), [], status=(302, 403))   # refused: back to the dashboard with a message
 act('invoice: other company -> 404', lambda: ob.post(f'/app/documents/d/{A["doc"]}/invoice/'), [], status=404)
 act('invoice: GET not allowed', lambda: ed.get(f'/app/documents/d/{A["doc"]}/invoice/'), [], status=405)
 r = act('invoice: editor makes one', lambda: ed.post(f'/app/documents/d/{A["doc"]}/invoice/'), ['documents.Document', 'documents.DocumentContent'], status=302)
 from apps.documents.models import Document
 inv = Document.all_companies.filter(origin_id=A['doc']).order_by('-pk').first()
 check('invoice: copies contact, finance, origin', inv and inv.contact_id == cA and inv.category == 'finance' and inv.is_invoice, inv and (inv.contact_id, inv.category, inv.doc_type))
-act('paid: viewer cannot', lambda: vw.post(f'/app/documents/d/{inv.pk}/paid/', {'paid': '1'}), [], status=403)
+act('paid: viewer cannot', lambda: vw.post(f'/app/documents/d/{inv.pk}/paid/', {'paid': '1'}), [], status=(302, 403))   # refused: back to the dashboard with a message
 act('paid: other company -> 404', lambda: ob.post(f'/app/documents/d/{inv.pk}/paid/', {'paid': '1'}), [], status=404)
 u = o.get('/app/documents/d/issued/?status=unpaid'); check('unpaid list has it', f'/d/{inv.pk}/' in u.text)
 act('paid: mark paid', lambda: ed.post(f'/app/documents/d/{inv.pk}/paid/', {'paid': '1'}), ['documents.Document', 'contacts.Interaction'], status=302)

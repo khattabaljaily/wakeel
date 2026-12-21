@@ -48,7 +48,7 @@ for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sweep
     path = re.sub(r'^/s/c/[^/]+/', f'/s/c/{portal.token}/', line.strip())
     if not path or path in planned:
         continue
-    role = 'root' if path.startswith('/ops/') else 'anon' if path.startswith(('/s/', '/admin/', '/meta/')) else 'owner'
+    role = 'root' if path.startswith('/ops/') else 'anon' if path.startswith(('/s/', '/admin/', '/meta/', '/f/')) else 'owner'
     pages[role].append([re.sub(r'[^a-z0-9]+', '-', path.strip('/').replace(portal.token, 'token')) or 'root-page', path])
     planned.add(path)
 who = {'owner': 'owner@a.kt', 'editor': 'editor@a.kt', 'viewer': 'viewer@a.kt', 'client': 'client@a.kt', 'root': 'root@kt.kt'}

@@ -6204,10 +6204,7 @@ msgid "إزالة التصفية"
 msgstr "Remove the filter"
 
 msgid "اعتماد المشتركين الجدد، وشحن أرصدتهم، وتعليق الشركات وحذفها"
-msgstr ""
-"Approve new subscribers, top up their balances, and suspend or delete "
-"companiesApprove new subscribers, top up their balances, and suspend or "
-"delete companies"
+msgstr "Approve new subscribers, top up their balances, and suspend or delete companies"
 
 msgid "الحساب معلّق"
 msgstr "The account is suspended"

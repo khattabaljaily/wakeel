@@ -100,3 +100,31 @@ class Waiting(TestCase):
         self.assertContains(page, 'ينتظرك')
         self.assertContains(page, 'المستندات والملفات')                  # the group titles are translated too
         self.assertNotContains(page, 'Documents and files')
+
+
+class StartButtons(TestCase):
+    """Comprehensive Test 2026-12-22 (R2-1): the viewer and client dashboards offered «منشور جديد» and «خطة محتوى جديدة»,
+    which only answer 403 for them. Every button on the dashboard must be one the role may press."""
+
+    def setUp(self):
+        self.company = make_company('Alpha')
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = 'en'
+
+    def page(self, role):
+        self.client.force_login(make_user(f'{role}@example.com', self.company, role))
+        return self.client.get(reverse('core:dashboard'))
+
+    def test_readers_get_no_create_buttons(self):
+        for role in (Membership.Role.VIEWER, Membership.Role.CLIENT):
+            with self.subTest(role=role):
+                page = self.page(role)
+                self.assertEqual(page.status_code, 200)
+                self.assertNotContains(page, reverse('content:post_create'))
+                self.assertNotContains(page, reverse('content:plan_create'))
+
+    def test_editors_keep_them(self):
+        for role in (Membership.Role.OWNER, Membership.Role.EDITOR):
+            with self.subTest(role=role):
+                page = self.page(role)
+                self.assertContains(page, reverse('content:post_create'))
+                self.assertContains(page, reverse('content:plan_create'))

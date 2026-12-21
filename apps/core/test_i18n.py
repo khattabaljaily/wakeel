@@ -133,3 +133,18 @@ class CatalogueTests(TestCase):
     def test_the_letterhead_has_one_name(self):
         arabic = self._catalogue('ar')
         self.assertEqual([v for v in arabic.values() if 'مروس' in str(v)], [])
+
+    def test_no_translation_is_written_twice(self):
+        """Comprehensive Test 2026-12-22 (R2-3): the ops subscriptions subtitle read "…delete companiesApprove new
+        subscribers, …" in 9 languages, because the msgstr held the sentence twice. No translation may be a copy of itself."""
+        import glob
+        from django.conf import settings
+        doubled = []
+        for path in sorted(glob.glob(str(settings.BASE_DIR / 'locale' / '*' / 'LC_MESSAGES' / 'django.mo'))):
+            language = path.split('/')[-3]
+            for key, text in self._catalogue(language).items():
+                text = str(text).strip()
+                half = len(text) // 2
+                if len(text) >= 16 and len(text) % 2 == 0 and text[:half] == text[half:] and str(key).strip() != text:
+                    doubled.append(f'{language}: {text[:60]}')
+        self.assertEqual(doubled, [])

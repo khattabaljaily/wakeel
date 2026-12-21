@@ -12828,10 +12828,7 @@ msgid "إزالة التصفية"
 msgstr "Remover o filtro"
 
 msgid "اعتماد المشتركين الجدد، وشحن أرصدتهم، وتعليق الشركات وحذفها"
-msgstr ""
-"Aprovar novos inscritos, carregar os seus saldos, suspender e eliminar "
-"empresasAprovar novos inscritos, carregar os seus saldos, suspender e "
-"eliminar empresas"
+msgstr "Aprovar novos inscritos, carregar os seus saldos, suspender e eliminar empresas"
 
 msgid "الحساب معلّق"
 msgstr "A conta está suspensa"

@@ -398,7 +398,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!h1) return;
         bar.classList.remove('wk-topbar--crowded');
         var line = parseFloat(getComputedStyle(h1).lineHeight) || 30;
-        if (h1.getBoundingClientRect().height > line * 1.5) bar.classList.add('wk-topbar--crowded');
+        // Crowded = the title wraps, or it is cut short (a long single word that does not wrap but overflows).
+        if (h1.getBoundingClientRect().height > line * 1.5 || h1.scrollWidth > h1.clientWidth + 1) bar.classList.add('wk-topbar--crowded');
     }
     fit();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);

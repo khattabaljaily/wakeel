@@ -278,3 +278,40 @@ class EditorVectorTests(TestCase):
     def test_preview_takes_vectors(self):
         html = self.client.get(reverse('studio:preview', args=[self.post.pk]), {'vectors': 'rocket,gift'}).content.decode()
         self.assertIn('<div class="art"', html)
+
+
+class CaptureRetryTests(SimpleTestCase):
+    """Comprehensive Test 2026-12-22 (R2-6): under load Chrome answers "Unable to capture screenshot" now and then and
+    the paid design job failed. A failed capture is tried again on a fresh page; only a lasting failure fails the job."""
+
+    def renderer(self, failures):
+        from playwright.sync_api import Error as PlaywrightError
+        import tempfile
+        from .render import Renderer
+        r = Renderer.__new__(Renderer)
+        r._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(r._tmp.cleanup)
+        calls = []
+
+        def capture(path, width, height):
+            calls.append(path)
+            if len(calls) <= failures:
+                raise PlaywrightError('Page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot')
+            return b'PNG'
+        r._capture = capture
+        return r, calls
+
+    def test_a_passing_failure_is_tried_again(self):
+        from unittest import mock
+        r, calls = self.renderer(failures=2)
+        with mock.patch('apps.studio.render.time.sleep'):
+            self.assertEqual(r._png('<p>x</p>', 10, 10), b'PNG')
+        self.assertEqual(len(calls), 3)
+
+    def test_a_lasting_failure_still_fails(self):
+        from unittest import mock
+        from playwright.sync_api import Error as PlaywrightError
+        r, calls = self.renderer(failures=99)
+        with mock.patch('apps.studio.render.time.sleep'), self.assertRaises(PlaywrightError):
+            r._png('<p>x</p>', 10, 10)
+        self.assertEqual(len(calls), r.CAPTURE_TRIES)

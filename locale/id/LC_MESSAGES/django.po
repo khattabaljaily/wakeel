@@ -12811,10 +12811,7 @@ msgid "إزالة التصفية"
 msgstr "Hapus filter"
 
 msgid "اعتماد المشتركين الجدد، وشحن أرصدتهم، وتعليق الشركات وحذفها"
-msgstr ""
-"Menyetujui pelanggan baru, mengisi saldo mereka, menangguhkan dan menghapus "
-"perusahaanMenyetujui pelanggan baru, mengisi saldo mereka, menangguhkan dan "
-"menghapus perusahaan"
+msgstr "Menyetujui pelanggan baru, mengisi saldo mereka, menangguhkan dan menghapus perusahaan"
 
 msgid "الحساب معلّق"
 msgstr "Akun ditangguhkan"

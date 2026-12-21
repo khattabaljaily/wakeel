@@ -4,7 +4,7 @@
 {% block page_title %}{% translate "الأسعار" %}{% endblock %}
 {% block subtitle %}<div class="subtitle">{% translate "قائمة الأسعار المعتمدة للعملاء (اعتمدها المالك في 19/11/2026، وتُراجع إن زادت التكلفة الفعلية). للقراءة فقط." %}</div>{% endblock %}
 {% block content %}
-<div class="wk-card"><div class="table-responsive"><table class="table align-middle mb-0">
+<div class="wk-card"><div class="table-responsive"><table class="table align-middle mb-0 wk-prices">
     <thead><tr><th>{% translate "الخدمة" %}</th><th>{% translate "المفتاح" %}</th><th class="text-end">{% translate "السعر" %}</th><th>{% translate "ملاحظات" %}</th></tr></thead>
     <tbody>{% for r in rows %}<tr><td>{{ r.name }}</td><td><code dir="ltr">{{ r.key }}</code></td>
         <td class="text-end" dir="ltr">{% if r.free %}{% translate "مجاني" %}{% else %}{{ r.price }}{% endif %}</td>

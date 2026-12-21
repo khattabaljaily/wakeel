@@ -3,10 +3,10 @@
 {% block title %}{% translate "لوحة التحكم" %}{% endblock %}
 {% block page_title %}{% blocktranslate trimmed with display_name=user.display_name %}أهلاً {{ display_name }} 👋{% endblocktranslate %}{% endblock %}
 {% block subtitle %}<div class="subtitle">{% blocktranslate trimmed with name=company.name month_label=month_label %}نظرة على تسويق {{ name }} لشهر {{ month_label }}{% endblocktranslate %}</div>{% endblock %}
-{% block actions %}
+{% block actions %}{% if membership.can_edit %}
 <form method="post" action="{% url 'content:post_create' %}">{% csrf_token %}<button class="btn btn-light"><i class="bi bi-plus-lg"></i> {% translate "منشور جديد" %}</button></form>
 <a href="{% url 'content:plan_create' %}" class="btn btn-ai"><i class="bi bi-stars"></i> {% translate "خطة محتوى جديدة" %}</a>
-{% endblock %}
+{% endif %}{% endblock %}
 {% block content %}
 {% if not ai_enabled %}
 <div class="alert alert-warning d-flex gap-2 align-items-start"><i class="bi bi-exclamation-triangle mt-1"></i>
@@ -64,7 +64,7 @@
             <h2 class="mb-2">{% translate "لا توجد خطة محتوى لهذا الشهر بعد" %}</h2>
             <p>{% blocktranslate trimmed with name=company.name %}دع وكيل يدرس هوية {{ name }} ويعدّ استراتيجية الشهر وكل المنشورات وتصاميمها خلال دقائق.{% endblocktranslate %}</p>
         </div>
-        <div class="col-lg-4 text-lg-end"><a href="{% url 'content:plan_create' %}" class="btn btn-light btn-lg"><i class="bi bi-magic"></i> {% translate "أعدّ خطة الشهر" %}</a></div>
+        {% if membership.can_edit %}<div class="col-lg-4 text-lg-end"><a href="{% url 'content:plan_create' %}" class="btn btn-light btn-lg"><i class="bi bi-magic"></i> {% translate "أعدّ خطة الشهر" %}</a></div>{% endif %}
     </div>
 </div>
 {% endif %}

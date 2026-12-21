@@ -4,9 +4,11 @@ The same template is used twice: served as a page for the live preview in the
 post editor (assets by URL), and written to a temp file that Chrome screenshots
 for the final image (assets by file:// path, so rendering needs no web server).
 """
+import logging
 import random
 import re
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -19,6 +21,8 @@ from django.templatetags.static import static
 from . import v2
 from . import vectors as topic_vectors
 from .designs import ART_TEMPLATES, DEFAULT_MOTIF, FONT_FAMILIES, MOTIFS, SCHEMES, SIZES, TEMPLATES, V2_LAYOUTS
+
+logger = logging.getLogger(__name__)
 
 ARABIC_RE = re.compile(r'[\u0600-\u06FF]')
 
@@ -260,9 +264,26 @@ class Renderer:
     def png(self, html, width, height):
         return self._pool.submit(self._png, html, width, height).result()
 
+    # Under load Chrome now and then answers "Unable to capture screenshot" for a page that is fine
+    # (Comprehensive Test 2026-12-22, R2-6: 1 of 48 parallel renders; the paid job failed and was refunded).
+    # A fresh page almost always succeeds, so try again before failing the job.
+    CAPTURE_TRIES = 3
+
     def _png(self, html, width, height):
+        from playwright.sync_api import Error as PlaywrightError
+
         path = Path(self._tmp.name) / 'design.html'
         path.write_text(html, encoding='utf-8')
+        for attempt in range(1, self.CAPTURE_TRIES + 1):
+            try:
+                return self._capture(path, width, height)
+            except PlaywrightError:
+                if attempt == self.CAPTURE_TRIES:
+                    raise
+                logger.warning('render: capture failed, try %s of %s', attempt, self.CAPTURE_TRIES)
+                time.sleep(0.5 * attempt)
+
+    def _capture(self, path, width, height):
         page = self._browser.new_page(viewport={'width': width, 'height': height}, device_scale_factor=1)
         try:
             page.goto(path.as_uri())

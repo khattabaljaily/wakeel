@@ -27,10 +27,19 @@ def _language():
     return code if code in dict(Presentation._meta.get_field('language').choices) else 'en'
 
 
+def _for_contact(request):
+    """A deck started from a contact's page (?contact=<id>) is prepared for them."""
+    from apps.contacts.models import Contact
+    value = request.GET.get('contact', '')
+    contact = Contact.objects.filter(pk=int(value)).first() if value.isdigit() else None
+    return {'contact': contact.pk, 'audience': (contact.organization or contact.name)[:200]} if contact else {}
+
+
 @_editors
 def presentation_list(request, form=None, open_form=False):
     return render(request, 'presentations/list.html', {
-        'items': Presentation.objects.all(), 'form': form or PresentationForm(language=_language()), 'open_form': open_form,
+        'items': Presentation.objects.all(), 'form': form or PresentationForm(language=_language(), initial=_for_contact(request)),
+        'open_form': open_form or bool(request.GET.get('contact')),
         'tiers': [(t, label, q, note) for t, label, q, note in service.tier_prices(10)]})
 
 

@@ -118,6 +118,22 @@ def identity_of(company, language):
             'website': company.website, 'email': company.official_email or company.email, 'phone': company.phone}
 
 
+def brief_of(presentation, company):
+    """What the member wrote, then who is presenting and to whom (apps.companies.profile): the same picture of the company that
+    the documents and Marid get, so a deck says what the company really does and speaks to the right client."""
+    from apps.companies import profile
+    parts = [presentation.brief.strip()]
+    facts = profile.facts(company, presentation.language)
+    voice = profile.voice(company)
+    if facts:
+        parts.append('About the company presenting (facts to use where they help; never invent others):\n' + facts)
+    if voice:
+        parts.append('How the company speaks:\n' + voice)
+    if presentation.contact_id and (them := profile.addressee(presentation.contact)):
+        parts.append('Prepared for (address them and their needs):\n' + them)
+    return '\n\n'.join(p for p in parts if p)
+
+
 def _source_of(presentation):
     record = presentation.source
     if not record:
@@ -135,7 +151,7 @@ def _run(presentation, company, job):
     usage = ops._usage_collector()
     try:
         result = docai_presentation.build(
-            ops._make_chat(usage), presentation.brief.strip(), language=presentation.language, slides=presentation.slides,
+            ops._make_chat(usage), brief_of(presentation, company), language=presentation.language, slides=presentation.slides,
             audience=presentation.audience, tone=presentation.tone, source=docai_source.from_file(name, raw) if raw else None,
             identity={**identity, 'logo': logo} if logo else identity, author=identity.get('name', ''), tier=presentation.tier)
     finally:

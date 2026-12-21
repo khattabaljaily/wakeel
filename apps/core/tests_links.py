@@ -371,3 +371,73 @@ class MaridSendTests(Setup):
             for params in ({'document_id': doc.pk, 'to': 'a@b.com'}, {'document_id': theirs.pk, 'to': 'a@b.com'}):
                 with self.assertRaises(Invalid):
                     actions.validate('send_document', params, request)
+
+
+class PhaseThreeTests(Setup):
+    """A deck and a template are made for a contact; a lead becomes a client; a duplicate is caught; new leads show."""
+
+    def test_a_presentation_brief_carries_the_company_and_the_contact_but_the_stored_brief_stays_as_written(self):
+        from apps.presentations.models import Presentation
+        from apps.presentations.service import brief_of
+        deck = Presentation.all_companies.create(company=self.company, title='Offer', brief='Our cleaning service', contact=self.nour,
+                                                 language='en', created_by=self.owner)
+        text = brief_of(deck, self.company)
+        for fact in ('Our cleaning service', 'CR-555', 'Nour LLC', 'Buyer'):
+            self.assertIn(fact, text)
+        deck.refresh_from_db()
+        self.assertEqual(deck.brief, 'Our cleaning service')
+        deck.contact = None
+        self.assertNotIn('Nour', brief_of(deck, self.company))
+
+    def test_a_presentation_started_from_a_contact_is_prepared_for_them_and_shows_on_their_page(self):
+        from apps.presentations.models import Presentation
+        page = self.client.get(reverse('presentations:list') + f'?contact={self.nour.pk}')
+        self.assertContains(page, f'<option value="{self.nour.pk}" selected>')
+        foreign = self.client.get(reverse('presentations:list') + f'?contact={self.foreign.pk}')
+        self.assertNotContains(foreign, 'Stranger')
+        Presentation.all_companies.create(company=self.company, title='Deck for Nour', brief='x', contact=self.nour,
+                                          language='en', created_by=self.owner)
+        self.assertContains(self.client.get(reverse('contacts:detail', args=[self.nour.pk])), 'Deck for Nour')
+
+    def test_blank_names_pick_the_matching_details(self):
+        names = ['Client name', 'Company name', 'E-mail', 'اسم العميل', 'الجهة', 'Amount', 'Job title']
+        self.assertEqual(links.blank_values(names, self.nour), {
+            'Client name': 'Nour Hassan', 'Company name': 'Nour LLC', 'E-mail': 'Nour@Example.com', 'اسم العميل': 'Nour Hassan',
+            'الجهة': 'Nour LLC', 'Job title': 'Buyer'})
+        self.assertEqual(links.blank_values(names, None), {})
+
+    def test_a_template_used_for_a_contact_is_prefilled_and_the_document_belongs_to_them(self):
+        from apps.documents.models import DocumentTemplate
+        template = DocumentTemplate.all_companies.create(company=self.company, name='Offer letter', recipient='{{client name}}',
+                                                         subject='Offer', body='Dear {{client name}}, total {{amount}}.', language='en')
+        url = reverse('documents:template_use', args=[template.pk]) + f'?contact={self.nour.pk}'
+        self.assertContains(self.client.get(url), 'value="Nour Hassan"')
+        self.assertContains(self.client.get(reverse('documents:templates') + f'?contact={self.nour.pk}'), f'?contact={self.nour.pk}')
+        self.client.post(url, {'blank-0': 'Nour Hassan', 'blank-1': '900'})
+        doc = Document.all_companies.get()
+        self.assertEqual((doc.contact, doc.body), (self.nour, 'Dear Nour Hassan, total 900.'))
+
+    def test_a_lead_becomes_a_client_and_the_day_is_in_their_history(self):
+        lead = Contact.all_companies.create(company=self.company, name='Sara', kind=Contact.LEAD)
+        self.assertContains(self.client.get(reverse('contacts:detail', args=[lead.pk])), reverse('contacts:make_client', args=[lead.pk]))
+        self.client.post(reverse('contacts:make_client', args=[lead.pk]))
+        lead.refresh_from_db()
+        self.assertEqual(lead.kind, Contact.CLIENT)
+        self.assertTrue(Interaction.all_companies.filter(contact=lead).exists())
+        self.assertEqual(self.client.post(reverse('contacts:make_client', args=[self.nour.pk])).status_code, 404)   # not a lead
+
+    def test_a_duplicate_contact_is_caught_unless_the_member_says_it_is_someone_else(self):
+        data = {'name': 'N. Hassan', 'kind': Contact.CLIENT, 'email': 'nour@example.com'}
+        page = self.client.post(reverse('contacts:new'), data)
+        self.assertContains(page, 'is already in your contacts')
+        self.assertEqual(Contact.all_companies.filter(company=self.company).count(), 1)
+        self.client.post(reverse('contacts:new'), {**data, 'anyway': '1'})
+        self.assertEqual(Contact.all_companies.filter(company=self.company).count(), 2)
+        self.client.post(reverse('contacts:new'), {'name': 'Stranger', 'kind': Contact.CLIENT})     # another company's contact
+        self.assertEqual(Contact.all_companies.filter(company=self.company).count(), 3)
+
+    def test_the_dashboard_counts_new_leads_but_not_old_ones(self):
+        lead = Contact.all_companies.create(company=self.company, name='Sara', kind=Contact.LEAD)
+        self.assertContains(self.client.get(reverse('core:dashboard')), '?kind=lead')
+        Contact.all_companies.filter(pk=lead.pk).update(created_at=timezone.now() - datetime.timedelta(days=30))
+        self.assertNotContains(self.client.get(reverse('core:dashboard')), '?kind=lead')

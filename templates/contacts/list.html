@@ -7,6 +7,11 @@
 {% block content %}
 {% if can_edit %}<div class="collapse {% if open_form %}show{% endif %} mb-3" id="newContact">
 <form class="wk-card" style="max-width:860px" method="post" action="{% url 'contacts:new' %}" novalidate data-once><div class="wk-card-body">{% csrf_token %}
+  {% if duplicate %}<div class="alert alert-warning" role="alert"><i class="bi bi-people"></i>
+    {% blocktranslate with name=duplicate.name %}<bdi>{{ name }}</bdi> is already in your contacts, with the same name, e-mail or phone.{% endblocktranslate %}
+    <a href="{% url 'contacts:detail' duplicate.pk %}">{% translate "Open their card" %}</a>
+    <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="anyway" value="1" id="anyway">
+      <label class="form-check-label" for="anyway">{% translate "It is someone else: add them anyway" %}</label></div></div>{% endif %}
   {% include "contacts/_fields.html" %}
   <button type="submit" class="btn btn-primary">{% translate "Save" %}</button>
 </div></form></div>{% endif %}

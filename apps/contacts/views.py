@@ -50,10 +50,35 @@ def contact_list(request):
     return render(request, 'contacts/list.html', _list_context(request, form))
 
 
+def _duplicate_of(company, data):
+    """A contact already in the book for the same person: same e-mail or phone, or else the same name."""
+    from apps.core import links
+    return (links.find_contact(company, data.get('email', ''), data.get('phone', ''))
+            or Contact.objects.filter(name__iexact=data['name'].strip()).first())
+
+
+@_editor
+@require_POST
+def make_client(request, pk):
+    """A lead who bought: they become a client, and the day is written in their history."""
+    contact = get_object_or_404(Contact, pk=pk, kind=Contact.LEAD)
+    contact.kind = Contact.CLIENT
+    contact.save(update_fields=['kind'])
+    Interaction.objects.create(company=request.company, contact=contact, author=request.user, kind=Interaction.NOTE,
+                               body=_('Became a client.'))
+    audit.record(request, 'contact.updated', contact.name)
+    messages.success(request, _('%(name)s is now a client.') % {'name': contact.name})
+    return redirect('contacts:detail', pk=contact.pk)
+
+
 @_editor
 def new(request):
     form = ContactForm(request.POST or None, initial={'kind': request.GET.get('kind', Contact.CLIENT)})
+    duplicate = None
     if request.method == 'POST' and form.is_valid():
+        duplicate = _duplicate_of(request.company, form.cleaned_data)
+        if duplicate and not request.POST.get('anyway'):    # one person, two cards: say so before it happens
+            return render(request, 'contacts/list.html', {**_list_context(request, form), 'open_form': True, 'duplicate': duplicate})
         contact = form.save(commit=False)
         contact.company, contact.created_by = request.company, request.user
         contact.save()
@@ -89,6 +114,7 @@ def detail(request, pk):
     return render(request, 'contacts/detail.html', {
         'contact': contact, 'interactions': contact.interactions.select_related('author', 'document'), 'form': InteractionForm(),
         'documents': list(contact.documents.order_by('-created_at')[:12]), 'documents_total': contact.documents.count(),
+        'presentations': list(contact.presentations.order_by('-created_at')[:6]),
         'open_tasks': open_tasks, 'done_tasks': list(tasks.filter(status=Task.DONE).order_by('-completed_at')[:5]),
         'has_mailbox': MailAccount.objects.exists(),
         'can_edit': request.membership.can_edit, 'can_manage': request.membership.can_manage,

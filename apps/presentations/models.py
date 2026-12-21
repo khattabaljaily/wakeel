@@ -34,6 +34,9 @@ class Presentation(CompanyScopedModel):
     audience = models.CharField(_('who will watch it'), max_length=200, blank=True)
     tone = models.CharField(_('tone'), max_length=200, blank=True)
     source = models.ForeignKey(Record, null=True, blank=True, on_delete=models.SET_NULL, related_name='+', editable=False)
+    # Who it is made for, from the contacts book: the AI addresses them, and the deck appears on their page.
+    contact = models.ForeignKey('contacts.Contact', null=True, blank=True, on_delete=models.SET_NULL, related_name='presentations',
+                                verbose_name=_('prepared for'))
     status = models.CharField(max_length=10, choices=STATUSES, default=QUEUED, db_index=True)
     error = models.CharField(max_length=300, blank=True)
     pptx = models.FileField(upload_to=upload_file, storage=private_storage, blank=True)

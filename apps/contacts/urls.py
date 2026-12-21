@@ -10,6 +10,7 @@ urlpatterns = [
     path('<int:pk>/', views.detail, name='detail'),
     path('<int:pk>/edit/', views.edit, name='edit'),
     path('<int:pk>/delete/', views.delete, name='delete'),
+    path('<int:pk>/client/', views.make_client, name='make_client'),
     path('<int:pk>/log/', views.interaction_add, name='log'),
     path('log/<int:pk>/delete/', views.interaction_delete, name='log_delete'),
 ]

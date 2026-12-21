@@ -8844,6 +8844,64 @@ msgstr "احفظه في جهات الاتصال"
 msgid "Send a document by e-mail"
 msgstr "إرسال مستند بالبريد الإلكتروني"
 
+msgid "prepared for"
+msgstr "مُعَدّ لـ"
+
+msgid "Prepared for"
+msgstr "مُعَدّ لـ"
+
+msgid "Nobody in particular"
+msgstr "لا أحد بعينه"
+
+msgid ""
+"A client or a partner from the contacts: the slides speak to them, and the "
+"deck appears on their page."
+msgstr "عميل أو شريك من جهات الاتصال: تخاطبه الشرائح، ويظهر العرض في صفحته."
+
+msgid ""
+"Choose a template for <bdi>%(name)s</bdi>: their details fill the blanks "
+"they match."
+msgstr "اختر قالبًا لـ <bdi>%(name)s</bdi>: تملأ بياناته الفراغات التي تطابقها."
+
+msgid "Back to the contact"
+msgstr "العودة إلى جهة الاتصال"
+
+msgid ""
+"For <bdi>%(name)s</bdi>: the blanks that ask for their details are already "
+"filled. Check them before you continue."
+msgstr ""
+"لـ <bdi>%(name)s</bdi>: مُلئت الفراغات التي تطلب بياناته. راجعها قبل المتابعة."
+
+msgid "Became a client."
+msgstr "أصبح عميلًا."
+
+msgid "%(name)s is now a client."
+msgstr "أصبح %(name)s عميلًا."
+
+msgid ""
+"<bdi>%(name)s</bdi> is already in your contacts, with the same name, e-mail "
+"or phone."
+msgstr ""
+"<bdi>%(name)s</bdi> موجود في جهات الاتصال بالاسم أو البريد أو الهاتف نفسه."
+
+msgid "Open their card"
+msgstr "افتح بطاقته"
+
+msgid "It is someone else: add them anyway"
+msgstr "إنه شخص آخر: أضفه على أي حال"
+
+msgid "From a template"
+msgstr "من قالب"
+
+msgid "Presentation for them"
+msgstr "عرض تقديمي له"
+
+msgid "Became a client"
+msgstr "أصبح عميلًا"
+
+msgid "New leads in the last 14 days"
+msgstr "عملاء محتملون جدد خلال آخر 14 يومًا"
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 

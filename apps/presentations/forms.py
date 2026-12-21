@@ -1,6 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from apps.contacts.models import Contact
 from apps.library.models import Record
 
 from .models import Presentation
@@ -9,10 +10,12 @@ from .models import Presentation
 class PresentationForm(forms.ModelForm):
     source_record = forms.ModelChoiceField(Record.all_companies.none(), required=False, label=_('Build it from a document'),
                                            empty_label=_('No document: only what I write above'))
+    contact = forms.ModelChoiceField(Contact.all_companies.none(), required=False, label=_('Prepared for'),
+                                     empty_label=_('Nobody in particular'))
 
     class Meta:
         model = Presentation
-        fields = ['title', 'brief', 'language', 'slides', 'tier', 'audience', 'tone']
+        fields = ['title', 'brief', 'language', 'slides', 'tier', 'audience', 'tone', 'contact']
         widgets = {'title': forms.TextInput(attrs={'dir': 'auto', 'class': 'form-control'}),
                    'brief': forms.Textarea(attrs={'rows': 5, 'dir': 'auto', 'class': 'form-control'}),
                    'language': forms.Select(attrs={'class': 'form-select'}),
@@ -24,6 +27,10 @@ class PresentationForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['source_record'].queryset = Record.objects.order_by('-created_at').only('title')
         self.fields['source_record'].widget.attrs['class'] = 'form-select'
+        self.fields['contact'].queryset = Contact.objects.all()
+        self.fields['contact'].widget.attrs['class'] = 'form-select'
+        self.fields['contact'].label_from_instance = lambda c: f'{c.name} · {c.organization}' if c.organization else c.name
+        self.fields['contact'].help_text = _('A client or a partner from the contacts: the slides speak to them, and the deck appears on their page.')
         self.fields['language'].initial = language
         self.fields['slides'].initial = 10
         self.fields['tier'].initial = Presentation.PREMIUM

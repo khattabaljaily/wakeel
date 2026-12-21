@@ -273,3 +273,33 @@ def close_record_tasks(record):
             task.save(update_fields=['status', 'completed_at', 'updated_at'])
             done += 1
     return done
+
+
+# ---- a template filled for a contact --------------------------------------------------------------------------------
+# A blank is named freely ({{client name}}, {{اسم العميل}}); these words say which of the contact's details it asks for.
+# The more specific kinds come first: "company e-mail" is an e-mail, "client company" an organization.
+_BLANK_WORDS = [
+    ('email', ('email', 'e-mail', 'mail', 'بريد', 'ايميل', 'إيميل')),
+    ('phone', ('phone', 'mobile', 'tel', 'هاتف', 'جوال', 'موبايل', 'تلفون', 'رقم الهاتف', 'رقم الجوال')),
+    ('address', ('address', 'عنوان')),
+    ('job_title', ('job', 'position', 'وظيفة', 'المسمى الوظيفي', 'منصب')),
+    ('organization', ('company', 'organization', 'organisation', 'firm', 'شركة', 'الشركة', 'جهة', 'الجهة', 'مؤسسة', 'المؤسسة')),
+    ('name', ('name', 'client', 'customer', 'recipient', 'اسم', 'الاسم', 'عميل', 'العميل', 'المستلم', 'السيد')),
+]
+
+
+def blank_values(names, contact):
+    """Pre-fill the blanks of a template from a contact: {blank: value} for the blanks whose name says what they ask for
+    and whose detail the contact has. The member still sees and can change every value before the document is made."""
+    if not contact:
+        return {}
+    values = {}
+    for name in names:
+        low = name.lower()
+        for field, words in _BLANK_WORDS:
+            if any(word in low for word in words):
+                value = getattr(contact, field, '') or ''
+                if value:
+                    values[name] = value
+                break
+    return values

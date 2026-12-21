@@ -12,6 +12,9 @@ from django.utils.translation import pgettext
 from apps.companies.models import Membership
 
 
+NEW_LEAD_DAYS = 14
+
+
 def _item(icon, tone, count, label, url):
     # The count is shown large and the label names what is counted ("5 | posts waiting for review"), so one wording serves 1 and 5.
     return {'icon': icon, 'tone': tone, 'count': count, 'label': _(label), 'url': url}
@@ -76,6 +79,13 @@ def waiting(company, user, membership):
         rest = mine.count() - overdue
         if rest:
             work.append(_item('bi-check2-square', 'primary', rest, 'Tasks assigned to you', reverse('tasks:list') + '?show=mine'))
+    if not is_client:
+        from apps.contacts.models import Contact
+        since = now - datetime.timedelta(days=NEW_LEAD_DAYS)
+        leads = Contact.objects.for_company(company).filter(kind=Contact.LEAD, created_at__gte=since).count()
+        if leads:
+            work.append(_item('bi-person-plus', 'review', leads, 'New leads in the last 14 days',
+                              reverse('contacts:list') + '?kind=lead'))
     if work:
         groups.append({'title': pgettext('menu section', 'Team workspace'), 'icon': 'bi-people', 'items': work})
     return groups

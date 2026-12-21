@@ -565,7 +565,7 @@ def review(request, pk):
 @member
 def template_list(request):
     return render(request, 'documents/templates.html', {
-        'templates': DocumentTemplate.objects.all(), 'write_quote': jobs.quote_for([generate.FILL_SERVICE]),
+        'templates': DocumentTemplate.objects.all(), 'contact': _contact_from(request), 'write_quote': jobs.quote_for([generate.FILL_SERVICE]),
         'design_quote': jobs.quote_for([generate.TEMPLATE_SERVICE])})
 
 
@@ -590,7 +590,8 @@ def template_use(request, pk):
     """Ask for each blank of the template, then make a new document from it (free: no AI)."""
     template = get_object_or_404(DocumentTemplate, pk=pk)
     names = studio_page.names(template.fields_source) if template.has_fields else blanks.blanks(template.recipient, template.subject, template.body)
-    values = {}
+    contact = _contact_from(request)                   # started from a contact's page: their details fill the blanks
+    values = links.blank_values(names, contact)
     if request.method == 'POST':
         values = {name: (request.POST.get(f'blank-{i}') or '').strip()[:blanks.MAX_VALUE] for i, name in enumerate(names)}
         if template.has_fields:                        # a designed page may keep blanks empty: they print as dotted lines
@@ -598,7 +599,7 @@ def template_use(request, pk):
                 company=request.company, kind=template.kind, title=template.name, doc_type=template.name, category=template.category,
                 language=template.language, created_by=request.user, status=_status_for_new(request))
             document.design, document.values, document.subject = template.html, values, template.subject
-            document.studio = template.studio
+            document.studio, document.contact = template.studio, contact
             document.save()
             messages.success(request, _('Document created from the template.'))
             return redirect('documents:edit', pk=document.pk)
@@ -608,12 +609,13 @@ def template_use(request, pk):
                 category=template.category, recipient=blanks.fill(template.recipient, values), created_by=request.user,
                 status=_status_for_new(request))
             document.subject, document.body = blanks.fill(template.subject, values), blanks.fill(template.body, values)
+            document.contact = contact
             document.save()
             messages.success(request, _('Document created from the template.'))
             return redirect('documents:edit', pk=document.pk)
         messages.error(request, _('Fill in every blank.'))
     return render(request, 'documents/template_use.html', {
-        'template': template, 'fields': [(i, name, values.get(name, '')) for i, name in enumerate(names)]})
+        'template': template, 'fields': [(i, name, values.get(name, '')) for i, name in enumerate(names)], 'contact': contact})
 
 
 @manager

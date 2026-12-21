@@ -4,6 +4,8 @@
 {% block page_title %}{% translate "Document templates" context "navigation" %}{% endblock %}
 {% block subtitle %}<div class="subtitle">{% translate "Keep a letter or certificate you write again and again. Write {{like this}} for a blank; each time you use the template you fill the blanks and get a new document." %}</div>{% endblock %}
 {% block content %}
+{% if contact %}<div class="alert alert-info d-flex align-items-center gap-2"><i class="bi bi-person-vcard"></i><span>{% blocktranslate with name=contact.name %}Choose a template for <bdi>{{ name }}</bdi>: their details fill the blanks they match.{% endblocktranslate %}</span>
+  <a class="ms-auto small" href="{% url 'contacts:detail' contact.pk %}">{% translate "Back to the contact" %}</a></div>{% endif %}
 <div class="wk-card"><div class="list-group list-group-flush">
   {% for t in templates %}
   <div class="list-group-item d-flex flex-wrap align-items-center gap-2">

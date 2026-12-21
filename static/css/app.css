@@ -135,6 +135,13 @@ input[type=color].form-control { height: 46px; padding: .3rem; width: 100%; curs
   .wk-topbar__title { min-width: 14rem; }
   .wk-topbar:has(.actions > :nth-child(4)) .actions { order: 5; flex: 1 1 100%; justify-content: flex-start; }
   .wk-topbar:has(.actions > :nth-child(4)) .actions + .wk-topbar__tools { padding-inline-start: 0; border-inline-start: 0; }
+  /* A title that would wrap (a long company or document name) keeps the first row with the tools; Marid's bar and the
+     actions move to the row under it (app.js adds the class when the title takes more than one line). */
+  .wk-topbar--crowded .wk-topbar__title { flex: 1 1 55%; }
+  .wk-topbar--crowded .genie { order: 5; flex: 1 1 18rem; max-width: 26rem; }
+  .wk-topbar--crowded .actions { order: 6; flex: 1 1 auto; justify-content: flex-end; }
+  .wk-topbar--crowded .genie ~ .actions { flex: 0 1 auto; margin-inline-start: auto; }
+  .wk-topbar--crowded .actions + .wk-topbar__tools { padding-inline-start: 0 !important; border-inline-start: 0 !important; }
 }
 @media (min-width: 992px) {
   .wk-topbar { position: sticky; top: 0; z-index: 1020; min-height: 76px; background: rgba(245, 246, 251, .86);
@@ -970,19 +977,21 @@ html.wk-scroll-lock, html.wk-scroll-lock body { overflow: hidden !important; ove
 
 /* ---------- Phones: top bar as a grid; the subtitle and actions get the full width ---------- */
 @media (max-width: 767.98px) {
-  .wk-topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: .6rem; row-gap: .35rem; }
+  /* Row 1: menu, title, Marid, language, bell (each in its own column, so none drops to a row of its own). */
+  .wk-topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; column-gap: .6rem; row-gap: .35rem; }
   .wk-topbar__title, .wk-topbar__tools { display: contents; }  /* lift the title, subtitle and tools into the grid */
   .wk-topbar h1 { grid-column: 2; grid-row: 1; min-height: 42px; }
   .wk-topbar .wk-menu-btn { grid-column: 1; grid-row: 1; }
-  .wk-topbar .wk-langtog, .wk-topbar .wk-bell { grid-row: 1; }
+  .wk-topbar .genie { grid-column: 3; grid-row: 1; }
+  .wk-topbar .wk-langtog { grid-column: 4; grid-row: 1; }
+  .wk-topbar .wk-bell { grid-column: 5; grid-row: 1; }
   .wk-topbar .subtitle { grid-column: 1 / -1; grid-row: 2; margin-top: 0; }
   .wk-topbar .actions { grid-column: 1 / -1; grid-row: 3; margin-top: .4rem; }
-  /* Long titles (e.g. a plan's) get their own full-width row under the menu and tools */
-  .wk-topbar--long-title h1 { grid-column: 1 / -1; grid-row: 2; min-height: 0; font-size: 1.2rem; line-height: 1.5; margin-top: .4rem; }
-  .wk-topbar--long-title .wk-langtog { grid-column: 3; }
-  .wk-topbar--long-title .wk-bell { grid-column: 4; }
-  .wk-topbar--long-title .subtitle { grid-row: 3; }
-  .wk-topbar--long-title .actions { grid-row: 4; }
+  /* A title that would wrap there (app.js: .wk-topbar--crowded), or a page that knows its title is long, gets its own
+     full-width row under the menu and the tools. */
+  .wk-topbar--long-title h1, .wk-topbar--crowded h1 { grid-column: 1 / -1; grid-row: 2; min-height: 0; font-size: 1.2rem; line-height: 1.5; margin-top: .4rem; }
+  .wk-topbar--long-title .subtitle, .wk-topbar--crowded .subtitle { grid-row: 3; }
+  .wk-topbar--long-title .actions, .wk-topbar--crowded .actions { grid-row: 4; }
 }
 
 /* ---------- Social accounts setup wizard ---------- */

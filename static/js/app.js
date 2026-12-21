@@ -392,6 +392,18 @@ document.addEventListener('DOMContentLoaded', function () {
 (function () {
     var bar = document.querySelector('.wk-topbar');
     if (!bar || !window.ResizeObserver) return;
+    // A title squeezed onto more than one line by the bar's other parts: give it the first row (.wk-topbar--crowded).
+    var h1 = bar.querySelector('h1');
+    function fit() {
+        if (!h1) return;
+        bar.classList.remove('wk-topbar--crowded');
+        var line = parseFloat(getComputedStyle(h1).lineHeight) || 30;
+        if (h1.getBoundingClientRect().height > line * 1.5) bar.classList.add('wk-topbar--crowded');
+    }
+    fit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    var waiting;
+    window.addEventListener('resize', function () { clearTimeout(waiting); waiting = setTimeout(fit, 120); });
     new ResizeObserver(function () {
         document.documentElement.style.setProperty('--wk-topbar-h', bar.offsetHeight + 'px');
     }).observe(bar);

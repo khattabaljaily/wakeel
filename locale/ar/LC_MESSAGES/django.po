@@ -8652,6 +8652,98 @@ msgstr "التصميم"
 msgid "Write a salary certificate letter on our letterhead"
 msgstr "اكتب خطاب تعريف بالراتب على ورقنا المروّس"
 
+msgid ""
+"Namecheap Private Email does not accept the normal mailbox password here. In "
+"its webmail open Settings, Third-party apps, press \"Create an app "
+"password\", and type that password instead."
+msgstr ""
+"لا يقبل Namecheap Private Email كلمة مرور الصندوق العادية هنا. افتح بريدك "
+"على الويب، ثم الإعدادات، ثم Third-party apps، واضغط \"Create an app "
+"password\"، واكتب كلمة المرور التي ينشئها بدلاً منها."
+
+msgid "Attached: %(titles)s"
+msgstr "المرفق: %(titles)s"
+
+msgid "Follow up “%(title)s” with %(name)s"
+msgstr "متابعة «%(title)s» مع %(name)s"
+
+msgid ""
+"Wakeel added this task when the document was sent by e-mail. Close it when "
+"the reply comes, or delete it if no follow-up is needed."
+msgstr ""
+"أضاف وكيل هذه المهمة عند إرسال المستند بالبريد الإلكتروني. أغلقها عند وصول "
+"الرد، أو احذفها إن لم تكن المتابعة لازمة."
+
+msgid "Renew “%(name)s”"
+msgstr "تجديد «%(name)s»"
+
+msgid ""
+"Wakeel added this task because the renewal date is near. Once renewed, enter "
+"the new date on the asset and this task closes by itself."
+msgstr ""
+"أضاف وكيل هذه المهمة لاقتراب موعد التجديد. بعد التجديد سجّل التاريخ الجديد في "
+"الأصل، فتُغلق هذه المهمة تلقائياً."
+
+msgid "From the contacts book"
+msgstr "من جهات الاتصال"
+
+msgid "Not in the contacts book"
+msgstr "ليس في جهات الاتصال"
+
+msgid ""
+"The AI writes with their name, title, firm and address, and the document "
+"appears on their page."
+msgstr ""
+"يكتب الذكاء الاصطناعي باسمه ومسمّاه الوظيفي وجهته وعنوانه، ويظهر المستند في "
+"صفحته."
+
+msgid ""
+"The document appears on their page, and sending it by e-mail goes in their "
+"history."
+msgstr "يظهر المستند في صفحته، ويُسجَّل إرساله بالبريد الإلكتروني في سجلّه."
+
+msgid "Linked to"
+msgstr "مرتبط بـ"
+
+msgid "No contact"
+msgstr "بلا جهة اتصال"
+
+msgid "Follow-up task"
+msgstr "مهمة متابعة"
+
+msgid "Follow up “%(title)s”"
+msgstr "متابعة «%(title)s»"
+
+msgid "None"
+msgstr "لا شيء"
+
+msgid "contact"
+msgstr "جهة الاتصال"
+
+msgid "Added by Wakeel"
+msgstr "أضافها وكيل"
+
+msgid "Document for them"
+msgstr "مستند له"
+
+msgid "E-mail them"
+msgstr "راسله بالبريد"
+
+msgid "Task about them"
+msgstr "مهمة تخصّه"
+
+msgid "Open tasks"
+msgstr "مهام مفتوحة"
+
+msgid "Last contact"
+msgstr "آخر تواصل"
+
+msgid "No documents for this contact yet."
+msgstr "لا مستندات لجهة الاتصال هذه بعد."
+
+msgid "No tasks about this contact."
+msgstr "لا مهام تخص جهة الاتصال هذه."
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 
@@ -8863,12 +8955,3 @@ msgstr "اكتب خطاب تعريف بالراتب على ورقنا المرو
 
 #~ msgid "New letter or certificate"
 #~ msgstr "خطاب أو شهادة جديدة"
-
-msgid ""
-"Namecheap Private Email does not accept the normal mailbox password here. In "
-"its webmail open Settings, Third-party apps, press \"Create an app "
-"password\", and type that password instead."
-msgstr ""
-"لا يقبل Namecheap Private Email كلمة مرور الصندوق العادية هنا. افتح بريدك على "
-"الويب، ثم الإعدادات، ثم Third-party apps، واضغط \"Create an app password\"، "
-"واكتب كلمة المرور التي ينشئها بدلاً منها."

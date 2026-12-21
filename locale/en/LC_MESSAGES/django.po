@@ -6919,3 +6919,13 @@ msgstr "The suggestion did not work. Please try again."
 
 msgid "ابحث عن لغة"
 msgstr "Search for a language"
+
+msgid "مهام تلقائية"
+msgstr "Automatic tasks"
+
+msgid ""
+"ينشئ وكيل مهمة من تلقاء نفسه عند الحاجة: متابعة مستند أُرسل إلى جهة اتصال، "
+"وتجديد أصل يقترب موعده."
+msgstr ""
+"Wakeel adds a task on its own when one is needed: following up a document "
+"sent to a contact, and renewing an asset whose date is near."

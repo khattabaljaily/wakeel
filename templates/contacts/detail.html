@@ -10,6 +10,17 @@
     <button type="submit" class="btn btn-outline-danger" aria-label="{% translate 'Delete' %}"><i class="bi bi-trash"></i></button></form>{% endif %}
 {% endblock %}
 {% block content %}
+{% if can_edit %}<div class="d-flex flex-wrap gap-2 mb-3">{# everything for this contact starts here and comes back to this page #}
+  <a class="btn btn-primary" href="{% url 'documents:new' 'letter' %}?contact={{ contact.pk }}"><i class="bi bi-file-earmark-text"></i> {% translate "Document for them" %}</a>
+  {% if contact.email %}{% if has_mailbox %}<a class="btn btn-light border" href="{% url 'mail:compose' %}?to={{ contact.email|urlencode }}"><i class="bi bi-envelope"></i> {% translate "E-mail them" %}</a>
+  {% else %}<a class="btn btn-light border" href="mailto:{{ contact.email }}"><i class="bi bi-envelope"></i> {% translate "E-mail them" %}</a>{% endif %}{% endif %}
+  <a class="btn btn-light border" href="{% url 'tasks:new' %}?contact={{ contact.pk }}"><i class="bi bi-check2-square"></i> {% translate "Task about them" %}</a>
+</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-sm-4"><div class="wk-card h-100"><div class="wk-card-body"><div class="small-muted">{% translate "Documents" %}</div><div class="fs-4 fw-bold">{{ documents_total }}</div></div></div></div>
+  <div class="col-sm-4"><div class="wk-card h-100"><div class="wk-card-body"><div class="small-muted">{% translate "Open tasks" %}</div><div class="fs-4 fw-bold">{{ open_tasks|length }}</div></div></div></div>
+  <div class="col-sm-4"><div class="wk-card h-100"><div class="wk-card-body"><div class="small-muted">{% translate "Last contact" %}</div><div class="fs-4 fw-bold" dir="ltr">{% with interactions.0 as last %}{% if last %}{{ last.date|date:"Y-m-d" }}{% else %}—{% endif %}{% endwith %}</div></div></div></div>
+</div>
 <div class="wk-card mb-3"><div class="wk-card-head"><h2>{% translate "How to reach them" %}</h2></div><div class="wk-card-body">
   {% if contact.email or contact.phone or contact.address or contact.notes %}<dl class="row mb-0">
     {% if contact.email %}<dt class="col-sm-3">{% translate "E-mail" %}</dt><dd class="col-sm-9"><a href="mailto:{{ contact.email }}" dir="ltr">{{ contact.email }}</a></dd>{% endif %}
@@ -19,11 +30,30 @@
   </dl>{% else %}<p class="small-muted mb-0">{% translate "No details yet." %}</p>{% endif %}
 </div></div>
 
+<div class="row g-3 mb-3">
+<div class="col-lg-6"><div class="wk-card h-100"><div class="wk-card-head"><h2>{% translate "Documents" %}</h2>{% if documents_total > documents|length %}<span class="small-muted">{{ documents|length }} / {{ documents_total }}</span>{% endif %}</div>
+  <div class="list-group list-group-flush">{% for d in documents %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between gap-2" href="{% if can_edit %}{% url 'documents:edit' d.pk %}{% else %}{% url 'documents:print' d.pk %}{% endif %}">
+      <span class="text-truncate" dir="auto"><i class="bi bi-file-earmark-text"></i> {{ d.title }}</span>
+      <span class="text-nowrap">{% if d.revoked_at %}<span class="badge text-bg-secondary">{% translate "Cancelled" %}</span>{% elif d.status != 'approved' %}<span class="badge text-bg-warning">{{ d.get_status_display }}</span>{% endif %} <span class="small-muted" dir="ltr">{{ d.doc_date|date:"Y-m-d" }}</span></span></a>
+  {% empty %}<div class="p-3 small-muted">{% translate "No documents for this contact yet." %}</div>{% endfor %}</div></div></div>
+<div class="col-lg-6"><div class="wk-card h-100"><div class="wk-card-head"><h2>{% translate "Tasks" %}</h2></div>
+  <div class="list-group list-group-flush">{% for tk in open_tasks %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between gap-2" href="{% url 'tasks:detail' tk.pk %}">
+      <span class="text-truncate" dir="auto">{% if tk.auto_key %}<i class="bi bi-magic" title="{% translate 'Added by Wakeel' %}"></i> {% endif %}{{ tk.title }}</span>
+      <span class="text-nowrap">{% if tk.is_overdue %}<span class="badge text-bg-danger">{% translate "Overdue" %}</span>{% endif %} {% if tk.due_date %}<span class="small-muted" dir="ltr">{{ tk.due_date|date:"Y-m-d" }}</span>{% endif %}</span></a>
+  {% endfor %}{% for tk in done_tasks %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between gap-2 text-body-secondary" href="{% url 'tasks:detail' tk.pk %}">
+      <span class="text-truncate text-decoration-line-through" dir="auto">{{ tk.title }}</span><i class="bi bi-check2"></i></a>
+  {% endfor %}{% if not open_tasks and not done_tasks %}<div class="p-3 small-muted">{% translate "No tasks about this contact." %}</div>{% endif %}</div></div></div>
+</div>
+
 <div class="wk-card"><div class="wk-card-head"><h2>{% translate "History" %}</h2></div>
   <div class="list-group list-group-flush">{% for i in interactions %}
     <div class="list-group-item d-flex justify-content-between gap-2">
       <div><div class="fw-semibold">{{ i.get_kind_display }} · <span dir="ltr">{{ i.date|date:"Y-m-d" }}</span> <span class="small-muted fw-normal" dir="auto">{{ i.author.first_name|default:i.author.email }}</span></div>
-        <div dir="auto">{{ i.body|linebreaksbr }}</div></div>
+        <div dir="auto">{{ i.body|linebreaksbr }}</div>
+        {% if i.document %}<a class="small" href="{% if can_edit %}{% url 'documents:edit' i.document.pk %}{% else %}{% url 'documents:print' i.document.pk %}{% endif %}" dir="auto"><i class="bi bi-paperclip"></i> {{ i.document.title }}</a>{% endif %}</div>
       {% if can_edit %}{% if can_manage or i.author_id == request.user.pk %}<form method="post" action="{% url 'contacts:log_delete' i.pk %}" data-confirm="{% translate 'This line will be removed from the history.' %}" data-confirm-yes="{% translate 'Remove' %}">{% csrf_token %}
         <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="{% translate 'Remove' %}"><i class="bi bi-x-lg"></i></button></form>{% endif %}{% endif %}
     </div>

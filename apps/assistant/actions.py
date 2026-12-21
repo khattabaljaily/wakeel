@@ -235,6 +235,18 @@ def _ask_run(request, clean, expected):
 
 
 # ── tasks, notes, contacts ───────────────────────────────────────────────────────────────────────────────────────────
+def _contact(params):
+    """(id, name) of the contact named by "contact_id", or (None, '') when none was given. Only this company's own."""
+    from apps.contacts.models import Contact
+    raw = str(params.get('contact_id') or '').strip()
+    if not raw:
+        return None, ''
+    contact = Contact.objects.filter(pk=int(raw)).first() if raw.isdigit() else None
+    if contact is None:
+        raise Invalid(f'There is no contact with id {raw} in this company. Use search_contacts to find the right id, or leave "contact_id" empty.')
+    return contact.pk, contact.name
+
+
 def _task_validate(params, request):
     from apps.accounts.models import User
     title = _text(params, 'title', 200, required=True)
@@ -250,7 +262,9 @@ def _task_validate(params, request):
     email = str(params.get('assignee_email') or '').strip().lower()
     if email and not User.objects.filter(email__iexact=email, memberships__company=request.company, memberships__role__in=WORKERS).exists():
         raise Invalid(f'{email} is not a member of this company who can do tasks. Leave "assignee_email" empty or ask the person.')
-    return {'title': title, 'details': _text(params, 'details', 2000), 'priority': priority, 'due_date': due, 'assignee_email': email}
+    contact_id, contact_name = _contact(params)
+    return {'title': title, 'details': _text(params, 'details', 2000), 'priority': priority, 'due_date': due, 'assignee_email': email,
+            'contact_id': contact_id, 'contact_name': contact_name}
 
 
 def _task_describe(clean):
@@ -262,6 +276,8 @@ def _task_describe(clean):
         rows.append((_('due date'), clean['due_date']))
     if clean['assignee_email']:
         rows.append((_('assignee'), clean['assignee_email']))
+    if clean.get('contact_name'):
+        rows.append((_('contact'), clean['contact_name']))
     return rows
 
 
@@ -271,7 +287,8 @@ def _task_run(request, clean, expected):
     from apps.tasks.views import _tell_assignee
     assignee = User.objects.filter(email__iexact=clean['assignee_email']).first() if clean['assignee_email'] else None
     form = TaskForm({'title': clean['title'], 'description': clean['details'], 'priority': clean['priority'],
-                     'due_date': clean['due_date'], 'assignee': assignee.pk if assignee else ''}, company=request.company)
+                     'due_date': clean['due_date'], 'assignee': assignee.pk if assignee else '',
+                     'contact': clean.get('contact_id') or ''}, company=request.company)
     if not form.is_valid():
         raise Invalid('; '.join(' '.join(errors) for errors in form.errors.values()))
     task = form.save(commit=False)
@@ -524,7 +541,7 @@ def _write_validate(params, request):
         raise Invalid('"kind" must be letter, certificate or document.')
     return {'kind': kind, 'document_type': _text(params, 'document_type', 200, required=True),
             'instructions': _text(params, 'instructions', 2000, required=True), 'recipient': _text(params, 'recipient', 200),
-            'language': _language(params)}
+            'language': _language(params), **dict(zip(('contact_id', 'contact_name'), _contact(params)))}
 
 
 def _write_price(clean, request):
@@ -534,8 +551,8 @@ def _write_price(clean, request):
 
 def _write_describe(clean):
     rows = [(_('Document type'), clean['document_type'])]
-    if clean['recipient']:
-        rows.append((_('To'), clean['recipient']))
+    if clean['recipient'] or clean.get('contact_name'):
+        rows.append((_('To'), clean['recipient'] or clean['contact_name']))
     return rows + [(_('Language'), dict(settings.LANGUAGES)[clean['language']]), (_('What should it say?'), clean['instructions'][:300])]
 
 
@@ -546,7 +563,8 @@ def _write_run(request, clean, expected):
     try:
         job = jobs.queue_letterhead(request.company, request.user, expected, doc_kind=clean['kind'],
                                     category=Document.DEFAULT_CATEGORY[clean['kind']], language=clean['language'],
-                                    doc_type=clean['document_type'], recipient=clean['recipient'],
+                                    doc_type=clean['document_type'], recipient=clean['recipient'] or clean.get('contact_name', '')[:200],
+                                    contact_id=clean.get('contact_id'),
                                     instructions=clean['instructions'], status=_status_for_new(request))
     except (charging.InsufficientCredits, charging.PriceChanged) as exc:
         raise _refused(exc)

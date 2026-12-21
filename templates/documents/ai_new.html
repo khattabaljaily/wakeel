@@ -12,7 +12,8 @@
       <div class="col-12">{% include "_field.html" with field=form.doc_type %}</div>
       <div class="col-md-6">{% include "_field.html" with field=form.category %}</div>
       <div class="col-md-6">{% include "_field.html" with field=form.language %}</div>
-      <div class="col-12">{% include "_field.html" with field=form.recipient %}</div>
+      <div class="col-md-6">{% include "_field.html" with field=form.contact %}</div>
+      <div class="col-md-6">{% include "_field.html" with field=form.recipient %}</div>
       <div class="col-12">{% include "_field.html" with field=form.instructions %}</div>
     </div>
     <datalist id="template-names">{% for n in template_names %}<option value="{{ n }}">{% endfor %}</datalist>

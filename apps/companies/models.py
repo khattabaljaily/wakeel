@@ -142,6 +142,8 @@ class Company(models.Model):
     # When on, a document written by a member must be approved by the owner or an administrator before it can be printed,
     # downloaded or sent.
     documents_need_approval = models.BooleanField(_('المستندات تحتاج اعتماداً'), default=False)
+    auto_tasks = models.BooleanField(_('مهام تلقائية'), default=True, help_text=_(
+        'ينشئ وكيل مهمة من تلقاء نفسه عند الحاجة: متابعة مستند أُرسل إلى جهة اتصال، وتجديد أصل يقترب موعده.'))
     # The letterhead (an image; a PDF is turned into its first page) in the main language, kept encrypted. Letterheads in other
     # languages are `identity.LetterheadVariant` rows.
     letterhead = models.ImageField(_('الورق الرسمي'), upload_to=upload_letterhead, storage=private_storage, blank=True)

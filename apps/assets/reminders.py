@@ -45,6 +45,23 @@ def refresh():
     return read
 
 
+def renewal_tasks(today=None):
+    """Tie the assets to the tasks: a renewal task for every asset whose date is near (once per date, when the company keeps
+    automatic tasks on), and the tasks of earlier dates closed once an asset carries a later date or renews by itself.
+    Returns the number of tasks made."""
+    from apps.core import links
+    today = today or timezone.localdate()
+    made = 0
+    near = Asset.all_companies.filter(expiry_date__isnull=False, auto_renew=False,
+                                      expiry_date__lte=today + datetime.timedelta(days=links.RENEWAL_TASK_DAYS))
+    for asset in near.select_related('company', 'responsible'):
+        made += bool(links.renewal_task(asset, today))
+    open_ones = Asset.all_companies.filter(tasks__auto_key__startswith='asset:', tasks__completed_at__isnull=True).distinct()
+    for asset in open_ones.select_related('company'):
+        links.close_renewal_tasks(asset)
+    return made
+
+
 def send_due(today=None):
     """Send what is due. Returns the number of notifications made. A stage is marked as sent only when somebody was told,
     so a failure is retried the next day."""

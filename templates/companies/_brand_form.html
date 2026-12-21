@@ -133,6 +133,10 @@
             {{ form.documents_need_approval }} <label class="form-check-label" for="{{ form.documents_need_approval.id_for_label }}">{{ form.documents_need_approval.label }}</label>
             <div class="form-text">{% translate "A document written by a member waits for the owner or an administrator before it can be printed or sent." %}</div>
         </div>
+        <div class="form-check form-switch mb-3">
+            {{ form.auto_tasks }} <label class="form-check-label" for="{{ form.auto_tasks.id_for_label }}">{{ form.auto_tasks.label }}</label>
+            <div class="form-text">{{ form.auto_tasks.help_text }}</div>
+        </div>
         <a href="{% url 'identity:letterheads' %}" class="btn btn-outline-primary"><i class="bi bi-file-earmark-richtext"></i> {% translate "Letterheads" %}</a>
     </div>
 </div></div>

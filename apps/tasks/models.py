@@ -32,6 +32,15 @@ class Task(CompanyScopedModel):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name='+', editable=False)
     completed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    # What the task is about, so it shows where the work is (the contact's page, the document, the asset) and back.
+    contact = models.ForeignKey('contacts.Contact', null=True, blank=True, on_delete=models.SET_NULL, related_name='tasks',
+                                verbose_name=_('contact'))
+    document = models.ForeignKey('documents.Document', null=True, blank=True, on_delete=models.SET_NULL, related_name='tasks',
+                                 editable=False)
+    asset = models.ForeignKey('assets.Asset', null=True, blank=True, on_delete=models.SET_NULL, related_name='tasks',
+                              editable=False)
+    # Set on a task Wakeel made on its own from an event (apps.core.links): the same event never makes it twice.
+    auto_key = models.CharField(max_length=80, blank=True, db_index=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

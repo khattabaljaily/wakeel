@@ -72,6 +72,9 @@ def _form(request, asset, title):
         if 'expiry_date' in form.changed_data:
             saved.reminded_days = None               # a renewal: the reminders start again for the new date
         saved.save()
+        if not new and ('expiry_date' in form.changed_data or 'auto_renew' in form.changed_data):
+            from apps.core import links
+            links.close_renewal_tasks(saved)
         audit.record(request, AuditEvent.ASSET_CREATED if new else AuditEvent.ASSET_CHANGED, saved.name)
         messages.success(request, _('Saved.'))
         return redirect('assets:list')

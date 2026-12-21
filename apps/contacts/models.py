@@ -44,6 +44,9 @@ class Interaction(CompanyScopedModel):
     kind = models.CharField(_('type'), max_length=10, choices=KINDS, default=NOTE)
     date = models.DateField(_('date'), default=timezone.localdate)
     body = models.TextField(_('what happened'))
+    # A document that went with it (an e-mail that carried it), so the history opens it.
+    document = models.ForeignKey('documents.Document', null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+                                 editable=False)
     author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)

@@ -10,13 +10,14 @@
     <form class="dropdown-menu dropdown-menu-end p-3" style="min-width:320px" method="post" action="{% url 'documents:email' document.pk %}" data-once>{% csrf_token %}
       <h6>{% translate "Send this document" %}</h6>
       <p class="small-muted">{% translate "It is sent as a PDF file from Wakeel, and your address is the reply address." %}</p>
-      <label class="form-label" for="mail-to">{% translate "To" %}</label><input type="email" class="form-control mb-2" id="mail-to" name="to" required autocomplete="off" dir="ltr">
+      <label class="form-label" for="mail-to">{% translate "To" %}</label><input type="email" class="form-control mb-2" id="mail-to" name="to" required autocomplete="off" dir="ltr" value="{{ document.contact.email|default:'' }}">
       <label class="form-label" for="mail-msg">{% translate "Message" %}</label><textarea class="form-control mb-2" id="mail-msg" name="message" rows="3" maxlength="1000"></textarea>
       <button type="submit" class="btn btn-primary">{% translate "Send" %}</button>
     </form></div>{% endif %}
 {% endif %}{% endblock %}
 {% block content %}
 {% if document.is_locked %}<div class="alert alert-info" role="status"><i class="bi bi-lock"></i> {% translate "This document carries a verification code, so its text is locked: a printed copy may exist. To change it, cancel it and write a new one." %}</div>{% endif %}
+{% if document.pk %}{% include "documents/_links.html" %}{% endif %}
 <div class="row g-3">
 <div class="{% if document.pk %}col-xl-7{% else %}col-12{% endif %}">
 {% if document.has_fields %}
@@ -40,6 +41,7 @@
     <div class="col-12">{% include "_field.html" with field=form.title %}</div>
     <div class="col-md-6">{% include "_field.html" with field=form.category %}</div>
     <div class="col-md-6">{% include "_field.html" with field=form.doc_type %}</div>
+    <div class="col-md-6">{% include "_field.html" with field=form.contact %}</div>
     <div class="col-md-6">{% include "_field.html" with field=form.recipient %}</div>
     <div class="col-md-6">{% include "_field.html" with field=form.language %}</div>
     <div class="col-md-6">{% include "_field.html" with field=form.doc_date %}</div>

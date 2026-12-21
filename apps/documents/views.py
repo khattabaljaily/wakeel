@@ -25,7 +25,7 @@ from apps.audit.models import AuditEvent
 from apps.brand import inuse as brand_inuse
 from apps.brand.models import BrandKit
 from apps.companies.decorators import company_required
-from apps.core import throttle
+from apps.core import links, throttle
 from apps.credits.jobs import expected_points
 from apps.identity import letterheads
 from apps.studio.designs import FONT_FAMILIES
@@ -125,7 +125,8 @@ def _editor(request, document):
     quote = jobs.quote_for([generate.FILL_SERVICE if document.has_fields else generate.CONTENT_SERVICE])
     return render(request, 'documents/edit.html', {
         'value_fields': value_fields, 'form': form, 'document': document, 'can_add_qr': can_add_qr,
-        'pdf_available': pdf_tools.available(), 'rewrite_quote': quote, 'tools': _insert_tools()})
+        'pdf_available': pdf_tools.available(), 'rewrite_quote': quote, 'tools': _insert_tools(),
+        'linked_tasks': list(document.tasks.order_by('-created_at')[:6]) if document.pk else []})
 
 
 def _insert_tools():
@@ -141,13 +142,20 @@ def _find_template(doc_type, language):
     return DocumentTemplate.objects.filter(key=DocumentTemplate.make_key(doc_type), language=language).first()
 
 
+def _contact_from(request):
+    """The contact a new document is for when it is started from the contact's page (?contact=<id>)."""
+    from apps.contacts.models import Contact
+    value = request.GET.get('contact', '')
+    return Contact.objects.filter(pk=int(value)).first() if value.isdigit() else None
+
+
 def _ai_new(request, kind):
     """Create a document with the AI: only the request is asked (type, category, language, what it should say). The
     company's template of the type is used when there is one; else the member is asked before one is made. The price of
     each action is shown on its own button and is what is charged (`expected_points_*`)."""
     form = AIDocumentForm(request.POST or None, initial={
         'doc_type': (request.GET.get('type') or '')[:200], 'category': request.GET.get('cat'),
-        'language': request.GET.get('lang') or request.LANGUAGE_CODE})
+        'language': request.GET.get('lang') or request.LANGUAGE_CODE, 'contact': _contact_from(request)})
     needs_template = ''
     if request.method == 'POST' and form.is_valid():
         data = form.cleaned_data
@@ -157,6 +165,7 @@ def _ai_new(request, kind):
         template = _find_template(doc_type, language)
         action = request.POST.get('action')
         details = dict(doc_kind=kind, category=category, language=language, doc_type=doc_type, recipient=data['recipient'],
+                       contact_id=data['contact'].pk if data.get('contact') else None,
                        instructions=data['instructions'], status=_status_for_new(request))
         if action == 'write_letterhead':
             job = jobs.queue_letterhead(request.company, request.user, expected_points(
@@ -192,7 +201,9 @@ def new(request, kind):
     category = request.GET.get('cat')
     if category not in dict(Record.CATEGORIES):
         category = Document.DEFAULT_CATEGORY[kind]
-    return _editor(request, Document(kind=kind, category=category, language=request.LANGUAGE_CODE))
+    contact = _contact_from(request)
+    return _editor(request, Document(kind=kind, category=category, language=request.LANGUAGE_CODE, contact=contact,
+                                     recipient=contact.name[:200] if contact else ''))
 
 
 @editor
@@ -428,6 +439,7 @@ def email_document(request, pk):
         messages.error(request, _('The e-mail could not be sent. Try again later.'))
         return redirect('documents:edit', pk=document.pk)
     audit.record(request, AuditEvent.DOC_EMAILED, f'Document {document.pk}', title=document.title[:100], to=to)
+    links.send_document(request.company, request.user, document, [to])
     messages.success(request, _('The document was sent to %(to)s.') % {'to': to})
     return redirect('documents:edit', pk=document.pk)
 

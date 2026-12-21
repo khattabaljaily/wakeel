@@ -40,4 +40,6 @@ def renew(asset, user=None, today=None):
                                           new_expiry=new, cost=asset.cost, currency=asset.currency, by=user)
     Asset.all_companies.filter(pk=asset.pk).update(expiry_date=new, reminded_days=None)
     asset.expiry_date, asset.reminded_days = new, None
+    from apps.core import links
+    links.close_renewal_tasks(asset)
     return log

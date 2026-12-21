@@ -103,12 +103,9 @@ def _menu():
 
 
 def _company_facts(company):
-    language = company.main_language or 'ar'
-    facts = (('name', company.name_for(language) or company.name), ('phone', company.phone),
-             ('e-mail', company.official_email or company.email), ('website', company.website),
-             ('address', company.address_for(language)), ('commercial register', company.cr_number),
-             ('tax number', company.tax_number), ('currency', company.currency))
-    return client.wrap_untrusted('company details', '\n'.join(f'{k}: {v}' for k, v in facts if v))
+    """Who the company is and how it speaks: the same picture every AI service of Wakeel gets (apps.companies.profile)."""
+    from apps.companies import profile
+    return profile.block(company)
 
 
 def _search_contacts(query):
@@ -118,7 +115,8 @@ def _search_contacts(query):
     words = [v for w in str(query or '').split()[:6] for v in _variants(w)]
     if words:
         rows = rows.filter(Q(*[Q(**{f'{f}__icontains': w}) for f in ('name', 'organization', 'email', 'phone') for w in words], _connector=Q.OR))
-    lines = [f'{c.name} ({"; ".join(str(v) for v in (c.get_kind_display(), c.organization, c.job_title, c.email, c.phone) if v)})' for c in rows[:15]]
+    lines = [f'id {c.pk}: {c.name} ({"; ".join(str(v) for v in (c.get_kind_display(), c.organization, c.job_title, c.email, c.phone) if v)})'
+             for c in rows[:15]]
     return client.wrap_untrusted('contacts', '\n'.join(lines)) if lines else 'No contact matches.'
 
 
@@ -156,12 +154,12 @@ Menu (write these names exactly as here): {_menu()}.
 Never show the person internal words: action names, parameter names or ids.
 
 Actions (params):
-- write_document: a finished official document printed on the company letterhead (letter, certificate, contract, quotation, invoice, minutes, any type). kind (letter | certificate | document), document_type (its name, e.g. خطاب تعريف بالراتب), instructions (every fact the person gave and what it should say), recipient, language. Use it when they want the document itself; for a quick draft or an e-mail, just write it in the chat.
+- write_document: a finished official document printed on the company letterhead (letter, certificate, contract, quotation, invoice, minutes, any type). kind (letter | certificate | document), document_type (its name, e.g. خطاب تعريف بالراتب), instructions (every fact the person gave and what it should say), recipient, language, contact_id (optional: when it is for someone in the contacts, from search_contacts; their details are then used and the document appears on their page). Use it when they want the document itself; for a quick draft or an e-mail, just write it in the chat.
 - design_identity: element (logo, business_card, letterhead, envelope, invoice, receipt, file_jacket, email_signature, social_kit, pattern, guidelines, deck_template, logo_variants, favicon), quality (standard | premium), style (empty = the designer chooses; geometry | minimal | colour | logo), note (their taste and what to avoid); for business_card and email_signature also name, title, phone, email.
 - make_presentation: topic (what it is about, the goal, the facts and figures to use), slides (5-20, default 10), language (one of: {languages}), quality (standard | premium | ultra; premium by default, ultra = the best and the most expensive), audience, tone, document_id (optional: build it from a library document).
 - document_service: service (translate | summarize | extract_data | to_word | read_text), document_id, language (translate, summarize, extract_data: the language of the result; summarize and extract_data take ar or en, translate takes the ISO code of any world language, e.g. fr, th, ur), option (standard | formatted | premium: formatted = a PDF, premium = the original design; to_word has standard | premium; extract_data and read_text only standard), length (summaries: short | medium | detailed), source_language (optional).
 - ask_document: document_id, question (what the person wants to know from inside the document: a date, an amount, a clause). Use it when search_documents does not already show the answer; it reads the document itself, costs a little, and the answer is saved as a note. If search_documents already shows the answer (type, issuer, reference, dates, note), just answer.
-- create_task: title, details, priority (low | normal | high), due_date (YYYY-MM-DD), assignee_email (a member of the company who can do tasks; leave empty if not sure).
+- create_task: title, details, priority (low | normal | high), due_date (YYYY-MM-DD), assignee_email (a member of the company who can do tasks; leave empty if not sure), contact_id (optional: the contact it is about, from search_contacts).
 - create_note: title, text, remind_at (YYYY-MM-DDTHH:MM, in the person's own time; optional).
 - create_contact: name, type (client | supplier | partner | other), company (the contact's own firm), job_title, email, phone, notes.
 - make_content_plan: month (YYYY-MM: this month or one of the next three), platforms (list from facebook | instagram | tiktok; default facebook and instagram), posts_per_week (2, 3, 4, 5, 6, 7 or 10; default 4), brief (offers, occasions, products to focus on; optional), document_id (optional: build the plan from a library document such as a catalogue or an offer; reading it is free).

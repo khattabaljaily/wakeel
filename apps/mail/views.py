@@ -425,8 +425,20 @@ def compose(request):
     except MailError as exc:
         return failed(str(exc))
     audit.record(request, AuditEvent.MAIL_SENT, account.address, to=', '.join(to)[:200], files=len(attachments), template=bool(template))
+    _leave_marks(request, to + cc + bcc, values['subject'], request.POST.getlist('doc'))
     messages.success(request, _('The message was sent.'))
     return JsonResponse({'ok': True, 'url': reverse('mail:box')}) if modal else redirect('mail:box')
+
+
+def _leave_marks(request, addresses, subject, doc_ids):
+    """The message goes in the history of the contacts it was sent to; a document it carried gets its follow-up task."""
+    from apps.core import links
+    from apps.documents.models import Document
+    documents = list(Document.objects.filter(pk__in=[int(i) for i in doc_ids if str(i).isdigit()][:MAX_DOCS]))
+    contacts = links.log_email(request.company, request.user, addresses, subject, documents) or []
+    for document in documents:
+        for contact in contacts:
+            links.follow_up(request.company, request.user, document, contact)
 
 
 def _company_attachments(request, doc_ids, rec_ids):

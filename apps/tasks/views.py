@@ -39,12 +39,14 @@ def _tell_assignee(request, task):
 
 
 def _can_delete(request, task):
-    return request.membership.can_manage or task.created_by_id == request.user.pk
+    # A task Wakeel added on its own (no author) may be deleted by the person it was given to as well.
+    return (request.membership.can_manage or task.created_by_id == request.user.pk
+            or bool(task.auto_key and task.assignee_id == request.user.pk))
 
 
 def _list_context(request, form):
     view = request.GET.get('show', 'open')
-    tasks = Task.objects.select_related('assignee')
+    tasks = Task.objects.select_related('assignee', 'contact')
     counts = {'open': tasks.exclude(status=Task.DONE).count(), 'mine': tasks.filter(assignee=request.user).exclude(status=Task.DONE).count(),
               'done': tasks.filter(status=Task.DONE).count()}
     if view == 'mine':
@@ -64,12 +66,32 @@ def task_list(request):
     return render(request, 'tasks/list.html', _list_context(request, TaskForm(company=request.company)))
 
 
+def _initial(request):
+    """A task started from another page: from a contact (?contact=), a document (?document=) or an asset (?asset=)."""
+    from apps.assets.models import Asset
+    from apps.contacts.models import Contact
+    from apps.documents.models import Document
+    initial = {}
+    get = {key: request.GET.get(key, '') for key in ('contact', 'document', 'asset')}
+    if get['contact'].isdigit() and (contact := Contact.objects.filter(pk=int(get['contact'])).first()):
+        initial['contact'] = contact.pk
+    if get['document'].isdigit() and (document := Document.objects.filter(pk=int(get['document'])).first()):
+        initial.update(document_id=document.pk, title=(_('Follow up “%(title)s”') % {'title': document.title})[:200])
+        if document.contact_id and 'contact' not in initial:
+            initial['contact'] = document.contact_id
+    if get['asset'].isdigit() and (asset := Asset.objects.filter(pk=int(get['asset'])).first()):
+        initial.update(asset_id=asset.pk, title=(_('Renew “%(name)s”') % {'name': asset.name})[:200], due_date=asset.expiry_date,
+                       assignee=asset.responsible_id)
+    return initial
+
+
 @_editor
 def new(request):
-    form = TaskForm(request.POST or None, company=request.company)
+    form = TaskForm(request.POST or None, company=request.company, initial=_initial(request) if request.method == 'GET' else None)
     if request.method == 'POST' and form.is_valid():
         task = form.save(commit=False)
         task.company, task.created_by = request.company, request.user
+        task.document, task.asset = form.linked()
         task.save()
         audit.record(request, 'task.created', task.title)
         _tell_assignee(request, task)
@@ -95,7 +117,7 @@ def edit(request, pk):
 
 @_member
 def detail(request, pk):
-    task = get_object_or_404(Task.objects.select_related('assignee', 'created_by'), pk=pk)
+    task = get_object_or_404(Task.objects.select_related('assignee', 'created_by', 'contact', 'document', 'asset'), pk=pk)
     return render(request, 'tasks/detail.html', {
         'task': task, 'attachments': task.attachments.all(), 'comments': task.comments.select_related('author'),
         'statuses': Task.STATUSES, 'can_edit': request.membership.can_edit, 'can_delete': _can_delete(request, task),

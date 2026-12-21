@@ -13,3 +13,4 @@ class Command(BaseCommand):
         if not options['no_check']:
             self.stdout.write(f'{reminders.refresh()} end dates read.')
         self.stdout.write(f'{reminders.send_due()} notifications made.')
+        self.stdout.write(f'{reminders.renewal_tasks()} renewal tasks made.')

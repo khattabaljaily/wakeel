@@ -11,6 +11,7 @@ from django.utils.translation import gettext as _
 from apps.ai import client
 from apps.ai.client import UNTRUSTED_NOTE, AIError, wrap_untrusted
 from apps.ai.lessons import lessons
+from apps.companies import profile as company_profile
 
 logger = logging.getLogger(__name__)
 MAX_INSTRUCTIONS = 2000
@@ -231,10 +232,11 @@ def fill_design(job, document, template, company, instructions):
     from . import studio_page
     names = studio_page.names(template.fields_source)
     prompt = (f'Language: {LANGUAGE_NAMES.get(template.language, "English")}\nCompany: {company.name_for(template.language)}\n'
-              f'Addressed to: {document.recipient or "not given"}\nBlanks:\n' + '\n'.join(f'- {n}' for n in names) + '\n\n'
+              + company_profile.block(company, template.language, document.contact, with_voice=False)
+              + f'Addressed to: {document.recipient or "not given"}\nBlanks:\n' + '\n'.join(f'- {n}' for n in names) + '\n\n'
               + 'The text of the document, with its blanks, for context:\n' + _context_text(template.fields_source) + '\n\n'
               + wrap_untrusted('subscriber details', (instructions or '')[:MAX_INSTRUCTIONS]))
-    data = _call(job, FILL_SYSTEM, prompt, FILL_SCHEMA, effort='medium')
+    data = _call(job, FILL_SYSTEM + company_profile.FACTS_NOTE, prompt, FILL_SCHEMA, effort='medium')
     values = _values_from(type('R', (), {'data': data}), names)
     if not any(values.values()):
         raise AIError(_('The details could not be read. You were not charged; please try again.'), 'no values', retry=True)
@@ -246,10 +248,11 @@ def fill_design(job, document, template, company, instructions):
 def write_from_template(job, document, template, company, instructions):
     """Fill `document` from a text template (subject and body with blanks)."""
     prompt = (f'Language: {LANGUAGE_NAMES.get(template.language, "English")}\nCompany: {company.name_for(template.language)}\n'
-              f'Addressed to: {document.recipient or "not given"}\n\n'
+              + company_profile.block(company, template.language, document.contact)
+              + f'Addressed to: {document.recipient or "not given"}\n\n'
               f'The template:\nSubject: {template.subject}\n{template.body}\n\n'
               + wrap_untrusted('subscriber details', (instructions or '')[:MAX_INSTRUCTIONS]))
-    data = _call(job, CONTENT_SYSTEM, prompt, SCHEMA, effort='medium')
+    data = _call(job, CONTENT_SYSTEM + company_profile.FACTS_NOTE, prompt, SCHEMA, effort='medium')
     body = str(data.get('body', '')).strip()
     if not body:
         raise AIError(_('The text could not be read. You were not charged; please try again.'), 'empty body', retry=True)
@@ -261,9 +264,10 @@ def write_from_template(job, document, template, company, instructions):
 def write_on_letterhead(job, document, company, instructions):
     """Write a document straight onto the letterhead: no template is made or needed."""
     prompt = (f'Language: {LANGUAGE_NAMES.get(document.language, "English")}\nCompany: {company.name_for(document.language)}\n'
-              f'Document: {document.doc_type}\nAddressed to: {document.recipient or "not given"}\n\n'
+              + company_profile.block(company, document.language, document.contact)
+              + f'Document: {document.doc_type}\nAddressed to: {document.recipient or "not given"}\n\n'
               + wrap_untrusted('subscriber details', (instructions or '')[:MAX_INSTRUCTIONS]))
-    data = _call(job, LETTERHEAD_SYSTEM + lessons('documents'), prompt, SCHEMA, effort='medium')
+    data = _call(job, LETTERHEAD_SYSTEM + company_profile.FACTS_NOTE + lessons('documents'), prompt, SCHEMA, effort='medium')
     body = str(data.get('body', '')).strip()
     if not body:
         raise AIError(_('The text could not be read. You were not charged; please try again.'), 'empty body', retry=True)

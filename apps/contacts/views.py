@@ -82,8 +82,15 @@ def _can_delete(request, contact):
 @_member
 def detail(request, pk):
     contact = get_object_or_404(Contact, pk=pk)
+    from apps.mail.models import MailAccount
+    from apps.tasks.models import Task
+    tasks = contact.tasks.select_related('assignee')
+    open_tasks = sorted(tasks.exclude(status=Task.DONE), key=lambda t: (t.due_date is None, t.due_date, t.created_at))
     return render(request, 'contacts/detail.html', {
-        'contact': contact, 'interactions': contact.interactions.select_related('author'), 'form': InteractionForm(),
+        'contact': contact, 'interactions': contact.interactions.select_related('author', 'document'), 'form': InteractionForm(),
+        'documents': list(contact.documents.order_by('-created_at')[:12]), 'documents_total': contact.documents.count(),
+        'open_tasks': open_tasks, 'done_tasks': list(tasks.filter(status=Task.DONE).order_by('-completed_at')[:5]),
+        'has_mailbox': MailAccount.objects.exists(),
         'can_edit': request.membership.can_edit, 'can_manage': request.membership.can_manage,
         'can_delete': _can_delete(request, contact)})
 

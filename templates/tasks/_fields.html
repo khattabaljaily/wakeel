@@ -1,6 +1,7 @@
 {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
 <div class="row">
-  {% for field in form %}{% if field.name != 'description' %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% for field in form.visible_fields %}{% if field.name != 'description' %}
   <div class="col-md-6 mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
     {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
   {% endif %}{% endfor %}

@@ -56,6 +56,9 @@ def write_document(job):
     with company_context(company):
         document = Document(company=company, kind=p['doc_kind'], category=p['category'], language=p['language'], doc_type=p['doc_type'],
                             title=p['doc_type'][:200], recipient=p['recipient'], created_by=job.created_by, status=p['status'])
+        if p.get('contact_id'):
+            from apps.contacts.models import Contact
+            document.contact = Contact.objects.filter(pk=p['contact_id']).first()      # deleted meanwhile: written without
         template = DocumentTemplate.objects.filter(pk=p['template_id']).first() if p.get('template_id') else None
         if p.get('letterhead'):
             job.set_progress(40, 'Writing the document')

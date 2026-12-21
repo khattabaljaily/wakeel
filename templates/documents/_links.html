@@ -1,0 +1,8 @@
+{% load i18n %}{# What this document is tied to: the contact it is for and the tasks about it (apps.core.links). #}
+<div class="wk-card mb-3"><div class="wk-card-body d-flex flex-wrap align-items-center gap-2">
+  <span class="small-muted"><i class="bi bi-link-45deg"></i> {% translate "Linked to" %}</span>
+  {% if document.contact %}<a class="badge text-bg-light border text-decoration-none" href="{% url 'contacts:detail' document.contact.pk %}" dir="auto"><i class="bi bi-person"></i> {{ document.contact.name }}</a>
+  {% else %}<span class="small-muted">{% translate "No contact" %}</span>{% endif %}
+  {% for t in linked_tasks %}<a class="badge {% if t.is_done %}text-bg-success{% elif t.is_overdue %}text-bg-danger{% else %}text-bg-warning{% endif %} text-decoration-none" href="{% url 'tasks:detail' t.pk %}" dir="auto"><i class="bi bi-check2-square"></i> {{ t.title|truncatechars:50 }}</a>{% endfor %}
+  <a class="btn btn-sm btn-light ms-auto" href="{% url 'tasks:new' %}?document={{ document.pk }}{% if document.contact %}&contact={{ document.contact.pk }}{% endif %}"><i class="bi bi-plus-lg"></i> {% translate "Follow-up task" %}</a>
+</div></div>

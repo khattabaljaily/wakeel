@@ -79,6 +79,7 @@ class CompanyForm(BilingualMixin, forms.ModelForm):
             'website', 'phone', 'whatsapp', 'facebook_page', 'instagram_handle', 'tiktok_handle',
             # The official details (documents section): the name and address in the main language, registration, contact.
             'main_language', 'legal_name', 'address', 'cr_number', 'tax_number', 'official_email', 'documents_need_approval',
+            'auto_tasks',
         ]
         widgets = {
             'description': forms.Textarea(attrs={'rows': 3}),
@@ -92,6 +93,7 @@ class CompanyForm(BilingualMixin, forms.ModelForm):
             'dos': forms.Textarea(attrs={'rows': 2}),
             'donts': forms.Textarea(attrs={'rows': 2}),
             'logo': forms.FileInput(attrs={'accept': 'image/*'}),
+            **{f: forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}) for f in ('documents_need_approval', 'auto_tasks')},
             **{f: forms.TextInput(attrs={'type': 'color'}) for f in COLOR_FIELDS},
         }
 

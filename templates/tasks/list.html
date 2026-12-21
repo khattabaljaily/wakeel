@@ -25,7 +25,7 @@
         {% if t.priority == 'high' %}<span class="badge text-bg-warning">{{ t.get_priority_display }}</span>{% endif %}
         <span class="badge {% if t.is_done %}text-bg-success{% elif t.status == 'doing' %}text-bg-primary{% else %}text-bg-light border{% endif %}">{{ t.get_status_display }}</span>
       </span></div>
-    <div class="small opacity-75" dir="auto">{% if t.assignee %}{{ t.assignee.first_name|default:t.assignee.email }}{% else %}{% translate "Nobody yet" %}{% endif %}{% if t.due_date %} · <span dir="ltr">{{ t.due_date|date:"Y-m-d" }}</span>{% endif %}</div>
+    <div class="small opacity-75" dir="auto">{% if t.assignee %}{{ t.assignee.first_name|default:t.assignee.email }}{% else %}{% translate "Nobody yet" %}{% endif %}{% if t.due_date %} · <span dir="ltr">{{ t.due_date|date:"Y-m-d" }}</span>{% endif %}{% if t.contact %} · <i class="bi bi-person"></i> {{ t.contact.name }}{% endif %}{% if t.auto_key %} · <i class="bi bi-magic" title="{% translate 'Added by Wakeel' %}"></i>{% endif %}</div>
   </a>
   {% empty %}<div class="p-4 text-center small-muted">{% translate "No tasks here." %}</div>{% endfor %}
 </div></div>

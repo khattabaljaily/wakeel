@@ -26,6 +26,9 @@ class Document(CompanyScopedModel):
     doc_type = models.CharField(_('document type'), max_length=200, blank=True)   # "Experience certificate": free text
     title = models.CharField(_('title'), max_length=200)
     recipient = models.CharField(_('to'), max_length=200, blank=True)
+    # Who it is for, from the company's contacts book: the AI writes with their details and the document shows on their page.
+    contact = models.ForeignKey('contacts.Contact', null=True, blank=True, on_delete=models.SET_NULL, related_name='documents',
+                                verbose_name=_('contact'))
     language = models.CharField(_('language'), max_length=8, choices=settings.LANGUAGES, default='en')
     doc_date = models.DateField(_('date'), default=timezone.localdate)
     # The product keeps no stamp or signature: a document that must be checked carries a QR that opens it (see verify.py).

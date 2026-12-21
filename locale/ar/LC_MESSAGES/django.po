@@ -9217,6 +9217,19 @@ msgid ""
 "the company."
 msgstr "يصلك هذا الملخص أول كل شهر لأنك تدير الشركة."
 
+msgid "It was already marked as paid."
+msgstr "كانت مُعلَّمة مدفوعةً من قبل."
+
+msgid "It was already marked as not paid."
+msgstr "كانت مُعلَّمة غير مدفوعة من قبل."
+
+msgid "Marked as not paid after all: %(title)s"
+msgstr "أُعيدت إلى غير مدفوعة: %(title)s"
+
+msgid ""
+"What this work was for was deleted before it finished. You were not charged."
+msgstr "حُذف ما كان هذا العمل له قبل أن ينتهي. لم يُخصم منك شيء."
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 

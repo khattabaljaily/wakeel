@@ -13,7 +13,7 @@ def company(name, **kw):
              cr_number='12345', tax_number='999')
     d.update(kw)
     c = Company.objects.filter(name=name).first() or Company.objects.create(name=name, **d)
-    try: operators.assign(c)
+    try: operators.assign(c, 'QA'); c.save()
     except Exception as e: print('operator', e)
     Wallet.objects.get_or_create(company=c, defaults={'balance': 5_000_000})
     return c

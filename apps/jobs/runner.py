@@ -13,6 +13,7 @@ import time
 import traceback
 
 from django.conf import settings
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import close_old_connections, transaction
 from django.db.models import Q
 from django.utils import timezone, translation
@@ -96,6 +97,12 @@ def _run(job):
     except (AIError, social.PublishError) as exc:  # messages written for the user
         job.status, job.error = Job.Status.FAILED, str(exc)
         job.error_detail = getattr(exc, 'detail', '')
+    except ObjectDoesNotExist:
+        # What the work was for (a file, a post, a plan...) was deleted while it waited: a plain failure, refunded below,
+        # not an error for the support team. The detail stays on the job for whoever looks.
+        logger.warning('Job %s: what it was for no longer exists', job.pk)
+        job.status, job.error = Job.Status.FAILED, _('What this work was for was deleted before it finished. You were not charged.')
+        job.error_detail = traceback.format_exc()[-4000:]
     except Exception as exc:  # the worker must survive any single job
         logger.exception('Job %s failed', job.pk)
         job.status, job.error = Job.Status.FAILED, _('حدث خطأ غير متوقع، وأُبلغ فريق الدعم. حاول مرة أخرى.')

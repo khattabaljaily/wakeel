@@ -14,15 +14,18 @@ def wait(pk):
         connection.close(); a = BrandAsset.all_companies.get(pk=pk)
         if a.status in ('done', 'failed'): return a
         time.sleep(2)
-r = o.post('/app/ai/identity/create/email_signature/', {'tier': 'standard', 'name': 'سارة', 'title': 'مديرة', 'phone': '1', 'email': 's@a.kt'})
-a = wait(int(r.headers['Location'].rstrip('/').split('/')[-1])); from apps.brand.models import BrandFile; names = list(BrandFile.all_companies.filter(asset_id=a.pk).values_list('name', flat=True))
-sig = next(n for n in names if n.startswith('signature-') and n.endswith('.html') and 'embedded' not in n)
+# the designer needs the real AI: the finished signature comes from seed_brand_pieces.py
+a = BrandAsset.all_companies.filter(company=A, element='email_signature', status='done').order_by('-pk').first()
+from apps.brand.models import BrandFile; names = list(BrandFile.all_companies.filter(asset_id=a.pk).values_list('name', flat=True))
+sig = next(n for n in names if n.startswith('signature-') and n.endswith('.html'))
 r = o.post(f'/app/ai/identity/{a.pk}/signature/', {'name': sig}); connection.close()
-t = MailTemplate.all_companies.filter(company=A).order_by('-pk').first()
-print('PASS' if t and '{{body}}' in t.html and '{{logo}}' in t.html else 'FAIL', 'signature -> mail template', r.status_code, r.headers.get('Location'))
-r = o.post('/app/ai/identity/create/invoice/', {'tier': 'standard'}); a = wait(int(r.headers['Location'].rstrip('/').split('/')[-1]))
-r = o.post(f'/app/ai/identity/{a.pk}/template/', {'name': 'invoice.pdf'}); connection.close()
-job = Job.objects.order_by('-pk').first()
-print('PASS' if 'working' in (r.headers.get('Location') or '') and job.params.get('record_id') else 'FAIL', 'invoice -> template import queued', r.headers.get('Location'))
+from apps.brand.models import BrandKit
+kit = BrandKit.all_companies.get(company=A)
+print('PASS' if (kit.adopted or {}).get('email_signature', {}).get('file') == sig else 'FAIL', 'signature -> the mailbox signature', r.status_code, r.headers.get('Location'))
+from apps.core.tenancy import company_context
+from apps.brand import inuse
+with company_context(A): out = inuse.signature_html()
+print('PASS' if 'سارة' in out and '<script' not in out else 'FAIL', 'the signature sent with messages is cleaned', repr(out[:120]))
+# invoice -> document template: the studio designer needs the real AI (not live-tested here; unit tests in apps/brand)
 p = o.get('/app/ai/result/2/download/pdf/')
 print('INFO result 2 pdf', p.status_code, p.headers.get('Content-Type'))

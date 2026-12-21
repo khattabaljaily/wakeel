@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.mail import EmailMessage
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
+from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -488,12 +489,20 @@ def mark_paid(request, pk):
     if not document.is_invoice or document.revoked_at:
         raise Http404
     paid = request.POST.get('paid') == '1'
-    document.paid_at = timezone.now() if paid else None
-    document.save(update_fields=['paid_at'])
-    if paid and document.contact_id:
-        from apps.contacts.models import Interaction
-        Interaction.objects.create(company=request.company, contact=document.contact, kind=Interaction.NOTE, author=request.user,
-                                   document=document, body=_('Paid: %(title)s') % {'title': document.title})
+    with transaction.atomic():
+        # Locked and read again: a second click (or a colleague at the same moment) finds it already so and changes nothing,
+        # so the payment date and the history keep the first answer.
+        current = Document.objects.select_for_update().get(pk=document.pk)
+        if bool(current.paid_at) == paid:
+            messages.info(request, _('It was already marked as paid.') if paid else _('It was already marked as not paid.'))
+            return redirect('documents:edit', pk=document.pk)
+        document.paid_at = timezone.now() if paid else None
+        document.save(update_fields=['paid_at'])
+        if document.contact_id:          # the contact's history says it both ways, so it never shows a payment taken back
+            from apps.contacts.models import Interaction
+            body = _('Paid: %(title)s') if paid else _('Marked as not paid after all: %(title)s')
+            Interaction.objects.create(company=request.company, contact=document.contact, kind=Interaction.NOTE, author=request.user,
+                                       document=document, body=body % {'title': document.title})
     audit.record(request, AuditEvent.DOC_PAID if paid else AuditEvent.DOC_UNPAID, f'Document {document.pk}', title=document.title[:100])
     messages.success(request, _('Marked as paid.') if paid else _('Marked as not paid.'))
     return redirect('documents:edit', pk=document.pk)

@@ -26,6 +26,6 @@ print('after', bal(), 'jobs B', list(Job.objects.filter(company=B).values_list('
 w, s = bal(); print('NEGATIVE BALANCE' if w < 0 else 'balance not negative', 'LEDGER MISMATCH' if w != 5_000_000 + s else 'ledger matches')
 o = U('owner@b.kt')
 r = o.post('/app/ai/1/run/translate/', {'language': 'en', 'tier': 'standard'}); print('B on A record ->', r.status_code, r.headers.get('Location'))
-Wallet.objects.filter(company=B).update(balance=5_000_000); WalletTransaction.objects.create(company=B, delta=5_000_000 - bal()[0], action='admin_grant', description='kt: reset')
+gap = 5_000_000 - bal()[0]; Wallet.objects.filter(company=B).update(balance=5_000_000); WalletTransaction.objects.create(company=B, delta=gap, action='admin_grant', description='kt: reset')
 r = o.post('/app/ai/3/run/translate/', {'language': 'en', 'tier': 'standard', 'expected_points': '1'}); print('stale price ->', r.status_code, r.headers.get('Location'))
 time.sleep(3); print('after stale', bal())

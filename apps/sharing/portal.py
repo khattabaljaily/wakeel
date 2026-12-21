@@ -6,6 +6,7 @@ engines, never cached, never framed by another site."""
 import re
 
 from django.core.cache import cache
+from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -114,12 +115,17 @@ def sign(request, token, pk):
         return _headers(HttpResponse(_('Too many answers for now. Try again in an hour.'), status=429))
     name = ' '.join((request.POST.get('name') or '').split())[:200]
     image = _signature_png(request.POST.get('signature') or '')
-    if len(name) < 2 or not image or request.POST.get('agree') != '1' or document.valid_signatures():
+    if len(name) < 2 or not image or request.POST.get('agree') != '1':
         return redirect(reverse('shared:portal', args=[token]) + '?unsigned=1')
-    throttle.hit(key, REPLIES_PER_HOUR[1])
-    signature = DocumentSignature.all_companies.create(
-        company=portal.company, document=document, contact=portal.contact, name=name, image=image,
-        fingerprint=document.fingerprint(), ip=client_ip(request), agent=request.META.get('HTTP_USER_AGENT', '')[:200])
+    with transaction.atomic():
+        # The document row is locked first: two sign requests at the same moment cannot both find it unsigned.
+        Document.all_companies.select_for_update().filter(pk=document.pk).first()
+        if document.valid_signatures():
+            return redirect(reverse('shared:portal', args=[token]) + '?unsigned=1')
+        throttle.hit(key, REPLIES_PER_HOUR[1])
+        signature = DocumentSignature.all_companies.create(
+            company=portal.company, document=document, contact=portal.contact, name=name, image=image,
+            fingerprint=document.fingerprint(), ip=client_ip(request), agent=request.META.get('HTTP_USER_AGENT', '')[:200])
     links.portal_signed(portal, signature)
     return redirect(reverse('shared:portal', args=[token]) + '?signed=1')
 

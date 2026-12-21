@@ -229,6 +229,18 @@ class ReadItForMeTests(TestCase):
         self.assertEqual(self.balance_now(), self.balance)
         self.assertTrue(Record.all_companies.exists())
 
+    def test_a_record_deleted_while_waiting_is_a_plain_refunded_failure(self):
+        # Enjaz Comprehensive Test 2026-12-21: the read ended in "an unexpected error, support was told" and a Traceback.
+        self.upload()
+        Record.all_companies.all().delete()
+        with self.assertNoLogs('apps.jobs.runner', level='ERROR'):
+            job, call = self.run_job(READ)
+        self.assertEqual(job.status, Job.Status.FAILED)
+        self.assertTrue('deleted before it finished' in job.error or 'حُذف ما كان هذا العمل له' in job.error, job.error)
+        self.assertIn('DoesNotExist', job.error_detail)                             # the detail stays for whoever looks
+        self.assertFalse(call.called)                                               # nothing was sent to the AI
+        self.assertEqual(self.balance_now(), self.balance)                          # the charge came back
+
     def test_an_expiry_found_restarts_the_reminders(self):
         self.upload()
         Record.all_companies.update(reminded_days=7)

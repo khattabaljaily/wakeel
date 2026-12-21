@@ -592,6 +592,27 @@ class InvoiceTests(Setup):
         self.assertEqual(self.client.post(reverse('documents:to_invoice', args=[invoice.pk])).status_code, 404)   # not an invoice of an invoice
         self.assertEqual(self.client.post(reverse('documents:paid', args=[quote.pk]), {'paid': '1'}).status_code, 404)
 
+    def test_paid_twice_changes_nothing_and_not_paid_is_in_the_history(self):
+        # Enjaz Comprehensive Test 2026-12-21: a second "paid" wrote a second note and moved the payment date; "not paid"
+        # left the history saying it was paid.
+        invoice = self.document(contact=self.nour, kind='document', doc_type='Invoice', title='Invoice 7')
+        paid = reverse('documents:paid', args=[invoice.pk])
+        notes = lambda: list(Interaction.all_companies.filter(document=invoice).order_by('pk').values_list('body', flat=True))
+        self.client.post(paid, {'paid': '1'})
+        invoice.refresh_from_db()
+        first = invoice.paid_at
+        self.client.post(paid, {'paid': '1'})
+        invoice.refresh_from_db()
+        self.assertEqual((invoice.paid_at, len(notes())), (first, 1))
+        self.client.post(paid, {'paid': '0'})
+        invoice.refresh_from_db()
+        self.assertIsNone(invoice.paid_at)
+        self.assertEqual(len(notes()), 2)
+        self.assertIn('Invoice 7', notes()[1])
+        self.assertNotEqual(notes()[0], notes()[1])
+        self.client.post(paid, {'paid': '0'})
+        self.assertEqual(len(notes()), 2)
+
 
 def _drawn_png(width=300, height=100, ink=True):
     import base64
@@ -640,6 +661,23 @@ class SignatureTests(PortalSetup):
         self.assertEqual(self.sign(self.someone_else).status_code, 404)
         self.assertEqual(self.sign(self.draft).status_code, 404)
         self.assertFalse(DocumentSignature.all_companies.exists())
+
+    def test_a_signature_made_while_waiting_for_the_lock_wins_and_the_second_is_refused(self):
+        # Enjaz Comprehensive Test 2026-12-21: 6 sign requests at the same moment left 3 signatures on one document.
+        # Here the competing request commits its signature just as this one takes the document's lock.
+        from unittest import mock
+        from apps.documents.models import Document, DocumentSignature
+        manager = type(Document.all_companies)
+        real = manager.select_for_update
+
+        def competitor_first(self_, *args, **kwargs):
+            DocumentSignature.all_companies.create(company=self.company, document=self.mine, contact=self.nour, name='First',
+                                                   image=_drawn_png(), fingerprint=self.mine.fingerprint())
+            return real(self_, *args, **kwargs)
+        with mock.patch.object(manager, 'select_for_update', competitor_first):
+            response = self.sign(self.mine)
+        self.assertIn('unsigned=1', response['Location'])
+        self.assertEqual(list(DocumentSignature.all_companies.values_list('name', flat=True)), ['First'])
 
     def test_the_printed_document_carries_a_valid_signature(self):
         self.sign(self.mine)

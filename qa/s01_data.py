@@ -38,12 +38,12 @@ act('library B: upload pdf', lambda: ob.post('/app/documents/upload/', {'title':
 # --- documents typed by hand
 doc = lambda u, t, extra={}: u.post('/app/documents/d/new/letter/', {'manual': '1', 'title': t, 'recipient': 'السيد المدير', 'language': 'ar',
         'doc_date': '2026-12-03', 'body': 'نص الخطاب <script>alert(1)</script> {{7*7}}', 'category': 'letters', 'doc_type': 'خطاب تعريف', 'subject': 'تعريف', **extra})
-act('document: typed letter with QR', lambda: doc(o, 'خطاب تعريف', {'include_qr': 'on'}), ['documents.Document'])
-act('document B: typed letter', lambda: doc(ob, 'خطاب باء'), ['documents.Document'])
+act('document: typed letter with QR', lambda: doc(o, 'خطاب تعريف', {'include_qr': 'on'}), ['documents.Document', 'documents.DocumentContent'])
+act('document B: typed letter', lambda: doc(ob, 'خطاب باء'), ['documents.Document', 'documents.DocumentContent'])
 # --- workspace
 act('task: create', lambda: o.post('/app/tasks/new/', {'title': 'مهمة <b>1</b>', 'priority': 'normal', 'description': 'x', 'due_date': '2026-12-10'}), ['tasks.Task'])
-act('contact: create', lambda: o.post('/app/contacts/new/', {'name': 'جهة <img src=x onerror=alert(1)>', 'kind': 'person', 'email': 'c@x.kt', 'phone': '123'}), ['contacts.Contact'])
+act('contact: create', lambda: o.post('/app/contacts/new/', {'name': 'جهة <img src=x onerror=alert(1)>', 'kind': 'client', 'email': 'c@x.kt', 'phone': '123'}), ['contacts.Contact'])
 act('note: create', lambda: o.post('/app/notes/new/', {'title': 'ملاحظة', 'body': 'نص'}), ['notes.Note'])
-act('announcement: create', lambda: o.post('/app/announcements/new/', {'title': 'إعلان', 'body': 'نص', 'kind': 'news'}), ['announcements.Announcement'])
-act('asset: create domain', lambda: o.post('/app/assets/new/', {'name': 'example.com', 'kind': 'domain', 'provider': 'x', 'expiry_date': '2027-01-01', 'cycle': 'yearly', 'cost': '50', 'currency': 'QAR'}), ['assets.DigitalAsset'])
+act('announcement: create', lambda: o.post('/app/announcements/new/', {'title': 'إعلان', 'body': 'نص', 'kind': 'notice'}), ['announcements.Announcement'])
+act('asset: create domain', lambda: o.post('/app/assets/new/', {'name': 'example.com', 'kind': 'domain', 'provider': 'x', 'expiry_date': '2027-01-01', 'cycle': 'yearly', 'cost': '50', 'currency': 'QAR'}), ['assets.Asset'])
 json.dump(results, open('/tmp/wk_kt/out/s01.json', 'w'), ensure_ascii=False, indent=1)

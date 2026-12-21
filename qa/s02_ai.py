@@ -17,6 +17,7 @@ def wait_jobs(t0, timeout=240):
         connection.close()
         js = list(Job.objects.filter(pk__gt=t0))
         if js and all(j.status in ('done', 'failed', 'cancelled') for j in js): return js
+        if not js and time.time() > end - timeout + 20: return []   # the action made no job at all
         time.sleep(2)
     connection.close(); return list(Job.objects.filter(pk__gt=t0))
 def ledger_ok(c):
@@ -49,13 +50,15 @@ def run(name, fn, m='good'):
 if __name__ == '__main__':
     which = sys.argv[1:] or ['all']
     rec = 1
+    import re
+    EXPECTED = dict(re.findall(r'name="(expected_points_\w+)"[^>]*value="([^"]*)"', o.get('/app/documents/d/new/letter/').text))
     tests = [
         ('docops: translate record (standard)', lambda: o.post(f'/app/ai/{rec}/run/translate/', {'language': 'en', 'tier': 'standard'})),
         ('docops: summarise record', lambda: o.post(f'/app/ai/{rec}/run/summarize/', {'language': 'ar', 'length': 'short', 'tier': 'standard'})),
         ('library: AI read details', lambda: o.post(f'/app/documents/{rec}/read/', {})),
-        ('identity: AI letterhead fr', lambda: o.post('/company/letterheads/create/', {'language': 'fr', 'note': 'بسيط'})),
-        ('presentation: new from brief', lambda: o.post('/app/ai/presentations/new/', {'title': 'عرض الشركة', 'brief': 'عرض تعريفي عن الشركة وخدماتها', 'language': 'ar', 'slides': '5', 'tier': 'standard', 'audience': 'عملاء', 'tone': 'رسمي'})),
-        ('document: AI write letter', lambda: o.post('/app/documents/d/new/letter/', {'action': 'write', 'doc_type': 'خطاب تعريف بالراتب', 'category': 'letters', 'language': 'ar', 'recipient': 'البنك', 'instructions': 'خطاب تعريف براتب الموظف أحمد'})),
+        ('identity: AI letterhead fr', lambda: o.post('/company/letterheads/create/', {'language': 'en', 'note': 'بسيط'})),
+        ('presentation: new from brief', lambda: o.post('/app/ai/presentations/new/', {'title': 'عرض الشركة', 'brief': 'عرض تعريفي عن الشركة وخدماتها', 'language': 'ar', 'slides': '5', 'tier': 'standard', 'audience': 'عملاء', 'tone': 'رسمي', 'confirm': '1', 'expected_points': '1000'})),
+        ('document: AI write letter', lambda: o.post('/app/documents/d/new/letter/', {'action': 'write_letterhead', **EXPECTED, 'doc_type': 'خطاب تعريف بالراتب', 'category': 'letters', 'language': 'ar', 'recipient': 'البنك', 'instructions': 'خطاب تعريف براتب الموظف أحمد'})),
         ('brand: logo standard', lambda: o.post('/app/ai/identity/create/logo/', {'tier': 'standard', 'note': 'شعار بسيط'})),
         ('brand: colours standard', lambda: o.post('/app/ai/identity/create/colors/', {'tier': 'standard'})),
         ('brand: business card', lambda: o.post('/app/ai/identity/create/business_card/', {'tier': 'standard', 'name': 'أحمد', 'title': 'مدير', 'phone': '1', 'email': 'a@x.kt'})),

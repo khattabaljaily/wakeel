@@ -127,6 +127,15 @@ input[type=color].form-control { height: 46px; padding: .3rem; width: 100%; curs
 .wk-topbar .actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
 .wk-topbar .actions:not(:has(> *)) { display: none; }
 .wk-topbar__tools { display: flex; align-items: center; gap: .5rem; flex: none; }
+/* The title keeps room for a few words (a long document name was squeezed to one word a line by five action buttons,
+   owner 2026-12-21). A page with four actions or more puts them on their own line under the title; the title, Marid and
+   the tools stay on the first line. */
+@media (min-width: 768px) {
+  .wk-topbar { flex-wrap: wrap; row-gap: .75rem; }
+  .wk-topbar__title { min-width: 14rem; }
+  .wk-topbar:has(.actions > :nth-child(4)) .actions { order: 5; flex: 1 1 100%; justify-content: flex-start; }
+  .wk-topbar:has(.actions > :nth-child(4)) .actions + .wk-topbar__tools { padding-inline-start: 0; border-inline-start: 0; }
+}
 @media (min-width: 992px) {
   .wk-topbar { position: sticky; top: 0; z-index: 1020; min-height: 76px; background: rgba(245, 246, 251, .86);
     backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--wk-border); }

@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, pgettext_lazy
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
 from apps.audit import log as audit
@@ -338,7 +339,9 @@ def compose(request):
     if account is None:
         return redirect('mail:home')
     default = MailTemplate.objects.filter(is_default=True).first()
-    values = {'to': request.GET.get('to', ''), 'cc': '', 'bcc': '', 'subject': '', 'body_html': '', 'template': str(default.pk) if default else ''}
+    values = {'to': request.GET.get('to', ''), 'cc': '', 'bcc': '', 'subject': request.GET.get('subject', '')[:300],
+              'body_html': _plain_to_html(request.GET['body'][:4000]) if request.GET.get('body') else '',      # started from another page
+              'template': str(default.pk) if default else ''}
     source = None
     ref = request.GET.get('reply') or request.GET.get('reply_all') or request.GET.get('forward') or request.POST.get('ref', '')
     mode = ('reply_all' if request.GET.get('reply_all') else 'reply' if request.GET.get('reply') else
@@ -537,6 +540,7 @@ def template_new(request):
                                                       'from_studio': bool(brand_in_use.design_reference(company))})
 
 
+@xframe_options_sameorigin
 @editor
 def template_preview(request, pk):
     """A template filled with sample text and the company's own details: a page for a preview frame."""

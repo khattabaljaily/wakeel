@@ -14,6 +14,7 @@ break what called it: a failure is logged and the e-mail, the reminder or the do
 import datetime
 import logging
 
+from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
@@ -303,3 +304,47 @@ def blank_values(names, contact):
                     values[name] = value
                 break
     return values
+
+
+# ---- the client portal ----------------------------------------------------------------------------------------------
+@_quietly
+def portal_reply(portal, document, approved, text=''):
+    """A client answered about a document in their portal: it goes in their history, the document's author and the
+    managers are told, and an answer asking for changes becomes a task for the author (when automatic tasks are on).
+    Returns the interaction."""
+    from apps.contacts.models import Interaction
+    from apps.notifications import services as notifications
+    from apps.tasks.models import Task
+    company, contact = portal.company, portal.contact
+    text = (text or '').strip()[:2000]
+    author = document.created_by if document.created_by_id and document.created_by.is_active else None
+    with translation.override(_language_for(company, author)):       # written for the company, not in the client's language
+        body = _('Approved in the client portal.') if approved else _('Answered in the client portal.')
+        title = (_('%(name)s answered about “%(title)s”') % {'name': contact.name, 'title': document.title})[:200]
+        description = text or _('The client answered in their portal.')
+    interaction = Interaction.all_companies.create(company=company, contact=contact, kind=Interaction.NOTE, document=document,
+                                                   body=f'{body}\n{text}'.strip())
+    url = reverse('contacts:detail', args=[contact.pk])
+    people = notifications.members(company, [document.created_by]) + notifications.managers(company)
+    notifications.notify_event(people, 'portal_approved' if approved else 'portal_reply', company=company, url=url,
+                               who=contact.name, title=document.title)
+    if not approved and company.auto_tasks:
+        Task.all_companies.create(company=company, auto_key=f'portal:{interaction.pk}', contact=contact, document=document,
+                                  assignee=author, title=title, description=description,
+                                  due_date=timezone.localdate() + datetime.timedelta(days=1))
+    return interaction
+
+
+@_quietly
+def portal_signed(portal, signature):
+    """A client signed a document in their portal: their history and the people of the document hear of it."""
+    from apps.contacts.models import Interaction
+    from apps.notifications import services as notifications
+    company, contact, document = portal.company, portal.contact, signature.document
+    author = document.created_by if document.created_by_id and document.created_by.is_active else None
+    with translation.override(_language_for(company, author)):
+        body = _('Signed electronically in the client portal as “%(name)s”.') % {'name': signature.name}
+    Interaction.all_companies.create(company=company, contact=contact, kind=Interaction.NOTE, document=document, body=body)
+    people = notifications.members(company, [document.created_by]) + notifications.managers(company)
+    notifications.notify_event(people, 'portal_signed', company=company, url=reverse('documents:edit', args=[document.pk]),
+                               who=contact.name, title=document.title)

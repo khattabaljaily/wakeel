@@ -34,12 +34,31 @@
   </dl>{% else %}<p class="small-muted mb-0">{% translate "No details yet." %}</p>{% endif %}
 </div></div>
 
+{% if can_edit %}<div class="wk-card mb-3"><div class="wk-card-head"><h2><i class="bi bi-door-open"></i> {% translate "Their page" %}</h2>
+  {% if portal.link %}<span class="small-muted">{% if portal.link.last_seen_at %}{% translate "Last opened" %} <bdi dir="ltr">{{ portal.link.last_seen_at|date:"Y-m-d H:i" }}</bdi>{% else %}{% translate "Not opened yet" %}{% endif %}</span>{% endif %}</div>
+  <div class="wk-card-body">
+  <p class="small-muted">{% translate "A private page for this contact: the approved documents issued for them and the presentations made for them, where they can approve or answer. You are told when they do." %}</p>
+  {% if portal.link %}
+    <div class="input-group mb-2" style="max-width:640px"><input class="form-control" id="portal-url" value="{{ portal.url }}" readonly dir="ltr" aria-label="{% translate 'Link to their page' %}">
+      <button class="btn btn-light border" type="button" data-copy-target="#portal-url"><i class="bi bi-clipboard"></i> {% translate "Copy" %}</button></div>
+    <div class="d-flex flex-wrap align-items-center gap-2"><span class="small-muted">{% translate "Works until" %} <bdi dir="ltr">{{ portal.link.expires_at|date:"Y-m-d" }}</bdi></span>
+      {% if contact.email and has_mailbox %}<a class="btn btn-sm btn-light border" href="{% url 'mail:compose' %}?to={{ contact.email|urlencode }}&amp;subject={{ portal.subject|urlencode }}&amp;body={{ portal.body|urlencode }}"><i class="bi bi-envelope"></i> {% translate "E-mail it" %}</a>{% endif %}
+      <form method="post" action="{% url 'contacts:portal_close' contact.pk %}" data-confirm="{% translate 'The link will stop working at once.' %}" data-confirm-yes="{% translate 'Cancel the link' %}">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-danger" type="submit">{% translate "Cancel the link" %}</button></form></div>
+  {% else %}
+    <form method="post" action="{% url 'contacts:portal_open' contact.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}
+      <label class="small-muted" for="portal-days">{% translate "Works for" %}</label>
+      <select class="form-select w-auto" id="portal-days" name="days">{% for d in portal.days %}<option value="{{ d }}"{% if d == 30 %} selected{% endif %}>{% if d == 7 %}{% translate "A week" %}{% elif d == 30 %}{% translate "A month" %}{% elif d == 90 %}{% translate "Three months" %}{% else %}{% translate "A year" %}{% endif %}</option>{% endfor %}</select>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-link-45deg"></i> {% translate "Make the link" %}</button></form>
+  {% endif %}
+</div></div>{% endif %}
+
 <div class="row g-3 mb-3">
 <div class="col-lg-6"><div class="wk-card h-100"><div class="wk-card-head"><h2>{% translate "Documents" %}</h2>{% if documents_total > documents|length %}<span class="small-muted">{{ documents|length }} / {{ documents_total }}</span>{% endif %}</div>
   <div class="list-group list-group-flush">{% for d in documents %}
     <a class="list-group-item list-group-item-action d-flex justify-content-between gap-2" href="{% if can_edit %}{% url 'documents:edit' d.pk %}{% else %}{% url 'documents:print' d.pk %}{% endif %}">
       <span class="text-truncate" dir="auto"><i class="bi bi-file-earmark-text"></i> {{ d.title }}</span>
-      <span class="text-nowrap">{% if d.revoked_at %}<span class="badge text-bg-secondary">{% translate "Cancelled" %}</span>{% elif d.status != 'approved' %}<span class="badge text-bg-warning">{{ d.get_status_display }}</span>{% endif %} <span class="small-muted" dir="ltr">{{ d.doc_date|date:"Y-m-d" }}</span></span></a>
+      <span class="text-nowrap">{% if d.revoked_at %}<span class="badge text-bg-secondary">{% translate "Cancelled" %}</span>{% elif d.is_invoice and d.status == 'approved' %}{% if d.paid_at %}<span class="badge text-bg-success">{% translate "Paid" %}</span>{% else %}<span class="badge text-bg-warning">{% translate "Not paid yet" %}</span>{% endif %}{% elif d.status != 'approved' %}<span class="badge text-bg-warning">{{ d.get_status_display }}</span>{% endif %} <span class="small-muted" dir="ltr">{{ d.doc_date|date:"Y-m-d" }}</span></span></a>
   {% endfor %}
   {% for p in presentations %}
     <a class="list-group-item list-group-item-action d-flex justify-content-between gap-2" href="{% url 'presentations:detail' p.pk %}">
@@ -57,16 +76,28 @@
   {% endfor %}{% if not open_tasks and not done_tasks %}<div class="p-3 small-muted">{% translate "No tasks about this contact." %}</div>{% endif %}</div></div></div>
 </div>
 
-<div class="wk-card"><div class="wk-card-head"><h2>{% translate "History" %}</h2></div>
-  <div class="list-group list-group-flush">{% for i in interactions %}
+<div class="wk-card"><div class="wk-card-head"><h2>{% translate "Timeline" %}</h2>
+  {% if can_edit %}<a class="btn btn-sm btn-light border" href="{% url 'assistant:chat' %}?ask={{ ask_marid|urlencode }}"><i class="bi bi-stars"></i> {% translate "Ask Marid where we stand" %}</a>{% endif %}</div>
+  <div class="list-group list-group-flush">{% for e in timeline %}{% with o=e.obj %}
     <div class="list-group-item d-flex justify-content-between gap-2">
-      <div><div class="fw-semibold">{{ i.get_kind_display }} · <span dir="ltr">{{ i.date|date:"Y-m-d" }}</span> <span class="small-muted fw-normal" dir="auto">{{ i.author.first_name|default:i.author.email }}</span></div>
-        <div dir="auto">{{ i.body|linebreaksbr }}</div>
-        {% if i.document %}<a class="small" href="{% if can_edit %}{% url 'documents:edit' i.document.pk %}{% else %}{% url 'documents:print' i.document.pk %}{% endif %}" dir="auto"><i class="bi bi-paperclip"></i> {{ i.document.title }}</a>{% endif %}</div>
-      {% if can_edit %}{% if can_manage or i.author_id == request.user.pk %}<form method="post" action="{% url 'contacts:log_delete' i.pk %}" data-confirm="{% translate 'This line will be removed from the history.' %}" data-confirm-yes="{% translate 'Remove' %}">{% csrf_token %}
+      {% if e.type == 'note' %}
+      <div><div class="fw-semibold"><i class="bi bi-chat-left-text text-muted"></i> {{ o.get_kind_display }} · <span dir="ltr">{{ e.day|date:"Y-m-d" }}</span> <span class="small-muted fw-normal" dir="auto">{% if o.author %}{{ o.author.first_name|default:o.author.email }}{% endif %}</span></div>
+        <div dir="auto">{{ o.body|linebreaksbr }}</div>
+        {% if o.document %}<a class="small" href="{% if can_edit %}{% url 'documents:edit' o.document.pk %}{% else %}{% url 'documents:print' o.document.pk %}{% endif %}" dir="auto"><i class="bi bi-paperclip"></i> {{ o.document.title }}</a>{% endif %}</div>
+      {% if can_edit %}{% if can_manage or o.author_id == request.user.pk %}<form method="post" action="{% url 'contacts:log_delete' o.pk %}" data-confirm="{% translate 'This line will be removed from the history.' %}" data-confirm-yes="{% translate 'Remove' %}">{% csrf_token %}
         <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="{% translate 'Remove' %}"><i class="bi bi-x-lg"></i></button></form>{% endif %}{% endif %}
+      {% elif e.type == 'document' %}
+      <div><div class="fw-semibold"><i class="bi bi-file-earmark-text text-muted"></i> {% translate "Document issued" %} · <span dir="ltr">{{ e.day|date:"Y-m-d" }}</span></div>
+        <a href="{% if can_edit %}{% url 'documents:edit' o.pk %}{% else %}{% url 'documents:print' o.pk %}{% endif %}" dir="auto">{{ o.title }}</a></div>
+      {% elif e.type == 'presentation' %}
+      <div><div class="fw-semibold"><i class="bi bi-easel text-muted"></i> {% translate "Presentation made" %} · <span dir="ltr">{{ e.day|date:"Y-m-d" }}</span></div>
+        <a href="{% url 'presentations:detail' o.pk %}" dir="auto">{{ o.title }}</a></div>
+      {% else %}
+      <div><div class="fw-semibold"><i class="bi {% if e.type == 'task_done' %}bi-check2-circle text-success{% else %}bi-check2-square text-muted{% endif %}"></i> {% if e.type == 'task_done' %}{% translate "Task done" %}{% else %}{% translate "Task opened" %}{% endif %} · <span dir="ltr">{{ e.day|date:"Y-m-d" }}</span></div>
+        <a href="{% url 'tasks:detail' o.pk %}" dir="auto">{{ o.title }}</a></div>
+      {% endif %}
     </div>
-  {% empty %}<div class="p-3 small-muted">{% translate "Nothing recorded yet." %}</div>{% endfor %}</div>
+  {% endwith %}{% empty %}<div class="p-3 small-muted">{% translate "Nothing recorded yet." %}</div>{% endfor %}</div>
   {% if can_edit %}<div class="wk-card-body border-top"><form method="post" action="{% url 'contacts:log' contact.pk %}" data-once>{% csrf_token %}
     <div class="row">
       <div class="col-md-6 mb-3"><label class="form-label" for="{{ form.kind.id_for_label }}">{{ form.kind.label }}</label>{{ form.kind }}</div>

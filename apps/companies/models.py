@@ -183,6 +183,9 @@ class Company(models.Model):
     # What Wakeel has learned about this brand's taste: [{"text": ..., "manual": bool}], see apps.content.learning.
     lessons = models.JSONField(_('ما تعلّمه وكيل'), default=list, blank=True)
     lessons_updated_at = models.DateTimeField(null=True, blank=True)
+    # How the team corrected the documents the AI wrote: [{"before", "after", "type", "at"}], the latest few
+    # (apps.companies.corrections). Shown to the AI as the company's preferences when it writes the next document.
+    paper_corrections = models.JSONField(default=list, blank=True, editable=False)
 
     timezone = models.CharField(_('المنطقة الزمنية'), max_length=50, choices=TIMEZONE_CHOICES, default='Asia/Qatar')
     auto_publish = models.BooleanField(_('النشر التلقائي'), default=False,

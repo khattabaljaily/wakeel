@@ -2,6 +2,7 @@
 revise a document. Each is a generic job (`Job.Kind.CALL`): charged when it is queued, at the quote the person was shown
 (`expected_points`), and given back if the function raises. What a job makes is named to the page by `result_url`."""
 import datetime
+from urllib.parse import urlencode
 
 from django.db import IntegrityError
 from django.urls import reverse
@@ -80,7 +81,10 @@ def write_document(job):
             write = generate.fill_design if template.has_fields else generate.write_from_template
             write(job, document, template, company, p['instructions'])
             document.save()
-    job.params = {**p, 'result_url': reverse('documents:edit', args=[document.pk]), 'document_id': document.pk}
+    url = reverse('documents:edit', args=[document.pk])
+    if p.get('send_to'):                               # asked to send it: the page offers it, once the person has read it
+        url += '?' + urlencode({'send_to': p['send_to']})
+    job.params = {**p, 'result_url': url, 'document_id': document.pk}
     job.save(update_fields=['params'])
     return 'Written. Review it and edit anything you like.'
 

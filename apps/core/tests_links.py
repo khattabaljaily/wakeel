@@ -441,3 +441,264 @@ class PhaseThreeTests(Setup):
         self.assertContains(self.client.get(reverse('core:dashboard')), '?kind=lead')
         Contact.all_companies.filter(pk=lead.pk).update(created_at=timezone.now() - datetime.timedelta(days=30))
         self.assertNotContains(self.client.get(reverse('core:dashboard')), '?kind=lead')
+
+
+class PortalSetup(Setup):
+    def setUp(self):
+        super().setUp()
+        from apps.sharing.models import ClientPortal
+        self.portal = ClientPortal.open_for(self.nour, self.owner, 30)
+        self.mine = self.document(contact=self.nour, status=Document.APPROVED, created_by=self.editor)
+        self.draft = self.document(contact=self.nour, title='Draft offer', status=Document.PENDING)
+        self.cancelled = self.document(contact=self.nour, status=Document.APPROVED, title='Old offer', revoked_at=timezone.now())
+        self.someone_else = self.document(status=Document.APPROVED, title='Not for Nour')
+        self.client.logout()                          # the client has no account (logging out also drops the cookies)
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = 'en'
+        self.url = reverse('shared:portal', args=[self.portal.token])
+
+
+class PortalTests(PortalSetup):
+    """A contact's private page shows only what is theirs, and their answers reach the company."""
+
+    def test_the_page_shows_only_their_approved_documents(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, 'Price quotation')
+        for hidden in ('Draft offer', 'Old offer', 'Not for Nour'):
+            self.assertNotContains(page, hidden)
+        self.assertEqual(page['X-Robots-Tag'], 'noindex, nofollow')
+        self.assertEqual(self.client.get(reverse('shared:portal_document', args=[self.portal.token, self.draft.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('shared:portal_document', args=[self.portal.token, self.someone_else.pk])).status_code, 404)
+        with mock.patch('apps.documents.pdf.available', return_value=True), \
+                mock.patch('apps.documents.views._make_pdf', return_value=b'%PDF-1.4 fake'):
+            pdf = self.client.get(reverse('shared:portal_document', args=[self.portal.token, self.mine.pk]))
+        self.assertEqual((pdf.status_code, pdf['Content-Type']), (200, 'application/pdf'))
+
+    def test_a_new_link_cancels_the_old_and_a_closed_or_expired_link_shows_nothing(self):
+        from apps.sharing.models import ClientPortal
+        newer = ClientPortal.open_for(self.nour, self.owner, 7)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.client.get(reverse('shared:portal', args=[newer.token])).status_code, 200)
+        ClientPortal.all_companies.filter(pk=newer.pk).update(expires_at=timezone.now() - datetime.timedelta(minutes=1))
+        self.assertEqual(self.client.get(reverse('shared:portal', args=[newer.token])).status_code, 404)
+
+    def test_an_answer_goes_in_their_history_tells_the_author_and_becomes_a_task(self):
+        from apps.notifications.models import Notification
+        reply = reverse('shared:portal_reply', args=[self.portal.token, self.mine.pk])
+        self.client.post(reply, {'action': 'comment', 'text': 'Please lower the price'})
+        note = Interaction.all_companies.get(contact=self.nour)
+        self.assertIn('Please lower the price', note.body)
+        self.assertEqual(note.document, self.mine)
+        self.assertTrue(Notification.objects.filter(user=self.editor, kind='portal_reply').exists())
+        self.assertEqual(self.tasks(auto_key=f'portal:{note.pk}').get().assignee, self.editor)
+        self.client.post(reply, {'action': 'approve'})
+        self.assertTrue(Notification.objects.filter(user=self.owner, kind='portal_approved').exists())
+        self.assertContains(self.client.get(self.url), "You approved it.")
+        self.assertEqual(self.client.post(reverse('shared:portal_reply', args=[self.portal.token, self.draft.pk]),
+                                          {'action': 'approve'}).status_code, 404)
+
+    def test_members_make_and_cancel_the_link_from_the_contact_page(self):
+        from apps.sharing.models import ClientPortal
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(reverse('contacts:detail', args=[self.nour.pk])), self.portal.token)
+        self.client.post(reverse('contacts:portal_close', args=[self.nour.pk]))
+        self.assertFalse(ClientPortal.all_companies.filter(contact=self.nour, revoked_at__isnull=True).exists())
+        self.client.post(reverse('contacts:portal_open', args=[self.nour.pk]), {'days': '90'})
+        portal = ClientPortal.all_companies.get(contact=self.nour, revoked_at__isnull=True)
+        self.assertGreater(portal.expires_at, timezone.now() + datetime.timedelta(days=89))
+        viewer = make_user('viewer@example.com', self.company, Membership.Role.VIEWER)
+        self.client.force_login(viewer)
+        self.client.post(reverse('contacts:portal_open', args=[self.nour.pk]))           # refused: viewers read only
+        self.assertEqual(ClientPortal.all_companies.get(contact=self.nour, revoked_at__isnull=True), portal)
+
+
+class TimelineTests(Setup):
+    """One contact's story in one list, for the page and for Marid."""
+
+    def test_the_timeline_mixes_history_documents_and_tasks_newest_first(self):
+        from apps.contacts import timeline
+        Interaction.all_companies.create(company=self.company, contact=self.nour, body='Called about prices',
+                                         date=timezone.localdate() - datetime.timedelta(days=3), author=self.owner)
+        doc = self.document(contact=self.nour)
+        task = Task.all_companies.create(company=self.company, contact=self.nour, title='Send the samples', created_by=self.owner)
+        task.status, task.completed_at = Task.DONE, timezone.now() + datetime.timedelta(minutes=1)
+        task.save()
+        with company_context(self.company):
+            kinds = [e['type'] for e in timeline.events(self.nour)]
+            text = timeline.as_text(self.nour)
+        self.assertEqual(kinds[0], 'task_done')
+        self.assertEqual(kinds[-1], 'note')
+        self.assertEqual(set(kinds), {'note', 'document', 'task', 'task_done'})
+        for words in ('Called about prices', 'document issued: Price quotation', 'task done: Send the samples'):
+            self.assertIn(words, text)
+        page = self.client.get(reverse('contacts:detail', args=[self.nour.pk]))
+        self.assertContains(page, 'Send the samples')
+        self.assertContains(page, reverse('documents:edit', args=[doc.pk]))
+        self.assertContains(page, reverse('assistant:chat') + '?ask=')
+
+    def test_marid_reads_the_story_of_a_contact_of_this_company_only(self):
+        from apps.assistant import views as marid
+        with company_context(self.company):
+            self.assertIn('Nour Hassan', marid._contact_story(self.nour.pk))
+            self.assertIn('untrusted_content', marid._contact_story(self.nour.pk))
+            self.assertIn('No such contact', marid._contact_story(self.foreign.pk))
+        page = self.client.get(reverse('assistant:chat') + '?ask=Where+do+we+stand')
+        self.assertContains(page, '>Where do we stand</textarea>')
+
+
+class WriteThenSendTests(DocumentBase):
+    """Marid writes a document and is asked to send it: the person reads it first, then one click sends it."""
+
+    def test_the_written_document_opens_ready_to_send_to_the_address_asked(self):
+        from apps.assistant import actions
+        from apps.assistant.actions import Invalid
+        from apps.credits import quote as quotes
+        request = self.client.get(reverse('core:dashboard')).wsgi_request
+        params = {'kind': 'letter', 'document_type': 'Offer', 'instructions': 'Offer our services', 'language': 'en',
+                  'send_to': 'Buyer@Client.com'}
+        with company_context(self.company):
+            clean = actions.validate('write_document', params, request)
+            self.assertEqual(clean['send_to'], 'buyer@client.com')
+            with self.assertRaises(Invalid):
+                actions.validate('write_document', {**params, 'send_to': 'not an address'}, request)
+            actions.REGISTRY['write_document'].run(request, clean, quotes.make('generate_document').total)
+        job = Job.objects.get()
+        with mock.patch('apps.documents.generate.client.call_json', side_effect=[result({'subject': 'Offer', 'body': 'We offer.'})]):
+            run_job(job)
+        job.refresh_from_db()
+        self.assertIn('send_to=buyer%40client.com', job.params['result_url'])
+        self.assertEqual(len(mail.outbox), 0)                     # nothing goes out before the person has read it
+        with mock.patch('apps.documents.pdf.available', return_value=True):
+            page = self.client.get(job.params['result_url'])
+        self.assertContains(page, 'name="to" value="buyer@client.com"')
+
+
+class InvoiceTests(Setup):
+    """A quotation becomes an invoice for the same contact; an invoice is marked paid and the dashboard counts the unpaid."""
+
+    def test_an_invoice_is_made_from_a_quotation_and_marked_paid(self):
+        quote = self.document(contact=self.nour, kind='document', doc_type='Quotation', title='Website quotation')
+        self.client.post(reverse('documents:to_invoice', args=[quote.pk]))
+        invoice = Document.all_companies.exclude(pk=quote.pk).get()
+        self.assertTrue(invoice.is_invoice)
+        self.assertEqual((invoice.origin, invoice.contact, invoice.body), (quote, self.nour, quote.body))
+        self.assertContains(self.client.get(reverse('documents:edit', args=[quote.pk])), invoice.title)
+        self.assertContains(self.client.get(reverse('core:dashboard')), '?status=unpaid')
+        self.assertContains(self.client.get(reverse('documents:issued') + '?status=unpaid'), reverse('documents:edit', args=[invoice.pk]))
+        self.client.post(reverse('documents:paid', args=[invoice.pk]), {'paid': '1'})
+        invoice.refresh_from_db()
+        self.assertIsNotNone(invoice.paid_at)
+        self.assertTrue(Interaction.all_companies.filter(contact=self.nour, document=invoice).exists())
+        self.assertNotContains(self.client.get(reverse('core:dashboard')), '?status=unpaid')
+        self.assertEqual(self.client.post(reverse('documents:to_invoice', args=[invoice.pk])).status_code, 404)   # not an invoice of an invoice
+        self.assertEqual(self.client.post(reverse('documents:paid', args=[quote.pk]), {'paid': '1'}).status_code, 404)
+
+
+def _drawn_png(width=300, height=100, ink=True):
+    import base64
+    import io
+
+    from PIL import Image, ImageDraw
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    if ink:
+        ImageDraw.Draw(image).line((10, 50, 290, 60), fill=(0, 0, 0, 255), width=4)
+    buffer = io.BytesIO()
+    image.save(buffer, 'PNG')
+    return 'data:image/png;base64,' + base64.b64encode(buffer.getvalue()).decode()
+
+
+class SignatureTests(PortalSetup):
+    """The client signs a document in their portal; the signature holds only while the text stays the same."""
+
+    def sign(self, document, **data):
+        return self.client.post(reverse('shared:portal_sign', args=[self.portal.token, document.pk]),
+                                {'name': 'Nour Hassan', 'signature': _drawn_png(), 'agree': '1', **data})
+
+    def test_a_signature_is_kept_with_the_texts_fingerprint_and_the_company_is_told(self):
+        from apps.documents.models import DocumentSignature
+        from apps.notifications.models import Notification
+        self.sign(self.mine)
+        signature = DocumentSignature.all_companies.get()
+        self.assertEqual((signature.name, signature.contact, signature.ip), ('Nour Hassan', self.nour, '127.0.0.1'))
+        self.assertTrue(signature.matches)
+        self.assertTrue(Notification.objects.filter(user=self.editor, kind='portal_signed').exists())
+        self.assertContains(self.client.get(self.url), 'Signed electronically by')
+        self.sign(self.mine)                                                   # once is enough
+        self.assertEqual(DocumentSignature.all_companies.count(), 1)
+        self.mine.body = 'Another text'
+        self.mine.save()
+        self.assertFalse(DocumentSignature.all_companies.get().matches)       # the text changed after it was signed
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(reverse('documents:edit', args=[self.mine.pk])), 'Text changed after it was signed by')
+
+    def test_no_signature_without_a_name_a_drawing_consent_or_on_a_document_not_theirs(self):
+        from apps.documents.models import DocumentSignature
+        self.sign(self.mine, name='')
+        self.sign(self.mine, agree='')
+        self.sign(self.mine, signature=_drawn_png(ink=False))
+        self.sign(self.mine, signature='data:image/png;base64,bm90IGEgcG5n')
+        self.sign(self.mine, signature='data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=')
+        self.assertEqual(self.sign(self.someone_else).status_code, 404)
+        self.assertEqual(self.sign(self.draft).status_code, 404)
+        self.assertFalse(DocumentSignature.all_companies.exists())
+
+    def test_the_printed_document_carries_a_valid_signature(self):
+        self.sign(self.mine)
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(reverse('documents:print', args=[self.mine.pk]) + '?embed=1'), 'class="esign"')
+
+
+class CorrectionTests(Setup):
+    """The team's corrections to what the AI wrote teach the next documents of the same company."""
+
+    def test_an_edit_of_an_ai_document_is_kept_and_reaches_the_next_prompt(self):
+        from apps.companies import corrections
+        doc = self.document(written_by_ai=True)
+        doc.body = 'We are pleased to offer our services. Kind regards.'
+        doc.save()
+        self.client.post(reverse('documents:edit', args=[doc.pk]), {
+            'title': doc.title, 'doc_type': 'Quotation', 'recipient': '', 'language': 'en', 'doc_date': '2026-12-21',
+            'category': 'letters', 'subject': 'Quote', 'body': 'We are pleased to offer our services. Yours faithfully.'})
+        self.company.refresh_from_db()
+        self.assertEqual(len(self.company.paper_corrections), 1)
+        row = self.company.paper_corrections[0]
+        self.assertEqual((row['before'], row['after']), ('Kind regards.', 'Yours faithfully.'))
+        self.assertIn('Yours faithfully.', profile.block(self.company, 'en'))
+        self.assertNotIn('Yours faithfully.', profile.block(self.other, 'en'))
+        self.client.post(reverse('companies:lessons'), {'action': 'paper_delete', 'index': '0'})
+        self.company.refresh_from_db()
+        self.assertEqual(self.company.paper_corrections, [])
+
+    def test_a_document_typed_by_hand_or_a_tiny_fix_teaches_nothing(self):
+        from apps.companies import corrections
+        self.assertEqual(corrections.passages('Hello there, friend.', 'Hello there, friend!'), [])
+        doc = self.document()                                     # typed by a member: nothing to learn
+        self.assertEqual(corrections.record(self.company, doc, 'Other', 'Other text.'), 0)
+
+
+class MonthlySummaryTests(Setup):
+    """The month of the company in one e-mail to its managers, on the first of the next month."""
+
+    def test_the_summary_counts_last_month_and_what_is_still_open(self):
+        from apps.core import monthly
+        last_month = timezone.now() - datetime.timedelta(days=40)
+        lead = Contact.all_companies.create(company=self.company, name='Sara', kind=Contact.LEAD)
+        Contact.all_companies.filter(pk=lead.pk).update(created_at=timezone.now().replace(day=1) - datetime.timedelta(days=2))
+        self.document(doc_type='Invoice', title='Invoice 7')                     # unpaid, open today
+        Task.all_companies.create(company=self.company, title='Call back', due_date=timezone.localdate() - datetime.timedelta(days=1))
+        Contact.all_companies.filter(pk=self.nour.pk).update(created_at=last_month)   # older than last month: not counted
+        start, end = monthly.month_before()
+        numbers = monthly.collect(self.company, start, end)
+        self.assertEqual((numbers['leads'], numbers['unpaid'], numbers['late_tasks']), (1, 1, 1))
+        mail.outbox.clear()
+        self.assertEqual(monthly.send_all(), 1)                                  # the owner; the editor is not a manager
+        self.assertEqual(mail.outbox[0].to, ['owner@example.com'])
+        self.assertIn('?status=unpaid', mail.outbox[0].body)
+
+    def test_a_quiet_company_or_a_person_who_turned_mails_off_gets_nothing(self):
+        from apps.core import monthly
+        mail.outbox.clear()
+        Contact.all_companies.all().delete()
+        self.owner.email_notifications = False
+        self.owner.save()
+        self.document(doc_type='Invoice', title='Invoice 7')
+        self.assertEqual(monthly.send_all(), 0)

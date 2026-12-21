@@ -362,6 +362,17 @@ def lessons(request):
         company.lessons = lessons
         company.save(update_fields=['lessons'])
         messages.success(request, _('حُذفت القاعدة.'))
+    elif action == 'paper_delete':                    # a correction of a document Wakeel should not learn from
+        try:
+            index = int(request.POST.get('index', ''))
+            rows = list(company.paper_corrections)
+            rows.pop(index)
+        except (ValueError, IndexError):
+            return redirect(reverse('companies:brand') + '#paper-lessons')
+        company.paper_corrections = rows
+        company.save(update_fields=['paper_corrections'])
+        messages.success(request, _('Deleted.'))
+        return redirect(reverse('companies:brand') + '#paper-lessons')
     elif action == 'learn' and learning.pending(company).exists():
         if not Job.objects.filter(company=company, kind=Job.Kind.LEARN, status__in=[Job.Status.PENDING, Job.Status.RUNNING]).exists():
             Job.enqueue(company, Job.Kind.LEARN, request.user)

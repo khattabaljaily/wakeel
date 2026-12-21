@@ -44,6 +44,8 @@
   .certificate .body { text-align: center; }
   .date { margin: 6mm 0 0; }
   .verify { position: absolute; inset-inline-start: 24mm; bottom: 24mm; display: flex; align-items: center; gap: 3mm; font-size: 7.5pt; line-height: 1.4; color: #000; font-family: "Noto Sans", Arial, sans-serif; }
+  .esign { display: inline-flex; flex-direction: column; gap: 1mm; margin-top: 8mm; margin-inline-end: 10mm; font-size: 8.5pt; line-height: 1.4; break-inside: avoid; }
+  .esign img { width: 45mm; height: 15mm; object-fit: contain; object-position: left; border-bottom: .3mm solid #000; }
   .verify .qr { width: 15mm; height: 15mm; display: block; }
   .body h3.sec { margin: 5mm 0 2mm; font-size: 1.05em; font-weight: bold; color: {{ profile.primary_color|default:"#000" }}; text-align: start; break-after: avoid; }
   .body table.grid { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: .86em; line-height: 1.5; break-inside: avoid; }
@@ -106,6 +108,7 @@
     <div class="body">{% if template_mode %}{{ document.body|template_body }}{% else %}{{ document.body|document_body }}{% endif %}</div>
     {% if document.kind == 'certificate' %}<p class="date" dir="ltr">{{ document.doc_date|date:"Y-m-d" }}</p>{% endif %}
     {% endif %}
+    {% for s in signatures %}<div class="esign"><img src="{{ s.image }}" alt=""><span dir="auto"><b>{{ s.name }}</b><br>{% translate "Signed electronically" %} <bdi dir="ltr">{{ s.signed_at|date:"Y-m-d H:i" }}</bdi></span></div>{% endfor %}
     {% if qr %}<div class="verify"><span class="qr">{{ qr|safe }}</span><span class="vtext">{% translate "Verify this document" %}<br><b dir="ltr">{{ verify_code }}</b></span></div>{% endif %}
   </div>
   </td></tr></tbody></table>

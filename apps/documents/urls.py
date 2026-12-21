@@ -27,4 +27,6 @@ urlpatterns = [
     path('<int:pk>/values/', views.values, name='values'),
     path('<int:pk>/revoke/', views.revoke, name='revoke'),
     path('<int:pk>/delete/', views.delete, name='delete'),
+    path('<int:pk>/invoice/', views.to_invoice, name='to_invoice'),
+    path('<int:pk>/paid/', views.mark_paid, name='paid'),
 ]

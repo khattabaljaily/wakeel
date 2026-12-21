@@ -57,6 +57,8 @@ def issued(request):
     status = request.GET.get('status', '')
     if status in dict(Document.STATUSES):
         documents = documents.filter(status=status)
+    elif status == 'unpaid':                            # invoices issued and not paid yet
+        documents = documents.filter(Document.invoices_q(), status=Document.APPROVED, revoked_at__isnull=True, paid_at__isnull=True)
     else:
         status = ''
     query = (request.GET.get('q') or '').strip()[:100]
@@ -65,7 +67,7 @@ def issued(request):
     page = Paginator(documents, 30).get_page(request.GET.get('page'))
     return render(request, 'documents/issued.html', {
         'page': page, 'cat': category, 'q': query, 'categories': Record.CATEGORIES, 'pdf_available': pdf_tools.available(),
-        'status': status, 'statuses': Document.STATUSES})
+        'status': status, 'statuses': [*Document.STATUSES, ('unpaid', _('Invoices not paid'))]})
 
 
 def _needs_approval(request):
@@ -99,17 +101,18 @@ def _log_qr(request, doc, before):
 
 def _editor(request, document):
     """The form to type or review a document: a new one typed by hand, or any existing one (also what the AI wrote)."""
-    before = document.include_qr
+    qr_before = document.include_qr
     can_add_qr = request.membership.can_manage          # the QR says the company stands behind the paper: owners and admins
     if request.method == 'POST' and document.pk and document.is_locked:
         messages.error(request, _('This document carries a verification code, so its text is locked: a printed copy may exist. To change it, cancel it and write a new one.'))
         return redirect('documents:edit', pk=document.pk)
+    before = (document.subject, document.body) if document.pk else None     # what the AI wrote, to learn from the edit
     form = DocumentForm(request.POST or None, instance=document)
     if request.method == 'POST' and form.is_valid():
         doc = form.save(commit=False)
         doc.company = request.company
         if not can_add_qr:
-            doc.include_qr = before
+            doc.include_qr = qr_before
         if doc.is_studio:
             doc.include_qr = False                      # the studio's page has no place for the verification code
         if doc.created_by_id is None:
@@ -118,7 +121,10 @@ def _editor(request, document):
         elif _needs_approval(request) and doc.status != Document.DRAFT:
             doc.status = Document.DRAFT                    # a member changed an approved text: it must be approved again
         doc.save()
-        _log_qr(request, doc, before)
+        _log_qr(request, doc, qr_before)
+        if before:
+            from apps.companies import corrections
+            corrections.record(request.company, doc, *before)
         messages.success(request, _('Saved.'))
         return redirect('documents:edit', pk=doc.pk)
     value_fields = [(i, name, document.values.get(name, '')) for i, name in enumerate(studio_page.names(document.fields_source))] if document.has_fields else []
@@ -126,7 +132,20 @@ def _editor(request, document):
     return render(request, 'documents/edit.html', {
         'value_fields': value_fields, 'form': form, 'document': document, 'can_add_qr': can_add_qr,
         'pdf_available': pdf_tools.available(), 'rewrite_quote': quote, 'tools': _insert_tools(),
-        'linked_tasks': list(document.tasks.order_by('-created_at')[:6]) if document.pk else []})
+        'linked_tasks': list(document.tasks.order_by('-created_at')[:6]) if document.pk else [],
+        'send_to': _send_to(request, document)})
+
+
+def _send_to(request, document):
+    """The address Marid was asked to send this document to (?send_to=), when it can be sent from here."""
+    to = (request.GET.get('send_to') or '').strip()[:254]
+    if not to or not document.pk or document.revoked_at or not pdf_tools.available():
+        return ''
+    try:
+        validate_email(to)
+    except ValidationError:
+        return ''
+    return to
 
 
 def _insert_tools():
@@ -247,7 +266,8 @@ def _paper_context(request, document, embed=False, pdf=False, company=None):
     letterhead = letterheads.for_document(company, document.language)
     designed = safehtml.render_design(document.design, document.values) if document.is_designed else ''
     context = {'designed_html': designed, 'show_meta': show_meta, 'document': document, 'profile': company,
-               'company_name': company.name_for(document.language), 'letterhead': letterhead, 'embed': embed, 'heads': company.heads()}
+               'company_name': company.name_for(document.language), 'letterhead': letterhead, 'embed': embed, 'heads': company.heads(),
+               'signatures': document.valid_signatures() if isinstance(document, Document) else []}   # only those that match the text
     context.update(_chosen_font(company, document.language, pdf))
     if pdf:
         context['pdf'] = True
@@ -329,6 +349,7 @@ def _cached_pdf(request, key, make):
     return content
 
 
+@xframe_options_sameorigin
 @member
 def download_pdf(request, pk):
     """The document as a PDF file to keep or send."""
@@ -434,6 +455,48 @@ def send_by_email(request, document, to, note=''):
     audit.record(request, AuditEvent.DOC_EMAILED, f'Document {document.pk}', title=document.title[:100], to=to)
     links.send_document(request.company, request.user, document, [to])
     return ''
+
+
+@editor
+@require_POST
+def to_invoice(request, pk):
+    """An invoice made from a quotation (or any document with items): the same text, addressee and contact, as a new
+    document to review. It remembers the quotation, and the quotation's page links to it."""
+    source = get_object_or_404(Document, pk=pk)
+    if source.revoked_at or source.is_invoice:
+        raise Http404
+    with translation.override(source.language):
+        doc_type = _('Invoice')
+    invoice = Document(company=request.company, kind=Document.GENERAL, category='finance', language=source.language, doc_type=doc_type,
+                       title=f'{doc_type} · {source.title}'[:200], recipient=source.recipient, contact=source.contact, origin=source,
+                       created_by=request.user, status=_status_for_new(request))
+    invoice.subject, invoice.body = source.subject, source.body
+    if source.has_fields:
+        invoice.design, invoice.values, invoice.studio = source.design, source.values, source.studio
+    invoice.save()
+    audit.record(request, AuditEvent.DOC_INVOICED, f'Document {invoice.pk}', title=invoice.title[:100], origin=source.pk)
+    messages.success(request, _('The invoice was made from “%(title)s”. Check the items, the amounts and the invoice number, then issue it.')
+                     % {'title': source.title})
+    return redirect('documents:edit', pk=invoice.pk)
+
+
+@editor
+@require_POST
+def mark_paid(request, pk):
+    """An invoice paid (or not paid after all). The contact's history says so."""
+    document = get_object_or_404(Document, pk=pk)
+    if not document.is_invoice or document.revoked_at:
+        raise Http404
+    paid = request.POST.get('paid') == '1'
+    document.paid_at = timezone.now() if paid else None
+    document.save(update_fields=['paid_at'])
+    if paid and document.contact_id:
+        from apps.contacts.models import Interaction
+        Interaction.objects.create(company=request.company, contact=document.contact, kind=Interaction.NOTE, author=request.user,
+                                   document=document, body=_('Paid: %(title)s') % {'title': document.title})
+    audit.record(request, AuditEvent.DOC_PAID if paid else AuditEvent.DOC_UNPAID, f'Document {document.pk}', title=document.title[:100])
+    messages.success(request, _('Marked as paid.') if paid else _('Marked as not paid.'))
+    return redirect('documents:edit', pk=document.pk)
 
 
 @editor
@@ -661,6 +724,7 @@ def _template_document(request, template):
     return document
 
 
+@xframe_options_sameorigin
 @member
 def template_pdf(request, pk):
     """A template as the PDF it would print as (blanks highlighted): the real pages, for the pane in the library."""

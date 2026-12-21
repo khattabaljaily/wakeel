@@ -4,5 +4,15 @@
   {% if document.contact %}<a class="badge text-bg-light border text-decoration-none" href="{% url 'contacts:detail' document.contact.pk %}" dir="auto"><i class="bi bi-person"></i> {{ document.contact.name }}</a>
   {% else %}<span class="small-muted">{% translate "No contact" %}</span>{% endif %}
   {% for t in linked_tasks %}<a class="badge {% if t.is_done %}text-bg-success{% elif t.is_overdue %}text-bg-danger{% else %}text-bg-warning{% endif %} text-decoration-none" href="{% url 'tasks:detail' t.pk %}" dir="auto"><i class="bi bi-check2-square"></i> {{ t.title|truncatechars:50 }}</a>{% endfor %}
+  {% if document.origin %}<a class="badge text-bg-light border text-decoration-none" href="{% url 'documents:edit' document.origin.pk %}" dir="auto"><i class="bi bi-arrow-return-right"></i> {% translate "Made from" %} {{ document.origin.title|truncatechars:40 }}</a>{% endif %}
+  {% for c in document.copies.all %}<a class="badge text-bg-light border text-decoration-none" href="{% url 'documents:edit' c.pk %}" dir="auto"><i class="bi bi-receipt"></i> {{ c.title|truncatechars:40 }}{% if c.paid_at %} · {% translate "Paid" %}{% endif %}</a>{% endfor %}
+  {% if document.is_invoice and not document.revoked_at %}
+    {% if document.paid_at %}<span class="badge text-bg-success"><i class="bi bi-check2-circle"></i> {% translate "Paid" %} <span dir="ltr">{{ document.paid_at|date:"Y-m-d" }}</span></span>{% else %}<span class="badge text-bg-warning">{% translate "Not paid yet" %}</span>{% endif %}
+    <form method="post" action="{% url 'documents:paid' document.pk %}">{% csrf_token %}<input type="hidden" name="paid" value="{% if document.paid_at %}0{% else %}1{% endif %}">
+      <button type="submit" class="btn btn-sm {% if document.paid_at %}btn-light{% else %}btn-success{% endif %}">{% if document.paid_at %}{% translate "Not paid after all" %}{% else %}<i class="bi bi-cash-coin"></i> {% translate "Mark as paid" %}{% endif %}</button></form>
+  {% elif document.kind == 'document' and not document.revoked_at %}
+    <form method="post" action="{% url 'documents:to_invoice' document.pk %}" data-once>{% csrf_token %}<button type="submit" class="btn btn-sm btn-light border"><i class="bi bi-receipt"></i> {% translate "Make an invoice from it" %}</button></form>
+  {% endif %}
+  {% for s in document.signatures.all %}<span class="badge {% if s.matches %}text-bg-success{% else %}text-bg-danger{% endif %}" title="{{ s.ip|default:'' }} · {{ s.agent }}"><i class="bi bi-pen"></i> {% if s.matches %}{% translate "Signed by" %}{% else %}{% translate "Text changed after it was signed by" %}{% endif %} <span dir="auto">{{ s.name }}</span> · <span dir="ltr">{{ s.signed_at|date:"Y-m-d" }}</span></span>{% endfor %}
   <a class="btn btn-sm btn-light ms-auto" href="{% url 'tasks:new' %}?document={{ document.pk }}{% if document.contact %}&contact={{ document.contact.pk }}{% endif %}"><i class="bi bi-plus-lg"></i> {% translate "Follow-up task" %}</a>
 </div></div>

@@ -16,6 +16,13 @@
     </form></div>{% endif %}
 {% endif %}{% endblock %}
 {% block content %}
+{% if send_to %}<div class="alert alert-primary d-flex flex-wrap align-items-center gap-2" role="status"><i class="bi bi-send"></i>
+  {% if document.is_approved or not request.company.documents_need_approval %}
+  <span>{% blocktranslate %}Read it, change anything you like, then send it to <bdi dir="ltr">{{ send_to }}</bdi>.{% endblocktranslate %}</span>
+  <form method="post" action="{% url 'documents:email' document.pk %}" class="ms-auto" data-once>{% csrf_token %}<input type="hidden" name="to" value="{{ send_to }}">
+    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send"></i> {% translate "Send it now" %}</button></form>
+  {% else %}<span>{% blocktranslate %}It goes to <bdi dir="ltr">{{ send_to }}</bdi> once it is approved: send it from “Send by e-mail” then.{% endblocktranslate %}</span>{% endif %}
+</div>{% endif %}
 {% if document.is_locked %}<div class="alert alert-info" role="status"><i class="bi bi-lock"></i> {% translate "This document carries a verification code, so its text is locked: a printed copy may exist. To change it, cancel it and write a new one." %}</div>{% endif %}
 {% if document.pk %}{% include "documents/_links.html" %}{% endif %}
 <div class="row g-3">

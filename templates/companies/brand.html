@@ -40,6 +40,22 @@
     </div>
 </div>
 
+<div class="wk-card mt-4" id="paper-lessons"><div class="wk-card-head"><h2><i class="bi bi-file-earmark-check"></i> {% translate "What Wakeel learned from your corrections to documents" %}</h2></div>
+    <div class="wk-card-body">
+        <p class="small-muted">{% translate "When you change a document the AI wrote, Wakeel keeps what you changed and writes the next documents the same way. Delete a correction it should not learn from." %}</p>
+        {% if company.paper_corrections %}<ul class="list-unstyled mb-0">
+            {% for row in company.paper_corrections %}
+            <li class="d-flex gap-2 align-items-start border-bottom py-2">
+                <div class="flex-grow-1 small">{% if row.type %}<span class="badge text-bg-light border" dir="auto">{{ row.type }}</span> {% endif %}
+                    <del class="text-danger" dir="auto">{{ row.before|default:"—" }}</del> <i class="bi {% if LANGUAGE_BIDI %}bi-arrow-left-short{% else %}bi-arrow-right-short{% endif %}"></i> <ins class="text-success text-decoration-none" dir="auto">{{ row.after|default:"—" }}</ins></div>
+                {% if membership.can_manage %}<form method="post" action="{% url 'companies:lessons' %}">{% csrf_token %}<input type="hidden" name="index" value="{{ forloop.counter0 }}">
+                    <button name="action" value="paper_delete" class="btn btn-sm btn-link text-muted p-0" aria-label="{% translate 'Delete' %}"><i class="bi bi-x-lg"></i></button></form>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>{% else %}<div class="small-muted"><i class="bi bi-info-circle"></i> {% translate "Nothing yet: corrections appear here after you edit documents the AI wrote." %}</div>{% endif %}
+    </div>
+</div>
+
 {% if membership.role == 'owner' %}
 <div class="wk-card mt-5" style="border-color: #fecdca"><div class="wk-card-body">
     <h2 class="h6 text-danger mb-1"><i class="bi bi-exclamation-octagon"></i> {% translate "حذف الشركة" %}</h2>

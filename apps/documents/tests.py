@@ -556,3 +556,13 @@ class LetterheadWritingTests(Base):
         self.assertEqual((document.body, document.design), ('Dear all', ''))
         self.assertFalse(DocumentTemplate.all_companies.exists())
         self.assertEqual(before - self.balance(), price)
+
+
+class FramingTests(Base):
+    """No page may be framed by another site; the previews Wakeel shows in its own iframes may be framed by Wakeel only."""
+
+    def test_pages_refuse_framing_and_previews_allow_the_same_site(self):
+        self.assertEqual(self.client.get(reverse('core:dashboard'))['X-Frame-Options'], 'DENY')
+        doc, template = self.document(), self.template()
+        for url in (reverse('documents:print', args=[doc.pk]), reverse('documents:template_preview', args=[template.pk])):
+            self.assertEqual(self.client.get(url)['X-Frame-Options'], 'SAMEORIGIN', url)

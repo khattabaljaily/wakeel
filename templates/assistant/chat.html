@@ -34,7 +34,7 @@
   {% if not rows %}<div class="chat-ideas">{% for idea in ideas %}<button type="button" class="btn btn-light" data-idea="{{ idea }}">{{ idea }}</button>{% endfor %}</div>{% endif %}
   <form class="chat-compose" method="post" action="{% url 'assistant:send' %}" data-once>{% csrf_token %}
     <input type="hidden" name="tz" value="" data-tz>
-    <textarea class="form-control" name="text" id="chat-text" rows="2" maxlength="2000" dir="auto" required placeholder="{% translate 'Write what you need…' %}" aria-label="{% translate 'Your message' %}"></textarea>
+    <textarea class="form-control" name="text" id="chat-text" rows="2" maxlength="2000" dir="auto" required placeholder="{% translate 'Write what you need…' %}" aria-label="{% translate 'Your message' %}"{% if ask %} autofocus{% endif %}>{{ ask }}</textarea>
     <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> {% translate "Send" %}</button>
   </form>
 </div></div>

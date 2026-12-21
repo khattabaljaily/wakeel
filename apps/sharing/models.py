@@ -81,3 +81,37 @@ class ShareAccess(CompanyScopedModel):
 
     class Meta:
         ordering = ['-created_at', '-id']
+
+
+PORTAL_DAYS = (7, 30, 90, 365)
+
+
+class ClientPortal(CompanyScopedModel):
+    """One private page for one contact of the company: the documents issued for them and the presentations made for them,
+    where they can approve a document or answer about it. Reached by its secret link only, until it expires or is
+    cancelled; a contact has at most one working portal (a new link cancels the old one)."""
+
+    token = models.CharField(max_length=43, unique=True, editable=False)
+    contact = models.ForeignKey('contacts.Contact', on_delete=models.CASCADE, related_name='portals')
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.contact} portal'
+
+    @classmethod
+    def open_for(cls, contact, user, days):
+        """A new link for the contact; their earlier links stop working."""
+        cls.all_companies.filter(contact=contact, revoked_at__isnull=True).update(revoked_at=timezone.now())
+        return cls.all_companies.create(company=contact.company, contact=contact, created_by=user, token=secrets.token_urlsafe(32),
+                                        expires_at=timezone.now() + datetime.timedelta(days=days))
+
+    @property
+    def active(self):
+        return self.revoked_at is None and self.expires_at > timezone.now()

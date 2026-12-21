@@ -539,9 +539,19 @@ def _write_validate(params, request):
     kind = str(params.get('kind') or 'letter').lower()
     if kind not in ('letter', 'certificate', 'document'):
         raise Invalid('"kind" must be letter, certificate or document.')
-    return {'kind': kind, 'document_type': _text(params, 'document_type', 200, required=True),
-            'instructions': _text(params, 'instructions', 2000, required=True), 'recipient': _text(params, 'recipient', 200),
-            'language': _language(params), **dict(zip(('contact_id', 'contact_name'), _contact(params)))}
+    clean = {'kind': kind, 'document_type': _text(params, 'document_type', 200, required=True),
+             'instructions': _text(params, 'instructions', 2000, required=True), 'recipient': _text(params, 'recipient', 200),
+             'language': _language(params), **dict(zip(('contact_id', 'contact_name'), _contact(params)))}
+    send_to = str(params.get('send_to') or '').strip().lower()
+    if send_to:                                      # then send it: the person reviews it first, one click sends it
+        from django.core.exceptions import ValidationError
+        from django.core.validators import validate_email
+        try:
+            validate_email(send_to)
+        except ValidationError:
+            raise Invalid('"send_to" must be an e-mail address. Ask the person.')
+        clean['send_to'] = send_to
+    return clean
 
 
 def _write_price(clean, request):
@@ -553,7 +563,10 @@ def _write_describe(clean):
     rows = [(_('Document type'), clean['document_type'])]
     if clean['recipient'] or clean.get('contact_name'):
         rows.append((_('To'), clean['recipient'] or clean['contact_name']))
-    return rows + [(_('Language'), dict(settings.LANGUAGES)[clean['language']]), (_('What should it say?'), clean['instructions'][:300])]
+    rows += [(_('Language'), dict(settings.LANGUAGES)[clean['language']]), (_('What should it say?'), clean['instructions'][:300])]
+    if clean.get('send_to'):
+        rows.append((_('Then send it to'), clean['send_to']))
+    return rows
 
 
 def _write_run(request, clean, expected):
@@ -564,7 +577,7 @@ def _write_run(request, clean, expected):
         job = jobs.queue_letterhead(request.company, request.user, expected, doc_kind=clean['kind'],
                                     category=Document.DEFAULT_CATEGORY[clean['kind']], language=clean['language'],
                                     doc_type=clean['document_type'], recipient=clean['recipient'] or clean.get('contact_name', '')[:200],
-                                    contact_id=clean.get('contact_id'),
+                                    contact_id=clean.get('contact_id'), send_to=clean.get('send_to', ''),
                                     instructions=clean['instructions'], status=_status_for_new(request))
     except (charging.InsufficientCredits, charging.PriceChanged) as exc:
         raise _refused(exc)

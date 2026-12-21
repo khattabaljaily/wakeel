@@ -10,6 +10,7 @@ class AuditEvent(CompanyScopedModel):
     removed by the application (only deleting the company takes its rows with it)."""
 
     DOC_REVOKED, DOC_REINSTATED = 'document.revoked', 'document.reinstated'
+    DOC_INVOICED, DOC_PAID, DOC_UNPAID = 'document.invoiced', 'document.paid', 'document.unpaid'
     DOC_QR_CHANGED, DOC_PRINTED_VERIFIABLE = 'document.qr_changed', 'document.printed_verifiable'
     DOC_OPENED, DOC_EMAILED = 'document.opened', 'document.emailed'
     COMPANY_EXPORTED = 'company.exported'
@@ -28,6 +29,7 @@ class AuditEvent(CompanyScopedModel):
     TASK_CREATED, TASK_UPDATED, TASK_STATUS, TASK_DELETED = 'task.created', 'task.updated', 'task.status', 'task.deleted'
     TASK_ATTACHED, TASK_FILE_REMOVED = 'task.attached', 'task.file_removed'
     CONTACT_CREATED, CONTACT_UPDATED, CONTACT_DELETED = 'contact.created', 'contact.updated', 'contact.deleted'
+    PORTAL_OPENED, PORTAL_CLOSED = 'contact.portal_opened', 'contact.portal_closed'
     ANNOUNCEMENT_PUBLISHED, ANNOUNCEMENT_UPDATED = 'announcement.published', 'announcement.updated'
     ANNOUNCEMENT_DELETED = 'announcement.deleted'
     ASSISTANT_ACTION, ASSISTANT_ASKED = 'assistant.action', 'assistant.ask_document'
@@ -53,6 +55,9 @@ class AuditEvent(CompanyScopedModel):
         DOC_APPROVED: _('Approved a document'),
         DOC_REJECTED: _('Rejected a document'),
         DOC_REVOKED: _('Cancelled a document (its verification page now says so)'),
+        DOC_INVOICED: _('Made an invoice from a document'),
+        DOC_PAID: _('Marked an invoice as paid'),
+        DOC_UNPAID: _('Marked an invoice as not paid'),
         DOC_REINSTATED: _('Reinstated a cancelled document'),
         SHARE_CREATED: _('Made a link to share a document'),
         SHARE_REVOKED: _('Cancelled a sharing link'),
@@ -87,6 +92,8 @@ class AuditEvent(CompanyScopedModel):
         CONTACT_CREATED: _('Added a contact'),
         CONTACT_UPDATED: _('Changed a contact'),
         CONTACT_DELETED: _('Deleted a contact and its history'),
+        PORTAL_OPENED: _('Made a link to a client portal'),
+        PORTAL_CLOSED: _('Cancelled the link to a client portal'),
         ANNOUNCEMENT_PUBLISHED: _('Published an announcement'),
         ANNOUNCEMENT_UPDATED: _('Changed an announcement'),
         ANNOUNCEMENT_DELETED: _('Deleted an announcement'),

@@ -55,6 +55,11 @@ def waiting(company, user, membership):
         if pending:
             docs.append(_item('bi-patch-check', 'review', pending, 'Documents waiting for your approval',
                               reverse('documents:issued') + '?status=pending'))
+    if membership.can_edit:
+        unpaid = Document.objects.filter(Document.invoices_q(), status=Document.APPROVED, revoked_at__isnull=True,
+                                         paid_at__isnull=True).count()
+        if unpaid:
+            docs.append(_item('bi-receipt', 'late', unpaid, 'Invoices not paid yet', reverse('documents:issued') + '?status=unpaid'))
     if not is_client:
         soon = timezone.localdate() + datetime.timedelta(days=SOON_DAYS)
         expiring = Record.objects.filter(expiry_date__isnull=False, expiry_date__lte=soon).count()

@@ -283,8 +283,10 @@ if RUNNING_TESTS:
 # when the server cannot be reached around the proxy, or a visitor could write the header himself.
 CLIENT_IP_HEADER = get_secret('CLIENT_IP_HEADER', '')
 
-# The design preview is shown in a same-origin iframe inside the post editor.
-X_FRAME_OPTIONS = 'SAMEORIGIN'
+# No page may be framed (clickjacking), except the previews Wakeel shows in its own iframes, which say so with
+# @xframe_options_sameorigin: the post design preview, a document's print page and PDF, a template's preview and PDF, a library
+# file, a mail template's preview; and the file of a shared link sets the header itself.
+X_FRAME_OPTIONS = 'DENY'
 
 
 # Authentication

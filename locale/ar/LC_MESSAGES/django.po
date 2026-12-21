@@ -5822,11 +5822,6 @@ msgid "Saving a copy is not allowed for this link."
 msgstr "حفظ نسخة غير مسموح في هذا الرابط."
 
 #: apps/sharing/templates/sharing/detail.html:7
-#, python-format
-msgid "Works until %(d)s"
-msgstr "يعمل حتى %(d)s"
-
-#: apps/sharing/templates/sharing/detail.html:7
 #: apps/sharing/templates/sharing/list.html:19
 #: apps/sharing/templates/sharing/new.html:27 templates/console/users.html:18
 #: templates/console/workspace_detail.html:7
@@ -8901,6 +8896,326 @@ msgstr "أصبح عميلًا"
 
 msgid "New leads in the last 14 days"
 msgstr "عملاء محتملون جدد خلال آخر 14 يومًا"
+
+msgid "Approved in the client portal."
+msgstr "وافق عليه في بوابة العميل."
+
+msgid "Answered in the client portal."
+msgstr "ردّ عليه في بوابة العميل."
+
+msgid "%(name)s answered about “%(title)s”"
+msgstr "ردّ %(name)s بشأن «%(title)s»"
+
+msgid "The client answered in their portal."
+msgstr "ردّ العميل في بوابته."
+
+msgid "%(who)s approved in their portal: %(title)s"
+msgstr "وافق %(who)s في بوابته على: %(title)s"
+
+msgid "%(who)s answered in their portal about: %(title)s"
+msgstr "ردّ %(who)s في بوابته بشأن: %(title)s"
+
+msgid "Too many answers for now. Try again in an hour."
+msgstr "ردود كثيرة في وقت قصير. حاول بعد ساعة."
+
+msgid "Your page, <bdi>%(name)s</bdi>: what we prepared for you, in one place."
+msgstr "صفحتك يا <bdi>%(name)s</bdi>: كل ما أعددناه لك في مكان واحد."
+
+msgid "Thank you. Your answer reached us."
+msgstr "شكرًا لك، وصلنا ردّك."
+
+msgid "Approve or answer"
+msgstr "موافقة أو ردّ"
+
+msgid "Your answer"
+msgstr "ردّك"
+
+msgid "A note, a question or the changes you need (optional when you approve)"
+msgstr "ملاحظة أو سؤال أو التعديلات التي تريدها (اختيارية عند الموافقة)"
+
+msgid "I approve"
+msgstr "أوافق"
+
+msgid "Send my answer"
+msgstr "أرسل ردّي"
+
+msgid "Presentations"
+msgstr "العروض التقديمية"
+
+msgid "The link to their page is ready. Copy it and send it to them."
+msgstr "رابط صفحته جاهز. انسخه وأرسله إليه."
+
+msgid "The link to their page no longer works."
+msgstr "أُلغي رابط صفحته ولم يعد يعمل."
+
+msgid "Made a link to a client portal"
+msgstr "أنشأ رابط بوابة عميل"
+
+msgid "Cancelled the link to a client portal"
+msgstr "ألغى رابط بوابة عميل"
+
+msgid "Their page"
+msgstr "صفحته الخاصة"
+
+msgid "Not opened yet"
+msgstr "لم تُفتح بعد"
+
+msgid ""
+"A private page for this contact: the approved documents issued for them and "
+"the presentations made for them, where they can approve or answer. You are "
+"told when they do."
+msgstr ""
+"صفحة خاصة بجهة الاتصال هذه: فيها المستندات المعتمدة الصادرة له والعروض "
+"المعدّة له، ويستطيع أن يوافق أو يردّ منها، ويصلك إشعار حين يفعل."
+
+msgid "Link to their page"
+msgstr "رابط صفحته"
+
+msgid "E-mail it"
+msgstr "أرسله بالبريد"
+
+msgid "The link will stop working at once."
+msgstr "سيتوقف الرابط عن العمل فورًا."
+
+msgid "Cancel the link"
+msgstr "إلغاء الرابط"
+
+msgid "Works for"
+msgstr "مدة العمل"
+
+msgid "Your page at %(company)s"
+msgstr "صفحتك لدى %(company)s"
+
+msgid ""
+"Hello %(name)s,\n"
+"\n"
+"The documents and presentations we prepared for you are on your private "
+"page, where you can also approve them or send us your notes:\n"
+"%(url)s"
+msgstr ""
+"مرحبًا %(name)s،\n"
+"\n"
+"المستندات والعروض التي أعددناها لك موجودة في صفحتك الخاصة، ويمكنك منها أيضًا "
+"الموافقة عليها أو إرسال ملاحظاتك:\n"
+"%(url)s"
+
+msgid "A week"
+msgstr "أسبوع"
+
+msgid "A month"
+msgstr "شهر"
+
+msgid "Three months"
+msgstr "ثلاثة أشهر"
+
+msgid "A year"
+msgstr "سنة"
+
+msgid "A private page from Wakeel, available until"
+msgstr "صفحة خاصة من وكيل، متاحة حتى"
+
+msgid "Works until"
+msgstr "يعمل حتى"
+
+msgid "Last opened"
+msgstr "آخر فتح"
+
+msgid "You approved it."
+msgstr "وافقتَ عليه."
+
+msgid "Your answer reached us:"
+msgstr "وصلنا ردّك:"
+
+msgid "Timeline"
+msgstr "الخط الزمني"
+
+msgid "Ask Marid where we stand"
+msgstr "اسأل مارد عن وضعه"
+
+msgid "Document issued"
+msgstr "صدر مستند"
+
+msgid "Presentation made"
+msgstr "أُعدّ عرض تقديمي"
+
+msgid "Task done"
+msgstr "أُنجزت مهمة"
+
+msgid "Task opened"
+msgstr "فُتحت مهمة"
+
+msgid ""
+"Where do we stand with %(name)s (contact id %(id)s)? Answer in two "
+"sentences, then suggest the next step."
+msgstr ""
+"ما وضعنا مع %(name)s (جهة الاتصال رقم %(id)s)؟ أجب في جملتين، ثم اقترح "
+"الخطوة التالية."
+
+msgid ""
+"The invoice was made from “%(title)s”. Check the items, the amounts and the "
+"invoice number, then issue it."
+msgstr ""
+"أُنشئت الفاتورة من «%(title)s». راجع البنود والمبالغ ورقم الفاتورة، ثم أصدرها."
+
+msgid "Paid: %(title)s"
+msgstr "دُفعت: %(title)s"
+
+msgid "Marked as paid."
+msgstr "سُجّلت مدفوعة."
+
+msgid "Marked as not paid."
+msgstr "سُجّلت غير مدفوعة."
+
+msgid "Made an invoice from a document"
+msgstr "أنشأ فاتورة من مستند"
+
+msgid "Marked an invoice as paid"
+msgstr "سجّل فاتورة مدفوعة"
+
+msgid "Marked an invoice as not paid"
+msgstr "سجّل فاتورة غير مدفوعة"
+
+msgid "Invoices not paid"
+msgstr "فواتير غير مدفوعة"
+
+msgid "Invoices not paid yet"
+msgstr "فواتير لم تُدفع بعد"
+
+msgid "Made from"
+msgstr "مأخوذة من"
+
+msgid "Not paid yet"
+msgstr "لم تُدفع بعد"
+
+msgid "Not paid after all"
+msgstr "لم تُدفع"
+
+msgid "Mark as paid"
+msgstr "سجّلها مدفوعة"
+
+msgid "Make an invoice from it"
+msgstr "أنشئ فاتورة منه"
+
+msgid "Then send it to"
+msgstr "ثم أرسله إلى"
+
+msgid ""
+"Read it, change anything you like, then send it to <bdi "
+"dir=\"ltr\">%(send_to)s</bdi>."
+msgstr "اقرأه وعدّل ما تشاء، ثم أرسله إلى <bdi dir=\"ltr\">%(send_to)s</bdi>."
+
+msgid "Send it now"
+msgstr "أرسله الآن"
+
+msgid ""
+"It goes to <bdi dir=\"ltr\">%(send_to)s</bdi> once it is approved: send it "
+"from “Send by e-mail” then."
+msgstr ""
+"يُرسَل إلى <bdi dir=\"ltr\">%(send_to)s</bdi> بعد اعتماده: أرسله حينها من "
+"«إرسال بالبريد»."
+
+msgid "Signed electronically in the client portal as “%(name)s”."
+msgstr "وُقّع إلكترونيًا في بوابة العميل باسم «%(name)s»."
+
+msgid "%(who)s signed: %(title)s"
+msgstr "وقّع %(who)s: %(title)s"
+
+msgid "Signed electronically by"
+msgstr "وقّعه إلكترونيًا"
+
+msgid "Sign it electronically"
+msgstr "وقّعه إلكترونيًا"
+
+msgid "Your full name"
+msgstr "اسمك الكامل"
+
+msgid "Draw your signature"
+msgstr "ارسم توقيعك"
+
+msgid ""
+"I have read this document and I sign it electronically. My signature, the "
+"time and this device are recorded."
+msgstr "قرأت هذا المستند وأوقّعه إلكترونيًا، ويُسجَّل توقيعي ووقته وهذا الجهاز."
+
+msgid "Sign"
+msgstr "وقّع"
+
+msgid "Thank you. The document is signed."
+msgstr "شكرًا لك، وُقّع المستند."
+
+msgid ""
+"The document was not signed: write your name, draw your signature and tick "
+"the box."
+msgstr "لم يُوقَّع المستند: اكتب اسمك وارسم توقيعك وضع علامة في المربع."
+
+msgid "Signed electronically"
+msgstr "موقّع إلكترونيًا"
+
+msgid "Signed by"
+msgstr "وقّعه"
+
+msgid "Text changed after it was signed by"
+msgstr "تغيّر النص بعد أن وقّعه"
+
+msgid "What Wakeel learned from your corrections to documents"
+msgstr "ما تعلّمه وكيل من تصحيحاتكم للمستندات"
+
+msgid ""
+"When you change a document the AI wrote, Wakeel keeps what you changed and "
+"writes the next documents the same way. Delete a correction it should not "
+"learn from."
+msgstr ""
+"حين تعدّلون مستندًا كتبه الذكاء الاصطناعي، يحفظ وكيل ما غيّرتموه ويكتب "
+"المستندات التالية بالطريقة نفسها. احذفوا أي تصحيح لا تريدونه أن يتعلّم منه."
+
+msgid ""
+"Nothing yet: corrections appear here after you edit documents the AI wrote."
+msgstr ""
+"لا شيء بعد: تظهر التصحيحات هنا بعد أن تعدّلوا مستندات كتبها الذكاء الاصطناعي."
+
+msgid "New leads"
+msgstr "عملاء محتملون جدد"
+
+msgid "New contacts"
+msgstr "جهات اتصال جديدة"
+
+msgid "Leads who became clients"
+msgstr "عملاء محتملون أصبحوا عملاء"
+
+msgid "Documents issued"
+msgstr "مستندات صادرة"
+
+msgid "Documents signed by clients"
+msgstr "مستندات وقّعها العملاء"
+
+msgid "Invoices paid"
+msgstr "فواتير مدفوعة"
+
+msgid "Tasks done"
+msgstr "مهام أُنجزت"
+
+msgid "Posts published"
+msgstr "منشورات نُشرت"
+
+msgid "Late tasks"
+msgstr "مهام متأخرة"
+
+msgid "%(company)s: your month %(month)s in Wakeel"
+msgstr "%(company)s: شهركم %(month)s في وكيل"
+
+msgid "What happened at %(company)s in %(month)s:"
+msgstr "ما جرى في %(company)s خلال %(month)s:"
+
+msgid "Still open today:"
+msgstr "ما زال مفتوحًا اليوم:"
+
+msgid "Open Wakeel:"
+msgstr "افتح وكيل:"
+
+msgid ""
+"You receive this summary on the first day of each month because you manage "
+"the company."
+msgstr "يصلك هذا الملخص أول كل شهر لأنك تدير الشركة."
 
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."

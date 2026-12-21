@@ -49,14 +49,48 @@ class Document(CompanyScopedModel):
     revoked_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name='+', editable=False)
+    # An invoice made from a quotation keeps the quotation it came from; an invoice is marked paid on the day it is paid.
+    origin = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='copies', editable=False)
+    paid_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    INVOICE_WORDS = ('invoice', 'فاتورة', 'فاتوره', 'bill')
 
     class Meta:
         ordering = ['-created_at', '-id']
 
     def __str__(self):
         return self.title
+
+    def fingerprint(self):
+        """SHA-256 of what the document says (text, design, values, addressee, date): a signature is given to this."""
+        import hashlib
+        content = self._load_content()
+        data = json.dumps([self.title, self.recipient, str(self.doc_date), content.get('subject', ''), content.get('body', ''),
+                           content.get('design', ''), content.get('values') or {}, content.get('studio', '')], ensure_ascii=False, sort_keys=True)
+        return hashlib.sha256(data.encode()).hexdigest()
+
+    def valid_signatures(self):
+        if not self.pk:
+            return []
+        fingerprint = self.fingerprint()            # read with all_companies: the client's portal has no company in context
+        return [s for s in DocumentSignature.all_companies.filter(document=self) if s.fingerprint == fingerprint]
+
+    @classmethod
+    def invoices_q(cls):
+        """The same test as `is_invoice`, for a query."""
+        from django.db.models import Q
+        q = Q()
+        for word in cls.INVOICE_WORDS:
+            q |= Q(doc_type__icontains=word) | Q(title__icontains=word)
+        return q
+
+    @property
+    def is_invoice(self):
+        """An invoice is a document whose type says so (the type is free text: "Tax invoice", "فاتورة ضريبية")."""
+        text = f'{self.doc_type} {self.title}'.lower()
+        return any(word in text for word in self.INVOICE_WORDS)
 
     # Words that already make "to" unnecessary in front of an addressee ("Dear", "To", "السادة", "إلى"...).
     ADDRESSED_ALREADY = ('to ', 'dear ', 'attn', 'إلى', 'الى', 'السادة', 'السيد', 'السيدة', 'الأستاذ', 'الاستاذ', 'لدى', 'عناية')
@@ -192,6 +226,31 @@ class Document(CompanyScopedModel):
             self.verify_code = secrets.token_urlsafe(12)
             self.save(update_fields=['verify_code'])
         return self.verify_code
+
+
+class DocumentSignature(CompanyScopedModel):
+    """A client's electronic signature on an issued document, given in their portal: the name they typed, the signature
+    they drew, when, from where, and the fingerprint of the document's text at that moment. If the text changes later the
+    signature no longer matches it, and the pages say so instead of showing it as valid."""
+
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name='signatures')
+    contact = models.ForeignKey('contacts.Contact', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    name = models.CharField(max_length=200)
+    image = models.TextField()                            # data:image/png;base64,... checked to be a small PNG when given
+    fingerprint = models.CharField(max_length=64)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    agent = models.CharField(max_length=200, blank=True)
+    signed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['signed_at', 'id']
+
+    def __str__(self):
+        return f'{self.name} on {self.document}'
+
+    @property
+    def matches(self):
+        return self.fingerprint == self.document.fingerprint()
 
 
 class DocumentTemplate(CompanyScopedModel):

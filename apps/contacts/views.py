@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -12,6 +13,7 @@ from apps.companies.decorators import company_required
 from apps.companies.models import Membership
 from apps.audit.models import AuditEvent
 
+from . import timeline
 from .forms import ContactForm, InteractionForm
 from .models import Contact, Interaction
 
@@ -55,6 +57,31 @@ def _duplicate_of(company, data):
     from apps.core import links
     return (links.find_contact(company, data.get('email', ''), data.get('phone', ''))
             or Contact.objects.filter(name__iexact=data['name'].strip()).first())
+
+
+@_editor
+@require_POST
+def portal_open(request, pk):
+    """A new private link to the contact's portal (the earlier one stops working)."""
+    from apps.sharing.models import PORTAL_DAYS, ClientPortal
+    contact = get_object_or_404(Contact, pk=pk)
+    days = int(request.POST.get('days', 0)) if str(request.POST.get('days', '')).isdigit() else 0
+    ClientPortal.open_for(contact, request.user, days if days in PORTAL_DAYS else 30)
+    audit.record(request, AuditEvent.PORTAL_OPENED, contact.name)
+    messages.success(request, _('The link to their page is ready. Copy it and send it to them.'))
+    return redirect('contacts:detail', pk=contact.pk)
+
+
+@_editor
+@require_POST
+def portal_close(request, pk):
+    from django.utils import timezone
+    from apps.sharing.models import ClientPortal
+    contact = get_object_or_404(Contact, pk=pk)
+    ClientPortal.objects.filter(contact=contact, revoked_at__isnull=True).update(revoked_at=timezone.now())
+    audit.record(request, AuditEvent.PORTAL_CLOSED, contact.name)
+    messages.success(request, _('The link to their page no longer works.'))
+    return redirect('contacts:detail', pk=contact.pk)
 
 
 @_editor
@@ -104,6 +131,17 @@ def _can_delete(request, contact):
     return request.membership.can_manage or (request.membership.can_edit and contact.created_by_id == request.user.pk)
 
 
+def _portal_of(request, contact):
+    """The contact's working portal link with its full address, or None."""
+    from django.utils import timezone
+    from apps.sharing.models import PORTAL_DAYS, ClientPortal
+    portal = ClientPortal.objects.filter(contact=contact, revoked_at__isnull=True, expires_at__gt=timezone.now()).first()
+    url = request.build_absolute_uri(reverse('shared:portal', args=[portal.token])) if portal else ''
+    return {'link': portal, 'url': url, 'days': PORTAL_DAYS,
+            'subject': _('Your page at %(company)s') % {'company': request.company.name},
+            'body': _('Hello %(name)s,\n\nThe documents and presentations we prepared for you are on your private page, where you can also approve them or send us your notes:\n%(url)s') % {'name': contact.name, 'url': url}}
+
+
 @_member
 def detail(request, pk):
     contact = get_object_or_404(Contact, pk=pk)
@@ -115,6 +153,9 @@ def detail(request, pk):
         'contact': contact, 'interactions': contact.interactions.select_related('author', 'document'), 'form': InteractionForm(),
         'documents': list(contact.documents.order_by('-created_at')[:12]), 'documents_total': contact.documents.count(),
         'presentations': list(contact.presentations.order_by('-created_at')[:6]),
+        'portal': _portal_of(request, contact), 'timeline': timeline.events(contact),
+        'ask_marid': _('Where do we stand with %(name)s (contact id %(id)s)? Answer in two sentences, then suggest the next step.')
+                     % {'name': contact.name, 'id': contact.pk},
         'open_tasks': open_tasks, 'done_tasks': list(tasks.filter(status=Task.DONE).order_by('-completed_at')[:5]),
         'has_mailbox': MailAccount.objects.exists(),
         'can_edit': request.membership.can_edit, 'can_manage': request.membership.can_manage,

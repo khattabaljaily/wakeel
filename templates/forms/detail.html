@@ -33,7 +33,7 @@
   <div class="list-group list-group-flush">{% for q in questions %}
     <div class="list-group-item d-flex justify-content-between align-items-start gap-2">
       <div><div class="fw-semibold" dir="auto">{{ forloop.counter }}. {{ q.text }}</div>
-        <div class="small-muted">{{ q.get_kind_display }}{% if q.required %} · {% translate "required" %}{% endif %}{% if q.choices %} · <bdi dir="auto">{{ q.choices|join:" / " }}</bdi>{% endif %}</div></div>
+        <div class="small-muted">{{ q.get_kind_display }}{% if q.required %} · {% translate "required" %}{% endif %}{% if q.choices %} · <bdi dir="auto">{{ q.choices|join:" / " }}</bdi>{% endif %}{% if q.maps_to %} · <span class="badge text-bg-light border"><i class="bi bi-person-plus"></i> {{ q.get_maps_to_display }}</span>{% endif %}</div></div>
       <div class="d-flex gap-1">
         {% if not forloop.first %}<form method="post" action="{% url 'forms:question_move' f.pk q.pk %}">{% csrf_token %}<input type="hidden" name="to" value="up"><button class="btn btn-light btn-sm" type="submit" aria-label="{% translate 'Move up' %}"><i class="bi bi-arrow-up"></i></button></form>{% endif %}
         {% if not forloop.last %}<form method="post" action="{% url 'forms:question_move' f.pk q.pk %}">{% csrf_token %}<input type="hidden" name="to" value="down"><button class="btn btn-light btn-sm" type="submit" aria-label="{% translate 'Move down' %}"><i class="bi bi-arrow-down"></i></button></form>{% endif %}

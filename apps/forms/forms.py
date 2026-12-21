@@ -18,8 +18,10 @@ class FormForm(forms.ModelForm):
 class QuestionForm(forms.ModelForm):
     class Meta:
         model = Question
-        fields = ['kind', 'text', 'options', 'required']
+        fields = ['kind', 'text', 'options', 'required', 'maps_to']
+        help_texts = {'maps_to': _('For a form open to anyone: each person who answers is added to the contacts as a lead, with their answers in their history, and you get a task to get in touch.')}
         widgets = {'kind': forms.Select(attrs={'class': 'form-select'}),
+                   'maps_to': forms.Select(attrs={'class': 'form-select'}),
                    'text': forms.TextInput(attrs={'dir': 'auto', 'class': 'form-control'}),
                    'options': forms.Textarea(attrs={'rows': 4, 'dir': 'auto', 'class': 'form-control'}),
                    'required': forms.CheckboxInput(attrs={'class': 'form-check-input'})}
@@ -36,4 +38,6 @@ class QuestionForm(forms.ModelForm):
                 data['options'] = '\n'.join(choices)
         else:
             data['options'] = ''
+        if data.get('maps_to') and data.get('kind') not in (Question.SHORT, Question.LONG):
+            self.add_error('maps_to', _('Only a short or long text answer can be kept as a name, e-mail, phone or company.'))
         return data

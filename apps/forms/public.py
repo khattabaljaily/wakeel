@@ -96,6 +96,9 @@ def _fill(request, form):
         response = Response.objects.create(company=form.company, form=form, user=request.user if member else None)
         Answer.objects.bulk_create([Answer(company=form.company, response=response, question=q, value=v, values=vs) for q, v, vs in answers])
     _tell_the_author(form, request.user if member else None)
+    if form.audience == Form.PUBLIC:                      # a public form with name / e-mail / phone questions brings in leads
+        from apps.core import links
+        links.lead_from_response(form, response, answers)
     return _page(request, 'forms/fill_message.html', {**context, 'kind': 'thanks'})
 
 

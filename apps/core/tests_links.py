@@ -238,3 +238,136 @@ class MaridTests(TestCase):
             self.assertEqual(clean['contact_name'], 'Nour')
             with self.assertRaises(Invalid):
                 actions.validate('create_task', {'title': 'Call', 'contact_id': theirs.pk}, request)
+
+
+class SearchTests(Setup):
+    def test_one_search_finds_across_the_sections_and_needs_every_word(self):
+        self.document(title='Price quotation for Nour', contact=self.nour)
+        Task.all_companies.create(company=self.company, title='Call Nour about the quotation', contact=self.nour)
+        page = self.client.get(reverse('core:search'), {'q': 'nour'})
+        keys = [g['key'] for g in page.context['groups']]
+        self.assertEqual(keys[:3], ['contacts', 'documents', 'tasks'])
+        self.assertContains(page, reverse('contacts:detail', args=[self.nour.pk]))
+        narrow = self.client.get(reverse('core:search'), {'q': 'nour quotation'}).context['groups']
+        self.assertEqual([g['key'] for g in narrow], ['documents', 'tasks'])   # the contact has no "quotation"
+
+    def test_another_companys_things_and_other_peoples_notes_are_never_found(self):
+        from apps.notes.models import Note
+        Note.all_companies.create(company=self.company, owner=self.editor, title='Stranger secret')
+        groups = self.client.get(reverse('core:search'), {'q': 'stranger'}).context['groups']
+        self.assertEqual(groups, [])
+
+    def test_the_arabic_article_is_optional_and_a_client_is_refused(self):
+        Contact.all_companies.create(company=self.company, name='شركة النور')
+        self.assertEqual(len(self.client.get(reverse('core:search'), {'q': 'النور'}).context['groups']), 1)
+        client = make_user('client@example.com', self.company, Membership.Role.CLIENT)
+        self.client.force_login(client)
+        self.assertEqual(self.client.get(reverse('core:search'), {'q': 'x'}).status_code, 403)
+
+
+class LeadTests(Setup):
+    def form(self, audience='public'):
+        from apps.forms.models import Form, Question
+        form = Form.all_companies.create(company=self.company, title='Open day', audience=audience, author=self.editor)
+        questions = {key: Question.all_companies.create(company=self.company, form=form, text=label, maps_to=key, position=i)
+                     for i, (key, label) in enumerate((('name', 'Your name'), ('email', 'E-mail'), ('phone', 'Phone')))}
+        questions['note'] = Question.all_companies.create(company=self.company, form=form, text='Anything else?', position=9)
+        return form, questions
+
+    def answer(self, form, q, **values):
+        self.client.logout()
+        data = {f'q{q[key].pk}': value for key, value in values.items()}
+        return self.client.post(reverse('fill', args=[form.code]), data)
+
+    def test_whoever_answers_a_public_form_becomes_a_lead_with_a_task_for_the_author(self):
+        form, q = self.form()
+        self.answer(form, q, name='Huda Ali', email='huda@example.com', phone='+974 5555 1234', note='Call me after 5')
+        lead = Contact.all_companies.get(email='huda@example.com')
+        self.assertEqual((lead.kind, lead.name, lead.company), (Contact.LEAD, 'Huda Ali', self.company))
+        self.assertIn('Open day', lead.source)
+        self.assertIn('Call me after 5', Interaction.all_companies.get(contact=lead).body)
+        task = self.tasks().get()
+        self.assertEqual((task.contact, task.assignee), (lead, self.editor))
+        from apps.forms.models import Response
+        self.assertEqual(Response.all_companies.get().contact, lead)
+
+    def test_the_same_person_again_is_found_by_phone_not_duplicated(self):
+        form, q = self.form()
+        self.answer(form, q, name='Huda', phone='+974 5555 1234')
+        self.answer(form, q, name='Huda A.', phone='55551234', email='huda@example.com')
+        lead = Contact.all_companies.get(company=self.company, kind=Contact.LEAD)
+        self.assertEqual((lead.name, lead.email), ('Huda', 'huda@example.com'))     # the e-mail it lacked is added
+        self.assertEqual(Interaction.all_companies.filter(contact=lead).count(), 2)
+
+    def test_no_name_email_or_phone_and_team_forms_make_no_contact(self):
+        form, q = self.form()
+        self.answer(form, q, note='Just a remark', email='not-an-email')
+        team, tq = self.form(audience='team')
+        self.client.force_login(self.owner)
+        self.client.post(reverse('fill', args=[team.code]), {f'q{tq["name"].pk}': 'Owner', f'q{tq["email"].pk}': 'o@x.com'})
+        self.assertFalse(Contact.all_companies.filter(kind=Contact.LEAD).exists())
+
+    def test_only_a_text_question_can_be_kept(self):
+        from apps.forms.forms import QuestionForm
+        form = QuestionForm({'kind': 'rating', 'text': 'Stars', 'maps_to': 'name'})
+        self.assertFalse(form.is_valid())
+
+    def test_a_comment_author_is_kept_as_a_lead_with_the_comment(self):
+        from apps.inbox.models import InboxItem
+        item = InboxItem.objects.create(company=self.company, platform='instagram', external_id='c1', author='sara.qa',
+                                        text='How much is the course?', received_at=timezone.now())
+        r = self.client.post(reverse('inbox:to_contact', args=[item.pk]))
+        lead = Contact.all_companies.get(name='sara.qa')
+        self.assertRedirects(r, reverse('contacts:detail', args=[lead.pk]))
+        self.assertEqual(lead.source, 'Instagram comment')
+        self.client.post(reverse('inbox:to_contact', args=[item.pk]))
+        self.assertEqual(Contact.all_companies.filter(name='sara.qa').count(), 1)
+        self.assertEqual(Interaction.all_companies.filter(contact=lead).count(), 2)
+        theirs = InboxItem.objects.create(company=self.other, platform='facebook', external_id='c2', author='x', received_at=timezone.now())
+        self.assertEqual(self.client.post(reverse('inbox:to_contact', args=[theirs.pk])).status_code, 404)
+
+
+class RecordRenewalTests(Setup):
+    def record(self, days):
+        from apps.library.models import Record
+        return Record.all_companies.create(company=self.company, title='Trade licence', content_type='application/pdf', file='1/x.pdf',
+                                           uploaded_by=self.editor, expiry_date=timezone.localdate() + datetime.timedelta(days=days))
+
+    def test_a_paper_near_its_expiry_gets_one_task_closed_when_renewed(self):
+        from apps.library import reminders as library_reminders
+        licence, later = self.record(10), self.record(200)
+        self.assertEqual(library_reminders.renewal_tasks(), 1)
+        self.assertEqual(library_reminders.renewal_tasks(), 0)
+        task = self.tasks().get()
+        self.assertEqual((task.record, task.assignee), (licence, self.editor))
+        type(licence).all_companies.filter(pk=licence.pk).update(expiry_date=licence.expiry_date + datetime.timedelta(days=365))
+        library_reminders.renewal_tasks()
+        self.assertEqual(self.tasks().get().status, Task.DONE)
+
+
+class MaridSendTests(Setup):
+    def test_marid_sends_an_issued_document_to_its_contact_once_approved(self):
+        from apps.assistant import actions
+        doc = self.document(contact=self.nour)
+        request = mock.Mock(company=self.company, user=self.owner)
+        with company_context(self.company):
+            clean = actions.validate('send_document', {'document_id': doc.pk}, request)
+        self.assertEqual(clean['to'], 'nour@example.com')
+        req = self.client.get(reverse('core:dashboard')).wsgi_request
+        with company_context(self.company), mock.patch('apps.documents.pdf.available', return_value=True), \
+                mock.patch('apps.documents.views.pdf_tools.html_to_pdf', return_value=b'%PDF-1.4 fake'):
+            actions.REGISTRY['send_document'].run(req, clean, None)
+        self.assertEqual(mail.outbox[0].to, ['nour@example.com'])
+        self.assertTrue(self.tasks(contact=self.nour, document=doc).exists())
+
+    def test_a_cancelled_or_foreign_document_cannot_be_proposed(self):
+        from apps.assistant import actions
+        from apps.assistant.actions import Invalid
+        doc = self.document(revoked_at=timezone.now())
+        with company_context(self.other):
+            theirs = Document.all_companies.create(company=self.other, title='Theirs', language='en')
+        request = mock.Mock(company=self.company, user=self.owner)
+        with company_context(self.company):
+            for params in ({'document_id': doc.pk, 'to': 'a@b.com'}, {'document_id': theirs.pk, 'to': 'a@b.com'}):
+                with self.assertRaises(Invalid):
+                    actions.validate('send_document', params, request)

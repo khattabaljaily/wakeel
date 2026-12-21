@@ -108,6 +108,15 @@ def dashboard(request):
     })
 
 
+@company_required
+def search(request):
+    """One search over the whole company (apps.core.search). Not for an outside client of the company."""
+    from apps.core import search as finder
+    query = (request.GET.get('q') or '').strip()[:finder.MAX_QUERY]
+    groups = finder.search(request, query) if query else []
+    return render(request, 'core/search.html', {'q': query, 'groups': groups, 'total': sum(len(g['items']) for g in groups)})
+
+
 # --- Installable app (PWA) ---------------------------------------------------
 
 def _asset_version():

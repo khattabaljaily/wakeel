@@ -35,6 +35,21 @@ def due(today=None):
     return found
 
 
+def renewal_tasks(today=None):
+    """A renewal task for every paper whose expiry date is near (once per date, when the company keeps automatic tasks on),
+    and the tasks of earlier dates closed once a paper carries a later date. Returns the number of tasks made."""
+    from apps.core import links
+    today = today or timezone.localdate()
+    made = 0
+    near = Record.all_companies.filter(expiry_date__isnull=False,
+                                       expiry_date__lte=today + datetime.timedelta(days=links.RENEWAL_TASK_DAYS))
+    for record in near.select_related('company', 'uploaded_by'):
+        made += bool(links.record_renewal_task(record, today))
+    for record in Record.all_companies.filter(tasks__auto_key__startswith='record:', tasks__completed_at__isnull=True).distinct().select_related('company'):
+        links.close_record_tasks(record)
+    return made
+
+
 def send_due(today=None):
     """Send what is due. Returns the number of notifications made. A stage is marked as sent only when somebody was told,
     so a failure is retried the next day."""

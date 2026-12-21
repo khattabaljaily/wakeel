@@ -78,6 +78,11 @@ TOOLS = [
         'name': 'search_contacts', 'description': "Find people and firms in the company's contacts by name, firm, e-mail or phone. Empty query: the first ones.",
         'parameters': {'type': 'object', 'properties': {'query': {'type': 'string'}}}}},
     {'type': 'function', 'function': {
+        'name': 'search_company', 'description': 'Search the whole company at once by words (every word must match): contacts, issued '
+                       'documents (by name, type and addressee; with their ids, for send_document), library papers, tasks, posts, digital '
+                       'assets, forms, presentations and the person\'s own notes. Use it for "what do we have about X" and to find an issued document.',
+        'parameters': {'type': 'object', 'properties': {'query': {'type': 'string'}}, 'required': ['query']}}},
+    {'type': 'function', 'function': {
         'name': 'search_tasks', 'description': "The company's tasks that are not done (or matching words, done ones included), with status, due date and who does each.",
         'parameters': {'type': 'object', 'properties': {'query': {'type': 'string'}}}}},
     {'type': 'function', 'function': {
@@ -120,6 +125,15 @@ def _search_contacts(query):
     return client.wrap_untrusted('contacts', '\n'.join(lines)) if lines else 'No contact matches.'
 
 
+def _search_company(request, query):
+    from apps.core import search as finder
+    lines = []
+    for group in finder.search(request, query):
+        for item in group['items']:
+            lines.append(f"[{group['title']}] id {item['id']}: {item['title']}" + (f" ({item['meta']})" if item.get('meta') else ''))
+    return client.wrap_untrusted('search results', '\n'.join(lines)) if lines else 'Nothing matches. Try fewer or other words.'
+
+
 def _search_tasks(query):
     from django.db.models import Q
     from apps.tasks.models import Task
@@ -159,6 +173,7 @@ Actions (params):
 - make_presentation: topic (what it is about, the goal, the facts and figures to use), slides (5-20, default 10), language (one of: {languages}), quality (standard | premium | ultra; premium by default, ultra = the best and the most expensive), audience, tone, document_id (optional: build it from a library document).
 - document_service: service (translate | summarize | extract_data | to_word | read_text), document_id, language (translate, summarize, extract_data: the language of the result; summarize and extract_data take ar or en, translate takes the ISO code of any world language, e.g. fr, th, ur), option (standard | formatted | premium: formatted = a PDF, premium = the original design; to_word has standard | premium; extract_data and read_text only standard), length (summaries: short | medium | detailed), source_language (optional).
 - ask_document: document_id, question (what the person wants to know from inside the document: a date, an amount, a clause). Use it when search_documents does not already show the answer; it reads the document itself, costs a little, and the answer is saved as a note. If search_documents already shows the answer (type, issuer, reference, dates, note), just answer.
+- send_document: document_id (an issued document, from search_company), to (an e-mail address) or contact_id (a contact who has an e-mail; empty = the document's own contact), message (a short note above it; optional). Free. It goes as a PDF from Wakeel, goes in the contact's history and gets a follow-up task. For "write it and send it": propose write_document now, and send_document once the document is written (it then appears in search_company).
 - create_task: title, details, priority (low | normal | high), due_date (YYYY-MM-DD), assignee_email (a member of the company who can do tasks; leave empty if not sure), contact_id (optional: the contact it is about, from search_contacts).
 - create_note: title, text, remind_at (YYYY-MM-DDTHH:MM, in the person's own time; optional).
 - create_contact: name, type (client | supplier | partner | other), company (the contact's own firm), job_title, email, phone, notes.
@@ -331,6 +346,8 @@ def converse(request, tz='UTC'):
                 result = _search_posts(request, args.get('query'), args.get('status'))
             elif name == 'search_contacts':
                 result = _search_contacts(args.get('query'))
+            elif name == 'search_company':
+                result = _search_company(request, args.get('query'))
             elif name == 'search_tasks':
                 result = _search_tasks(args.get('query'))
             elif name == 'whats_waiting':

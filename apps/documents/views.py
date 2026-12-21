@@ -402,30 +402,24 @@ def download_docx(request, pk):
 EMAILS_PER_HOUR = 10
 
 
-@editor
-@require_POST
-def email_document(request, pk):
-    """Send the document as a PDF to an address (the member's choice), with a short message. Logged in the activity log."""
-    document = get_object_or_404(Document, pk=pk)
-    if blocked := _blocked_until_approved(request, document):
-        return blocked
-    to = (request.POST.get('to') or '').strip()
-    note = (request.POST.get('message') or '').strip()[:1000]
+def send_by_email(request, document, to, note=''):
+    """Send the document as a PDF to `to` with a short note, from Wakeel with the member as the reply address; logged, and
+    written in the history of the contact it went to (apps.core.links). Returns '' when sent, else what went wrong. Used by
+    the page and by Marid's approved card, so both obey the same rules (approval, revocation, the hourly brake)."""
+    if document.revoked_at or (request.company.documents_need_approval and not document.is_approved):
+        return _('“%(title)s” is not approved yet, so it cannot be sent.') % {'title': document.title}
     try:
         validate_email(to)
     except ValidationError:
-        messages.error(request, _('Enter a valid e-mail address.'))
-        return redirect('documents:edit', pk=document.pk)
+        return _('Enter a valid e-mail address.')
     if not pdf_tools.available():
-        raise Http404
+        return _('PDF files cannot be made on this server right now, so documents cannot be attached.')
     if throttle.hit(throttle.key('doc-mail', request.user.pk), 3600) > EMAILS_PER_HOUR:
-        messages.error(request, _('You have sent many documents in the last hour. Try again later.'))
-        return redirect('documents:edit', pk=document.pk)
+        return _('You have sent many documents in the last hour. Try again later.')
     try:
         content = _make_pdf(request, document)
     except pdf_tools.PdfError:
-        messages.error(request, _('The PDF could not be made. Use Preview and print instead.'))
-        return redirect('documents:edit', pk=document.pk)
+        return _('The PDF could not be made. Use Preview and print instead.')
     company = request.company.name_for(document.language)
     with translation.override(document.language):
         subject = _('%(company)s: %(title)s') % {'company': company, 'title': document.title}
@@ -436,11 +430,27 @@ def email_document(request, pk):
         mail.send()
     except Exception:
         logger.warning('Could not e-mail document %s', document.pk, exc_info=True)
-        messages.error(request, _('The e-mail could not be sent. Try again later.'))
-        return redirect('documents:edit', pk=document.pk)
+        return _('The e-mail could not be sent. Try again later.')
     audit.record(request, AuditEvent.DOC_EMAILED, f'Document {document.pk}', title=document.title[:100], to=to)
     links.send_document(request.company, request.user, document, [to])
-    messages.success(request, _('The document was sent to %(to)s.') % {'to': to})
+    return ''
+
+
+@editor
+@require_POST
+def email_document(request, pk):
+    """Send the document as a PDF to an address (the member's choice), with a short message."""
+    document = get_object_or_404(Document, pk=pk)
+    if blocked := _blocked_until_approved(request, document):
+        return blocked
+    to = (request.POST.get('to') or '').strip()
+    if not pdf_tools.available():
+        raise Http404
+    problem = send_by_email(request, document, to, (request.POST.get('message') or '').strip()[:1000])
+    if problem:
+        messages.error(request, problem)
+    else:
+        messages.success(request, _('The document was sent to %(to)s.') % {'to': to})
     return redirect('documents:edit', pk=document.pk)
 
 

@@ -396,3 +396,16 @@ document.addEventListener('DOMContentLoaded', function () {
         document.documentElement.style.setProperty('--wk-topbar-h', bar.offsetHeight + 'px');
     }).observe(bar);
 })();
+
+// "/" opens the search from any page (not while typing in a field).
+(function () {
+    var link = document.querySelector('[data-search-open]');
+    if (!link) return;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+        var t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        e.preventDefault();
+        window.location.href = link.href;
+    });
+})();

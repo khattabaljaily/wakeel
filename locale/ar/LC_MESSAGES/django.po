@@ -8744,6 +8744,106 @@ msgstr "لا مستندات لجهة الاتصال هذه بعد."
 msgid "No tasks about this contact."
 msgstr "لا مهام تخص جهة الاتصال هذه."
 
+msgid ""
+"Contacts, documents, the library, tasks, posts, assets and your notes, in "
+"one place."
+msgstr ""
+"جهات الاتصال والمستندات والمكتبة والمهام والمنشورات والأصول وملاحظاتك، في "
+"مكان واحد."
+
+msgid "A name, a document, a phone number, a domain…"
+msgstr "اسم، مستند، رقم هاتف، نطاق…"
+
+msgid "All results"
+msgstr "كل النتائج"
+
+msgid "More results: add a word"
+msgstr "نتائج أخرى: أضف كلمة"
+
+msgid "Nothing matches “%(q)s”. Try fewer words, or another spelling."
+msgstr "لا شيء يطابق «%(q)s». جرّب كلمات أقل أو كتابة أخرى."
+
+msgid "expires %(date)s"
+msgstr "ينتهي %(date)s"
+
+msgid "Lead"
+msgstr "عميل محتمل"
+
+msgid "source"
+msgstr "المصدر"
+
+msgid "Not kept in the contacts"
+msgstr "لا يُحفظ في جهات الاتصال"
+
+msgid "Their name"
+msgstr "اسمه"
+
+msgid "Their e-mail"
+msgstr "بريده الإلكتروني"
+
+msgid "Their phone"
+msgstr "هاتفه"
+
+msgid "Their company"
+msgstr "جهته"
+
+msgid "keep in the contacts as"
+msgstr "يُحفظ في جهات الاتصال بوصفه"
+
+msgid ""
+"For a form open to anyone: each person who answers is added to the contacts "
+"as a lead, with their answers in their history, and you get a task to get in "
+"touch."
+msgstr ""
+"للنموذج المفتوح للجميع: يُضاف كل من يجيب إلى جهات الاتصال عميلاً محتملاً، "
+"وإجاباته في سجلّه، وتصلك مهمة للتواصل معه."
+
+msgid ""
+"Only a short or long text answer can be kept as a name, e-mail, phone or "
+"company."
+msgstr "لا يُحفظ اسماً أو بريداً أو هاتفاً أو جهةً إلا جواب نصي قصير أو طويل."
+
+msgid "Form: %(title)s"
+msgstr "نموذج: %(title)s"
+
+msgid "Answered the form “%(title)s”:"
+msgstr "أجاب عن النموذج «%(title)s»:"
+
+msgid "Get in touch with %(name)s"
+msgstr "تواصل مع %(name)s"
+
+msgid ""
+"%(name)s answered the form “%(title)s”. Their answers are in their history."
+msgstr "أجاب %(name)s عن النموذج «%(title)s». إجاباته في سجلّه."
+
+msgid "%(platform)s comment"
+msgstr "تعليق على %(platform)s"
+
+msgid "Someone on %(platform)s"
+msgstr "شخص على %(platform)s"
+
+msgid "Comment on “%(post)s”:"
+msgstr "تعليق على «%(post)s»:"
+
+msgid "Comment:"
+msgstr "تعليق:"
+
+msgid ""
+"Wakeel added this task because the paper expires soon. Once renewed, upload "
+"the new copy or enter its new expiry date, and this task closes by itself."
+msgstr ""
+"أضاف وكيل هذه المهمة لقرب انتهاء صلاحية المستند. بعد التجديد ارفع النسخة "
+"الجديدة أو سجّل تاريخ الانتهاء الجديد، فتُغلق هذه المهمة تلقائياً."
+
+msgid "Kept in the contacts. Add their phone or e-mail when you have it."
+msgstr "حُفظ في جهات الاتصال. أضف هاتفه أو بريده متى توفّر."
+
+msgid "Keep in the contacts"
+msgstr "احفظه في جهات الاتصال"
+
+msgid "Send a document by e-mail"
+msgstr "إرسال مستند بالبريد الإلكتروني"
+
 #~ msgid "Identity, letters and certificates, on your own letterhead."
 #~ msgstr "الهوية والخطابات والشهادات، على ورقك الرسمي."
 

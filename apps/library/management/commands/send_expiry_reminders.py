@@ -8,3 +8,4 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         self.stdout.write(f'{reminders.send_due()} notifications made.')
+        self.stdout.write(f'{reminders.renewal_tasks()} renewal tasks made.')

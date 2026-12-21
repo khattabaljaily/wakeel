@@ -622,12 +622,57 @@ def _free(clean, request):
     return None
 
 
+# ── send an issued document by e-mail ──────────────────────────────────────────────────────────────────────────────────
+def _send_validate(params, request):
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    from apps.documents.models import Document
+    raw = str(params.get('document_id') or '').strip()
+    document = Document.objects.filter(pk=int(raw)).select_related('contact').first() if raw.isdigit() else None
+    if document is None:
+        raise Invalid(f'There is no issued document with id {raw} in this company. Use search_company to find the right id.')
+    if document.revoked_at:
+        raise Invalid('This document was cancelled, so it cannot be sent.')
+    contact_id, contact_name = _contact(params)
+    to = str(params.get('to') or '').strip()
+    if not to and contact_id:
+        from apps.contacts.models import Contact
+        to = Contact.objects.get(pk=contact_id).email
+    if not to and document.contact_id:
+        to = document.contact.email
+    try:
+        validate_email(to)
+    except ValidationError:
+        raise Invalid('An e-mail address is needed: give "to", or a contact_id of a contact who has one. Ask the person.')
+    return {'document_id': document.pk, 'title': document.title, 'to': to.lower(), 'contact_name': contact_name,
+            'message': _text(params, 'message', 1000)}
+
+
+def _send_describe(clean):
+    rows = [(_('Document'), clean['title']), (_('To'), clean['to'])]
+    if clean['message']:
+        rows.append((_('Message'), clean['message'][:200]))
+    return rows
+
+
+def _send_run(request, clean, expected):
+    from apps.documents.models import Document
+    from apps.documents.views import send_by_email
+    document = Document.objects.get(pk=clean['document_id'])
+    problem = send_by_email(request, document, clean['to'], clean['message'])
+    if problem:
+        raise Invalid(problem)
+    return reverse('documents:edit', args=[document.pk]), _('The document was sent to %(to)s.') % {'to': clean['to']}
+
+
 REGISTRY = {a.key: a for a in (
     Action('write_document', gettext_lazy('Write a document'), _write_validate, _write_describe, _write_price, _write_run),
     Action('design_identity', gettext_lazy('Design an identity piece'), _identity_validate, _identity_describe, _identity_price, _identity_run),
     Action('make_presentation', gettext_lazy('Make a presentation'), _present_validate, _present_describe, _present_price, _present_run),
     Action('document_service', gettext_lazy('Run a document service'), _doc_validate, _doc_describe, _doc_price, _doc_run),
     Action('ask_document', gettext_lazy('Ask about a document'), _ask_validate, _ask_describe, _ask_price, _ask_run),
+    Action('send_document', gettext_lazy('Send a document by e-mail'), _send_validate, _send_describe, _free, _send_run),
     Action('create_task', gettext_lazy('Add a task'), _task_validate, _task_describe, _free, _task_run),
     Action('create_note', gettext_lazy('Add a note'), _note_validate, _note_describe, _free, _note_run),
     Action('create_contact', gettext_lazy('Add a contact'), _contact_validate, _contact_describe, _free, _contact_run),

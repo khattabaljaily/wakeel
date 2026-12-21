@@ -117,7 +117,7 @@ def edit(request, pk):
 
 @_member
 def detail(request, pk):
-    task = get_object_or_404(Task.objects.select_related('assignee', 'created_by', 'contact', 'document', 'asset'), pk=pk)
+    task = get_object_or_404(Task.objects.select_related('assignee', 'created_by', 'contact', 'document', 'asset', 'record'), pk=pk)
     return render(request, 'tasks/detail.html', {
         'task': task, 'attachments': task.attachments.all(), 'comments': task.comments.select_related('author'),
         'statuses': Task.STATUSES, 'can_edit': request.membership.can_edit, 'can_delete': _can_delete(request, task),

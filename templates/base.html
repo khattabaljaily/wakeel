@@ -106,6 +106,7 @@
         {# One group per app of the product (the MyDocHub structure); a group is added when its app is moved in, so no link points at a missing page. #}
         <nav class="rail-nav" aria-label="{% translate "القائمة الرئيسية" %}">
             <a class="rail-btn" href="{% url 'core:dashboard' %}" data-tip="{% translate "لوحة التحكم" %}"{% if request.path == '/app/' %} aria-current="page"{% endif %}><i class="bi bi-grid-1x2"></i><span class="lbl">{% translate "لوحة التحكم" %}</span></a>
+            {% if membership and membership.role != 'client' %}<a class="rail-btn" href="{% url 'core:search' %}" data-tip="{% translate "Search" %}"{% nav_current '/app/search/' %}><i class="bi bi-search"></i><span class="lbl">{% translate "Search" %}</span></a>{% endif %}
 
             <a class="rail-btn" data-tip="{% translate "بيانات الشركة وهويتها" %}" href="{% url 'companies:brand' %}"{% nav_current '/company/brand/' %}><i class="bi bi-palette"></i><span class="lbl">{% translate "بيانات الشركة وهويتها" %}</span></a>
 
@@ -217,6 +218,7 @@
         {% if company and membership.can_edit and not user.is_superuser %}<a class="genie" href="{% url 'assistant:chat' %}" data-marid-open><span class="marid-home" data-marid-home aria-hidden="true"></span><span class="genie-text">{% translate "Ask Marid to do something…" %}</span></a>{% endif %}
         <div class="actions">{% block actions %}{% endblock %}</div>
         <div class="wk-topbar__tools">
+        {% if company and membership and membership.role != 'client' and not user.is_superuser %}<a class="wk-search-btn" href="{% url 'core:search' %}" aria-label="{% translate 'Search' %}" title="{% translate 'Search' %} ( / )" data-search-open><i class="bi bi-search"></i></a>{% endif %}
         {% include "_language_toggle.html" %}
         {% if not user.is_superuser %}
         <div class="dropdown wk-bell">

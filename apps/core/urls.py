@@ -14,4 +14,5 @@ urlpatterns = [
     path('terms/', views.terms, name='terms'),
     path('privacy/', views.privacy, name='privacy'),
     path('app/', views.dashboard, name='dashboard'),
+    path('app/search/', views.search, name='search'),
 ]

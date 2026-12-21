@@ -10,8 +10,8 @@ class Contact(CompanyScopedModel):
     """One book for the company's clients, suppliers and partners, with how to reach them and what was done with them.
     (`company` is the company the book belongs to; the contact's own firm is `organization`.)"""
 
-    CLIENT, SUPPLIER, PARTNER, OTHER = 'client', 'supplier', 'partner', 'other'
-    KINDS = [(CLIENT, _('Client')), (SUPPLIER, _('Supplier')), (PARTNER, _('Partner')), (OTHER, _('Other'))]
+    CLIENT, SUPPLIER, PARTNER, OTHER, LEAD = 'client', 'supplier', 'partner', 'other', 'lead'
+    KINDS = [(CLIENT, _('Client')), (LEAD, _('Lead')), (SUPPLIER, _('Supplier')), (PARTNER, _('Partner')), (OTHER, _('Other'))]
 
     kind = models.CharField(_('type'), max_length=10, choices=KINDS, default=CLIENT)
     name = models.CharField(_('name'), max_length=200)
@@ -21,6 +21,8 @@ class Contact(CompanyScopedModel):
     phone = models.CharField(_('phone'), max_length=40, blank=True)
     address = models.CharField(_('address'), max_length=300, blank=True)
     notes = models.TextField(_('notes'), blank=True)
+    # Where Wakeel found them when it added them by itself: "Form: Open day", "Instagram comment" (apps.core.links).
+    source = models.CharField(_('source'), max_length=200, blank=True, editable=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name='+', editable=False)
     created_at = models.DateTimeField(auto_now_add=True)

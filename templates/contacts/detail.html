@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{{ contact.name }}{% endblock %}
 {% block page_title %}<span dir="auto">{{ contact.name }}</span>{% endblock %}
-{% block subtitle %}<div class="subtitle" dir="auto">{{ contact.get_kind_display }}{% if contact.organization %} · {{ contact.organization }}{% endif %}{% if contact.job_title %} · {{ contact.job_title }}{% endif %}</div>{% endblock %}
+{% block subtitle %}<div class="subtitle" dir="auto">{{ contact.get_kind_display }}{% if contact.organization %} · {{ contact.organization }}{% endif %}{% if contact.job_title %} · {{ contact.job_title }}{% endif %}{% if contact.source %} · <span class="badge text-bg-light border fw-normal"><i class="bi bi-magic"></i> {{ contact.source }}</span>{% endif %}</div>{% endblock %}
 {% block actions %}
   <a class="btn btn-light" href="{% url 'contacts:list' %}">← {% translate "Contacts" %}</a>
   {% if can_edit %}<a class="btn btn-light" href="{% url 'contacts:edit' contact.pk %}"><i class="bi bi-pencil"></i> {% translate "Edit" %}</a>{% endif %}

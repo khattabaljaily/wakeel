@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Search" %}{% endblock %}
+{% block page_title %}{% translate "Search" %}{% endblock %}
+{% block subtitle %}<div class="subtitle">{% translate "Contacts, documents, the library, tasks, posts, assets and your notes, in one place." %}</div>{% endblock %}
+{% block content %}
+<form method="get" action="{% url 'core:search' %}" class="wk-card mb-3" role="search"><div class="wk-card-body d-flex gap-2">
+  <input type="search" name="q" value="{{ q }}" class="form-control form-control-lg" dir="auto" maxlength="100" autofocus
+         placeholder="{% translate 'A name, a document, a phone number, a domain…' %}" aria-label="{% translate 'Search' %}">
+  <button type="submit" class="btn btn-primary px-4"><i class="bi bi-search"></i> <span class="d-none d-sm-inline">{% translate "Search" %}</span></button>
+</div></form>
+{% if q %}
+  {% if groups %}
+  <div class="row g-3">{% for g in groups %}
+    <div class="col-lg-6"><div class="wk-card h-100"><div class="wk-card-head"><h2><i class="bi {{ g.icon }}"></i> {{ g.title }}</h2>
+      {% if g.more and g.more_url %}<a class="small" href="{{ g.more_url }}">{% translate "All results" %}</a>{% elif g.more %}<span class="small-muted">{% translate "More results: add a word" %}</span>{% endif %}</div>
+      <div class="list-group list-group-flush">{% for i in g.items %}
+        <a class="list-group-item list-group-item-action" href="{{ i.url }}">
+          <div class="fw-semibold text-truncate{% if i.done %} text-decoration-line-through text-body-secondary{% endif %}" dir="auto">{{ i.title }}</div>
+          {% if i.meta %}<div class="small-muted text-truncate" dir="auto">{{ i.meta }}</div>{% endif %}</a>
+      {% endfor %}</div></div></div>
+  {% endfor %}</div>
+  {% else %}<div class="wk-card"><div class="wk-card-body text-center small-muted py-5"><i class="bi bi-search fs-3 d-block mb-2"></i>{% blocktranslate %}Nothing matches “{{ q }}”. Try fewer words, or another spelling.{% endblocktranslate %}</div></div>{% endif %}
+{% endif %}
+{% endblock %}

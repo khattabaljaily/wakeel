@@ -54,6 +54,17 @@ def item_reply(request, pk):
 
 @company_required(edit=True)
 @require_POST
+def item_to_contact(request, pk):
+    """Keep the author of a comment in the contacts book as a lead, with the comment in their history, and open their page."""
+    from apps.core import links
+    item = get_object_or_404(InboxItem.objects.select_related('post'), pk=pk, company=request.company)
+    contact = links.contact_from_comment(request.company, request.user, item)
+    messages.success(request, _('Kept in the contacts. Add their phone or e-mail when you have it.'))
+    return redirect('contacts:detail', pk=contact.pk)
+
+
+@company_required(edit=True)
+@require_POST
 def item_dismiss(request, pk):
     item = get_object_or_404(InboxItem, pk=pk, company=request.company)
     item.status = InboxItem.Status.NEW if request.POST.get('undo') else InboxItem.Status.DISMISSED

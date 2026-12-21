@@ -54,6 +54,12 @@ class Question(CompanyScopedModel):
     text = models.CharField(_('question'), max_length=300)
     options = models.TextField(_('choices'), blank=True, help_text=_('One choice per line.'))
     required = models.BooleanField(_('required'), default=False)
+    # What the answer is when it is kept in the contacts book: a form with a name, e-mail or phone question so marked
+    # turns everyone who answers into a lead (apps.core.links.lead_from_response).
+    NAME, EMAIL, PHONE, ORGANIZATION = 'name', 'email', 'phone', 'organization'
+    MAPS = [('', _('Not kept in the contacts')), (NAME, _('Their name')), (EMAIL, _('Their e-mail')), (PHONE, _('Their phone')),
+            (ORGANIZATION, _('Their company'))]
+    maps_to = models.CharField(_('keep in the contacts as'), max_length=12, choices=MAPS, blank=True, default='')
 
     class Meta:
         ordering = ['position', 'id']
@@ -71,6 +77,8 @@ class Response(CompanyScopedModel):
 
     form = models.ForeignKey(Form, on_delete=models.CASCADE, related_name='responses')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    contact = models.ForeignKey('contacts.Contact', null=True, blank=True, on_delete=models.SET_NULL, related_name='form_responses',
+                                editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

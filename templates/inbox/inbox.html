@@ -30,6 +30,7 @@
         {% if item.post %}<a href="{% url 'content:post_edit' item.post_id %}" class="small ms-auto text-truncate" style="max-width:260px">{{ item.post.title }}</a>{% endif %}
     </div>
     <p class="mb-3" style="white-space:pre-line">{{ item.text }}</p>
+    {% if membership.can_edit %}<form method="post" action="{% url 'inbox:to_contact' item.pk %}" class="mb-2">{% csrf_token %}<button class="btn btn-sm btn-light border"><i class="bi bi-person-plus"></i> {% translate "Keep in the contacts" %}</button></form>{% endif %}
     {% if item.status == 'replied' %}
     <div class="small p-2 rounded" style="background:#f3f4f8"><i class="bi bi-reply"></i> {{ item.reply_text }}
         <div class="small-muted">{% if item.auto_replied %}{% translate "رد تلقائي من وكيل" %}{% else %}{{ item.replied_by.display_name|default:"" }}{% endif %} · {{ item.replied_at|date:"j F H:i" }}</div></div>

@@ -39,6 +39,8 @@ class Task(CompanyScopedModel):
                                  editable=False)
     asset = models.ForeignKey('assets.Asset', null=True, blank=True, on_delete=models.SET_NULL, related_name='tasks',
                               editable=False)
+    record = models.ForeignKey('library.Record', null=True, blank=True, on_delete=models.SET_NULL, related_name='tasks',
+                               editable=False)
     # Set on a task Wakeel made on its own from an event (apps.core.links): the same event never makes it twice.
     auto_key = models.CharField(max_length=80, blank=True, db_index=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)

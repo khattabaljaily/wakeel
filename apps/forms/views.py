@@ -165,7 +165,7 @@ def question_delete(request, pk, qid):
 @_editors
 def results(request, pk):
     form = _get(pk)
-    responses = form.responses.select_related('user').prefetch_related('answers__question')[:50]
+    responses = form.responses.select_related('user', 'contact').prefetch_related('answers__question')[:50]
     return render(request, 'forms/results.html', {'f': form, 'summary': answer_tools.summary(form), 'total': form.responses.count(),
                                                   'responses': responses})
 

@@ -89,6 +89,9 @@ def _form(request, record, title):
             saved.title = (getattr(upload, 'name', '') or '').rsplit('.', 1)[0][:200] or _('Untitled document')
             title_from_file = True
         saved.save()
+        if not new and 'expiry_date' in form.changed_data:
+            from apps.core import links
+            links.close_record_tasks(saved)              # renewed: the task of the old date is done
         audit.record(request, AuditEvent.RECORD_UPLOADED if new else AuditEvent.RECORD_CHANGED, saved.title)
         messages.success(request, _('Saved.'))
         if form.reading:

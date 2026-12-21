@@ -236,7 +236,8 @@ class AccessTests(Base):
         operation = self.make_done(kind='word')
         operation.file.save('w.docx', ContentFile(b'PK fake'), save=True)
         path = operation.file.path
-        operation.delete()
+        with self.captureOnCommitCallbacks(execute=True):     # removed once the delete is committed
+            operation.delete()
         self.assertFalse(os.path.exists(path))
 
 

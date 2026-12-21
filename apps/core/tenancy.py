@@ -8,7 +8,7 @@ explicit, or ``all_companies`` for deliberate cross-company work (the platform c
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from django.db import models
+from django.db import DatabaseError, models, transaction
 
 _current_company: ContextVar = ContextVar('current_company', default=None)
 
@@ -68,4 +68,19 @@ class CompanyScopedModel(models.Model):
             if company is None:
                 raise CompanyRequired(f'Cannot save {type(self).__name__} without a company.')
             self.company = company
-        super().save(*args, **kwargs)
+        # A row read earlier and deleted since (a member deleted it while a job was working on it) must not come back:
+        # a plain save() would insert it again under the same id, without the files its delete already removed. Saving
+        # it raises DoesNotExist instead, which the job runner reports as a plain, refunded failure.
+        guard = not args and not self._state.adding and self.pk is not None and not kwargs.get('force_insert')
+        if guard:
+            kwargs.setdefault('force_update', True)
+        try:
+            if guard:     # in its own savepoint, so the refusal does not break a transaction around it
+                with transaction.atomic():
+                    super().save(*args, **kwargs)
+            else:
+                super().save(*args, **kwargs)
+        except DatabaseError as exc:
+            if guard and type(exc) is DatabaseError:    # Django's "… did not affect any rows", not a database failure
+                raise self.DoesNotExist(f'{type(self).__name__} {self.pk} was deleted before it was saved.') from exc
+            raise

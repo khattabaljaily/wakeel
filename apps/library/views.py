@@ -1,6 +1,8 @@
+import logging
+
 from django.contrib import messages
 from django.db.models import Q
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import slugify
@@ -21,6 +23,8 @@ from apps.credits.jobs import expected_points
 from . import extract, folders
 from .forms import RecordForm
 from .models import EXTENSIONS, Record
+
+logger = logging.getLogger(__name__)
 
 IMAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
 
@@ -144,7 +148,12 @@ def record_file(request, pk):
     """The stored file, for members of the company only; shown in the preview pane or downloaded."""
     record = get_object_or_404(Record, pk=pk)
     name = (slugify(record.title) or 'document') + EXTENSIONS.get(record.content_type, '')
-    response = FileResponse(record.file.open('rb'), content_type=record.content_type,
+    try:
+        handle = record.file.open('rb')
+    except (FileNotFoundError, ValueError):     # the row is there but its file is not (lost, or never stored)
+        logger.warning('Record %s has no stored file (%s)', record.pk, record.file.name)
+        raise Http404
+    response = FileResponse(handle, content_type=record.content_type,
                             as_attachment=request.GET.get('download') == '1', filename=name)
     response['Cache-Control'] = 'private, no-store'
     response['X-Content-Type-Options'] = 'nosniff'

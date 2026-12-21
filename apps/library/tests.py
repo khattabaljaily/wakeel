@@ -82,7 +82,8 @@ class LibraryTests(TestCase):
         self.add()
         record = Record.all_companies.get()
         path = record.file.path
-        self.client.post(reverse('library:delete', args=[record.pk]))
+        with self.captureOnCommitCallbacks(execute=True):     # the file goes once the delete is committed
+            self.client.post(reverse('library:delete', args=[record.pk]))
         self.assertFalse(Record.all_companies.exists())
         import os
         self.assertFalse(os.path.exists(path))
@@ -101,6 +102,46 @@ class LibraryTests(TestCase):
         page = self.client.get(reverse('library:list') + '?status=soon')
         self.assertEqual([r.title for r in page.context['entries']], ['soon'])
         self.assertEqual(page.context['library_alerts'], 1)
+
+
+class MissingFileTests(TestCase):
+    """R2-7: a record whose file is gone answers 404, and a delete that is rolled back keeps the file."""
+
+    def setUp(self):
+        self.company = make_company('A')
+        self.owner = make_user('o@example.com', self.company)
+        self.client.force_login(self.owner)
+        self.client.post(reverse('library:upload'), {'title': 'Licence', 'category': Record.COMPANY, 'file': upload()})
+        self.record = Record.all_companies.get()
+
+    def test_a_missing_file_is_a_404_not_a_server_error(self):
+        import os
+        os.remove(self.record.file.path)
+        with self.assertLogs('apps.library.views', level='WARNING'):
+            self.assertEqual(self.client.get(reverse('library:file', args=[self.record.pk])).status_code, 404)
+
+    def test_a_rolled_back_delete_keeps_the_file(self):
+        import os
+
+        from django.db import transaction
+        path = self.record.file.path
+        with self.captureOnCommitCallbacks(execute=True):
+            try:
+                with transaction.atomic():
+                    Record.all_companies.filter(pk=self.record.pk).delete()
+                    raise RuntimeError('rolled back')
+            except RuntimeError:
+                pass
+        self.assertTrue(Record.all_companies.filter(pk=self.record.pk).exists())
+        self.assertTrue(os.path.exists(path))
+
+    def test_saving_a_deleted_row_does_not_insert_it_again(self):
+        stale = Record.all_companies.get(pk=self.record.pk)
+        Record.all_companies.filter(pk=self.record.pk).delete()
+        stale.title = 'changed'
+        with self.assertRaises(Record.DoesNotExist):
+            stale.save()
+        self.assertFalse(Record.all_companies.filter(pk=self.record.pk).exists())
 
 
 class ReminderTests(TestCase):
@@ -239,6 +280,26 @@ class ReadItForMeTests(TestCase):
         self.assertTrue('deleted before it finished' in job.error or 'حُذف ما كان هذا العمل له' in job.error, job.error)
         self.assertIn('DoesNotExist', job.error_detail)                             # the detail stays for whoever looks
         self.assertFalse(call.called)                                               # nothing was sent to the AI
+        self.assertEqual(self.balance_now(), self.balance)                          # the charge came back
+
+    def test_a_record_deleted_while_being_read_does_not_come_back(self):
+        # Enjaz Comprehensive Test 2026-12-22 (R2-7): the record was deleted while the AI was reading it; the job's save()
+        # inserted it again under the same id, without its file, and opening it then gave a server error.
+        self.upload()
+        pk = Record.all_companies.get().pk
+
+        def delete_meanwhile(*args, **kwargs):
+            with self.captureOnCommitCallbacks(execute=True):
+                Record.all_companies.filter(pk=pk).delete()
+            return ai.AIResult(READ, 100, 50, 0, 'claude-opus-5-5')
+        job = Job.objects.get()
+        with mock.patch('apps.library.extract.client.call_json', side_effect=delete_meanwhile), \
+                self.assertNoLogs('apps.jobs.runner', level='ERROR'):
+            run_job(job)
+        job.refresh_from_db()
+        self.assertFalse(Record.all_companies.filter(pk=pk).exists())             # it stays deleted
+        self.assertEqual(job.status, Job.Status.FAILED)
+        self.assertTrue('deleted before it finished' in job.error or 'حُذف ما كان هذا العمل له' in job.error, job.error)
         self.assertEqual(self.balance_now(), self.balance)                          # the charge came back
 
     def test_an_expiry_found_restarts_the_reminders(self):

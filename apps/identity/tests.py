@@ -104,7 +104,8 @@ class LetterheadTests(Base):
         variant = LetterheadVariant.all_companies.get(company=self.company, language='en')
         path = Path(variant.file.storage.path(variant.file.name))
         self.assertTrue(path.exists())
-        self.client.post(reverse('identity:letterhead_delete', args=['en']))
+        with self.captureOnCommitCallbacks(execute=True):     # the file goes once the delete is committed
+            self.client.post(reverse('identity:letterhead_delete', args=['en']))
         self.assertFalse(LetterheadVariant.all_companies.exists())
         self.assertFalse(path.exists())
         self.add('ar')

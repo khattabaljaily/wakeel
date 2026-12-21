@@ -2,7 +2,7 @@ import uuid
 from pathlib import Path
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
@@ -35,6 +35,7 @@ class LetterheadVariant(CompanyScopedModel):
 
 @receiver(post_delete, sender=LetterheadVariant)
 def delete_letterhead_file(sender, instance, **kwargs):
-    """The stored file leaves with its row (also for the cascade when a company is deleted)."""
-    if instance.file:
-        instance.file.delete(save=False)
+    """The stored file leaves with its row (also for the cascade when a company is deleted), once the delete is committed."""
+    if instance.file and instance.file.name:
+        storage, name = instance.file.storage, instance.file.name
+        transaction.on_commit(lambda: storage.delete(name))

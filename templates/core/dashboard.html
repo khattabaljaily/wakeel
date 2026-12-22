@@ -19,7 +19,7 @@
     {% if membership.can_manage %}<a href="{% url 'companies:brand' %}" class="btn btn-sm btn-primary ms-auto">{% translate "أكمل الملف" %}</a>{% endif %}
 </div>
 {% endif %}
-{% if plan_reminder and current_plan %}
+{% if plan_reminder and current_plan and membership.can_edit %}
 <div class="alert alert-info d-flex align-items-center gap-2 flex-wrap"><i class="bi bi-calendar-plus"></i>
     <span>{% translate "لم تُعدّ خطة" %} <strong>{{ plan_reminder }}</strong> {% translate "بعد. أعدّها الآن ليجهز المحتوى قبل بداية الشهر." %}</span>
     {% if membership.can_edit %}<a href="{% url 'content:plan_create' %}" class="alert-link ms-auto">{% translate "أعدّ الخطة" %}</a>{% endif %}
@@ -39,7 +39,8 @@
     <span>{% translate "رصيد المحفظة منخفض، فقد تتوقف الخدمات المدفوعة. اشحنه ليستمر العمل." %}</span>
     <a href="{% url 'credits:wallet' %}" class="alert-link ms-auto">{% translate "اشحن المحفظة" %}</a></div>
 {% endif %}
-<section class="wk-card mb-4" aria-labelledby="quickTitle">
+{# readers (viewer, client) have none of these actions: no empty card #}
+{% if membership.can_edit %}<section class="wk-card mb-4" aria-labelledby="quickTitle">
     <div class="wk-card-head"><h2 id="quickTitle"><i class="bi bi-lightning-charge text-warning"></i> {% translate "ابدأ من هنا" %}</h2></div>
     <div class="wk-card-body d-flex flex-wrap gap-2">
         {# the same order as the menu: the company first, then its identity, its mail and its documents #}
@@ -53,10 +54,10 @@
         <a class="btn btn-light" href="{% url 'assistant:chat' %}"><i class="bi bi-chat-heart"></i> {% translate "اسأل مارد" %}</a>{% endif %}
         {% if membership.can_manage %}<a class="btn btn-light" href="{% url 'credits:wallet' %}"><i class="bi bi-wallet2"></i> {% translate "المحفظة" %}</a>{% endif %}
     </div>
-</section>
+</section>{% endif %}
 {% endif %}
 
-{% if not current_plan %}
+{% if not current_plan and membership.can_edit %}
 <div class="wk-hero mb-4">
     <i class="bi bi-stars sparkle"></i>
     <div class="row align-items-center g-3">

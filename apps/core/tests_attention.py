@@ -122,9 +122,19 @@ class StartButtons(TestCase):
                 self.assertNotContains(page, reverse('content:post_create'))
                 self.assertNotContains(page, reverse('content:plan_create'))
 
+    def test_readers_get_no_empty_start_card_and_no_call_to_plan(self):
+        # The re-test on fb498bf: the «Start here» card stayed on the page with nothing in it, and «No content plan for this
+        # month yet» still invited a reader to prepare one.
+        for role in (Membership.Role.VIEWER, Membership.Role.CLIENT):
+            with self.subTest(role=role):
+                page = self.page(role)
+                self.assertNotContains(page, 'id="quickTitle"')
+                self.assertNotContains(page, 'wk-hero')
+
     def test_editors_keep_them(self):
         for role in (Membership.Role.OWNER, Membership.Role.EDITOR):
             with self.subTest(role=role):
                 page = self.page(role)
                 self.assertContains(page, reverse('content:post_create'))
                 self.assertContains(page, reverse('content:plan_create'))
+                self.assertContains(page, 'id="quickTitle"')

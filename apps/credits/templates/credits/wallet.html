@@ -4,6 +4,7 @@
 {% block page_title %}{% translate "Wallet" %}{% endblock %}
 {% block subtitle %}<div class="subtitle">{% translate "You pay only for what you use. Every price is shown before you run a service, and the same amount is charged." %}</div>{% endblock %}
 {% block content %}
+{% if short %}<div class="alert alert-danger" role="alert">{{ short }}</div>{% endif %}
 <section class="wk-wallet-hero {% if low %}is-low{% endif %}">
     <div class="wk-wallet-hero__main">
         <span class="wk-wallet-hero__icon"><i class="bi bi-wallet2"></i></span>

@@ -51,6 +51,7 @@
 /* Forms: a clear label, comfortable fields, a visible focus */
 .form-label { font-weight: 600; font-size: .88rem; margin-bottom: .35rem; color: var(--wk-ink); }
 .form-control, .form-select { padding: .62rem .85rem; border-color: #dfe2ee; border-radius: 10px; }
+.form-control-sm, .form-select-sm { padding-top: .3rem; padding-bottom: .3rem; }   /* as tall as .btn-sm */
 .form-control:focus, .form-select:focus { border-color: var(--wk-primary); box-shadow: 0 0 0 4px var(--wk-primary-50); }
 
 /* Empty states: centred, with room */

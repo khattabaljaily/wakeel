@@ -43,6 +43,10 @@ class PaymentRefusedMiddleware:
             else:
                 body.update(shown=exception.shown, now=exception.now)
             return JsonResponse(body, status=402)
+        if isinstance(exception, InsufficientCredits) and exception.code == 'insufficient_credits':
+            # Only the price travels: the wallet page words the shortage from the balance it is showing, so the two figures
+            # can never disagree (a stored message kept the balance of the moment it was refused).
+            return redirect(f'{wallet_url}?need={exception.cost}')
         messages.error(request, text)
         back = request.META.get('HTTP_REFERER') or ''
         if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):

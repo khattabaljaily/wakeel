@@ -106,7 +106,7 @@ class PriceTests(Base):
         for _value, _label, total, _logo, later, _now in self.client.get(reverse('brand:studio')).context['totals']:
             self.assertIn(total, page)
             self.assertIn(later, page)
-        self.assertEqual(sum(service.quote(e, 'standard').total for e in service.ELEMENTS), service.kit_total('standard'))
+        self.assertGreater(sum(service.quote(e, 'standard').total for e in service.ELEMENTS), service.kit_total('standard'))      # together costs less (2026-12-22)
 
     def test_the_owner_prices_are_the_ones_charged(self):
         self.assertEqual(service.quote('logo', 'standard').total, 5000)
@@ -213,6 +213,33 @@ class KitTests(Base):
         Wallet.objects.filter(company=self.company).update(balance=total - 1)
         self.client.post(reverse('brand:kit_rest'), {'tier': 'standard', 'expected_points': total})
         self.assertEqual((self.balance(), BrandAsset.all_companies.count(), Job.objects.count()), (total - 1, 0, 0))
+
+    def test_a_short_balance_is_told_with_the_whole_total_and_the_real_balance(self):
+        # The owner's photos (2026-12-22): the order showed 96, the refusal said «needs 8, your balance 6.96» while the wallet
+        # held 11.96. The pieces were charged one by one and refused halfway.
+        from apps.credits import catalog
+        self.kit_with_logo()
+        total = sum(service.quote(e, 'standard', True).total for e in service.ELEMENTS if e != 'logo')
+        first = service.quote(next(e for e in service.ELEMENTS if e != 'logo'), 'standard', True).total
+        short = first + 1                                    # enough for the first piece only
+        Wallet.objects.filter(company=self.company).update(balance=short)
+        self.client.cookies['wakeel_lang'] = 'en'
+        r = self.client.post(reverse('brand:kit_rest'), {'tier': 'standard', 'expected_points': total}, follow=True)
+        self.assertRedirects(r, f"{reverse('credits:wallet')}?need={total}")
+        self.assertContains(r, f'this needs {catalog.money(total)} and your balance is {catalog.money(short)}')
+        self.assertEqual(self.balance(), short)
+        Wallet.objects.filter(company=self.company).update(balance=total)      # topped up: the old warning is not repeated
+        self.assertNotContains(self.client.get(f"{reverse('credits:wallet')}?need={total}"), 'Your balance is not enough')
+
+    def test_the_whole_kit_costs_what_the_owner_set(self):
+        # 2026-12-22: 96-104 was too much for the premium kit: 60 for all the pieces, 35 standard. A piece alone keeps its price.
+        rest = [e for e in service.ELEMENTS if e not in ('logo', 'colors', 'typography')]
+        for tier, price in (('premium', 60), ('standard', 35)):
+            with self.subTest(tier=tier):
+                self.assertEqual(sum(service.quote(e, tier, True).total for e in rest), price * 1000)
+                for e in rest:
+                    self.assertLessEqual(service.quote(e, tier, True).total, service.quote(e, tier).total)
+        self.assertEqual(service.quote('letterhead', 'premium').total, 8000)
 
     def test_a_wrong_total_buys_nothing(self):
         self.kit_with_logo()

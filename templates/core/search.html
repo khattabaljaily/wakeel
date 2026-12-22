@@ -7,7 +7,7 @@
 <form method="get" action="{% url 'core:search' %}" class="wk-card mb-3" role="search"><div class="wk-card-body d-flex gap-2">
   <input type="search" name="q" value="{{ q }}" class="form-control form-control-lg" dir="auto" maxlength="100" autofocus
          placeholder="{% translate 'A name, a document, a phone number, a domain…' %}" aria-label="{% translate 'Search' %}">
-  <button type="submit" class="btn btn-primary px-4"><i class="bi bi-search"></i> <span class="d-none d-sm-inline">{% translate "Search" %}</span></button>
+  <button type="submit" class="btn btn-primary px-4 text-nowrap flex-shrink-0"><i class="bi bi-search"></i> <span class="d-none d-sm-inline">{% translate "Search" %}</span></button>
 </div></form>
 {% if q %}
   {% if groups %}

@@ -263,7 +263,7 @@ class PaymentRefusedTests(TestCase):
     def test_a_page_redirects_to_the_wallet_with_a_message_and_makes_no_plan(self):
         r = self.client.post(reverse('content:plan_create'), {'month': '2026-12-01', 'platforms': ['facebook'], 'posts_per_week': 4, 'brief': ''},
                              follow=True)
-        self.assertRedirects(r, reverse('credits:wallet'))
+        self.assertRedirects(r, reverse('credits:wallet') + '?need=20000')
         self.assertContains(r, 'Your balance is not enough')
         self.assertFalse(ContentPlan.objects.exists())              # nothing left stuck in "generating"
         self.assertFalse(Job.objects.exists())

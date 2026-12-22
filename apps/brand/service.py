@@ -7,7 +7,7 @@ queued at the quote shown and given back if it fails. A discount on a whole kit 
 import base64
 import io
 import logging
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 
 from django.conf import settings
 from django.core.files.base import ContentFile
@@ -43,14 +43,21 @@ def option_key(element, tier):
     return brand.option_key(element, tier)
 
 
-def units(bundle=False):
-    """The share of the price paid: 1, less the kit discount for a design that is part of the whole kit."""
-    return (Decimal(1) - KIT_DISCOUNT) if bundle else Decimal(1)
+def units(element, tier, bundle=False):
+    """The share of the piece's own price that is paid: 1, less for a piece ordered with the rest of the kit (its price there
+    is in `brand_kit_prices`, or the kit discount when it has none)."""
+    if not bundle:
+        return Decimal(1)
+    in_kit = (catalog.load().get('brand_kit_prices') or {}).get(tier, {}).get(element)
+    alone = catalog.service(option_key(element, tier)).get('price')
+    if in_kit is None or not alone:
+        return Decimal(1) - KIT_DISCOUNT
+    return (Decimal(str(in_kit)) / Decimal(str(alone))).quantize(Decimal('0.000001'), ROUND_DOWN)     # the price rounds up to the whole riyal
 
 
 def quote(element, tier, bundle=False):
     """The quote of one design: the screen and the charge use this same function."""
-    return quotes.make(option_key(element, tier), str(units(bundle)), 1)
+    return quotes.make(option_key(element, tier), str(units(element, tier, bundle)), 1)
 
 
 def kit_total(tier):
@@ -171,7 +178,7 @@ def start(company, user, element, tier, expected_points=None, person=None, note=
                                           bundled=bundle, created_by=user,
                                           design={'style': style} if style in designer.STYLES else {})
         job = Job.enqueue(company, Job.Kind.CALL, user, expected_points=expected_points, func=FUNC, service=option_key(element, tier),
-                          units=str(units(bundle)), pages=1, asset_id=asset.pk, result_url=reverse('brand:detail', args=[asset.pk]))
+                          units=str(units(element, tier, bundle)), pages=1, asset_id=asset.pk, result_url=reverse('brand:detail', args=[asset.pk]))
         asset.job_id = job.pk
         asset.save(update_fields=['job_id'])
     return asset
@@ -370,7 +377,7 @@ def choose_concept(company, asset, n):
 
 def rest_of_kit(company, user, tier, expected_points, style=''):
     """Order every element that is not made yet, at the kit's discount. The whole order is one payment: the total shown is checked
-    first, and each piece is then charged its own quote (so a kit is never half-bought). Returns (assets, '' or an error message)."""
+    and the balance are checked first, and each piece is then charged its own quote (so a kit is never half-bought). Returns (assets, '' or an error message)."""
     kit = get_kit()
     if not kit.symbol and not (settings.BRAND_AI_PIECES and company.logo):      # the designer works from the uploaded logo
         return [], _('Choose your logo first.')
@@ -385,9 +392,9 @@ def rest_of_kit(company, user, tier, expected_points, style=''):
         for e in todo:
             if (reason := refusal(company, e, tier)):
                 return [], reason
-        total = sum(quote(e, tier, True).total for e in todo)
-        if expected_points is not None and int(expected_points) != total:
-            from apps.credits.charging import PriceChanged
-            raise PriceChanged(int(expected_points), total)
+        # The whole order is checked against the balance before the first piece is charged: refused halfway, the person was
+        # told the price of one piece and a balance that only existed inside the rolled-back order (owner, 2026-12-22).
+        from apps.credits.charging import ensure_can_afford
+        ensure_can_afford(company, user, quotes.bundle(*[quote(e, tier, True) for e in todo]), expected_points)
         assets = [start(company, user, e, tier, quote(e, tier, True).total, bundle=True, style=style) for e in todo]
     return assets, ''

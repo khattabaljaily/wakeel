@@ -47,7 +47,7 @@ a { text-decoration: none; }
 ::selection { background: var(--wk-primary-100); }
 
 /* ---------- Buttons & forms ---------- */
-.btn { border-radius: 12px; font-weight: 600; padding: .55rem 1.1rem; }
+.btn { border-radius: 12px; font-weight: 600; padding: .6rem 1.1rem; }   /* as tall as a field beside it */
 .btn-sm { border-radius: 10px; padding: .35rem .8rem; }
 .btn-lg { border-radius: 14px; padding: .8rem 1.5rem; }
 .btn-primary { --bs-btn-bg: var(--wk-primary); --bs-btn-border-color: var(--wk-primary); --bs-btn-hover-bg: var(--wk-primary-600);

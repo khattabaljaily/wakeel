@@ -1,6 +1,6 @@
 /* Marid: the orange genie of the assistant.
-   He lives in the top bar, flies around the screen once a minute (the first time 5 seconds after the page opens), lands back
-   in his place and greets the person. Rules that keep him friendly:
+   He lives in the top bar; once a minute (the first time 5 seconds after the page opens) he hops about his place, never
+   further than a centimetre, and greets the person. Rules that keep him friendly:
    - he never takes clicks while flying (pointer-events: none), so nothing is ever covered or blocked;
    - he does not fly while someone types, while a dialog is open, while the tab is hidden, or for anyone who asked for less
      motion; a person can send him to sleep from his speech bubble (remembered in this browser);
@@ -10,7 +10,6 @@
   const root = document.getElementById('marid');
   const bubble = document.getElementById('marid-bubble');
   const dataEl = document.getElementById('marid-data');
-  const layer = document.getElementById('marid-layer');
   if (!root || !bubble || !dataEl) return;
 
   const T = JSON.parse(dataEl.textContent);
@@ -27,18 +26,16 @@
   };
 
   let off = store.get(localStorage, OFF_KEY) === '1';
-  let busy = false, lastLine = -1, bubbleTimer = 0, anim = null, sparkTimer = 0, track = [];
+  let busy = false, lastLine = -1, bubbleTimer = 0, anim = null;
 
-  const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const pose = (c, sx, sy, rot) => `translate(${c.x - W / 2}px, ${c.y - H / 2}px) rotate(${rot || 0}deg) scale(${sx}, ${sy === undefined ? sx : sy})`;
 
-  /* where he settles: the slot in the command bar. On a phone the bar is hidden and he only visits the top of the screen. */
+  /* where he settles: the slot in the command bar. With no room for him there, he stays out. */
   const homePoint = () => {
     if (!slot || !slot.offsetParent) return null;
     const r = slot.getBoundingClientRect();
-    if (r.width < 30) return null;                              // squeezed out by the buttons: he only visits
+    if (r.width < 30) return null;                              // squeezed out by the buttons
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 + 2 };
   };
 
@@ -90,99 +87,48 @@
     return { x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y) };
   };
 
-  const waypoints = (start, end) => {
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const pts = [start];
-    const stops = 4 + Math.floor(Math.random() * 2);
-    for (let i = 0; i < stops; i++) pts.push({ x: rnd(70, vw - 70), y: rnd(100, vh - 90) });
-    const edge = Math.random() < 0.5 ? 26 : vw - 26;            // he bumps into the side of the screen and bounces back
-    pts.splice(2, 0, { x: edge, y: rnd(140, vh - 140) });
-    pts.push({ x: clamp(end.x + rnd(-60, 60), 60, vw - 60), y: end.y + 150 });
-    pts.push(end);
-    return pts;
-  };
+  /* He stays by his field: the owner found the flight across the screen distracting (2026-12-22). A short hop, never more
+     than about a centimetre from his place (a CSS centimetre is 38px). */
+  const REACH = 26;
 
-  const frames = (pts) => {
-    const N = 170, out = [], centers = [];
-    const segs = pts.length - 1;
-    let prev = null;
+  const frames = (home) => {
+    const N = 90, out = [];
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1);
-      const e = 0.5 - 0.5 * Math.cos(Math.PI * u);              // slow take-off and landing
-      const s = e * segs, k = Math.min(segs - 1, Math.floor(s));
-      const c = spline(pts[Math.max(0, k - 1)], pts[k], pts[k + 1], pts[Math.min(segs, k + 2)], s - k);
-      c.y += Math.sin(u * 40) * 7;                                // a happy bob
-      if (u > 0.40 && u < 0.52) {                                 // a loop-the-loop
-        const a = ((u - 0.40) / 0.12) * Math.PI * 2;
-        c.x += 46 * (Math.cos(a) - 1); c.y += 46 * Math.sin(a);
-      }
-      let rot = prev ? clamp((c.x - prev.x) * 2.2, -24, 24) : 0;  // leans into the direction he flies
-      if (u > 0.86 && u < 0.95) rot += ((u - 0.86) / 0.09) * 720; // a dizzy spin before landing
-      const size = HOME_SCALE + (1.5 - HOME_SCALE) * Math.min(smooth(0, 0.07, u), 1 - smooth(0.93, 1, u));
-      const jelly = 0.08 * Math.sin(u * 56);
-      out.push({ transform: pose(c, size * (1 + jelly), size * (1 - jelly), rot), offset: u });
-      centers.push(c);
-      prev = c;
+      const env = Math.sin(Math.PI * u);                          // leaves and returns softly
+      const a = u * Math.PI * 4;                                  // two small circles
+      const c = { x: home.x + Math.sin(a) * REACH * env, y: home.y - Math.sin(a / 2) * 8 * env };
+      const size = HOME_SCALE + 0.1 * env;
+      out.push({ transform: pose(c, size, size, Math.sin(a) * 10 * env), offset: u });
     }
-    return { out, centers };
+    return out;
   };
 
-  const spark = (c) => {
-    const el = document.createElement('span');
-    el.className = 'md-spark';
-    el.textContent = Math.random() < 0.5 ? '✦' : '✧';
-    el.style.left = (c.x + rnd(-10, 10)) + 'px';
-    el.style.top = (c.y + rnd(14, 26)) + 'px';
-    el.addEventListener('animationend', () => el.remove());
-    (layer || document.body).appendChild(el);
-  };
-
-  const finish = (landing, visitor) => {
-    window.clearInterval(sparkTimer);
+  const finish = (home) => {
     if (anim) { anim.cancel(); anim = null; }
     root.classList.remove('is-flying');
-    if (visitor) {
-      root.style.transform = pose(landing, 1.3);
-      root.dataset.state = 'fly';
-    } else {
-      root.style.transform = pose(landing, HOME_SCALE);
-      root.dataset.state = 'home';
-      root.animate([{ transform: pose(landing, HOME_SCALE * 1.18, HOME_SCALE * 0.78) },
-                    { transform: pose(landing, HOME_SCALE * 0.92, HOME_SCALE * 1.12), offset: 0.55 },
-                    { transform: pose(landing, HOME_SCALE) }], { duration: 520, easing: 'ease-out' });
-    }
+    root.style.transform = pose(home, HOME_SCALE);
+    root.dataset.state = 'home';
     root.classList.add('is-waving');
     window.setTimeout(() => root.classList.remove('is-waving'), 3000);
     const first = store.get(sessionStorage, GREETED_KEY) !== '1';
     store.set(sessionStorage, GREETED_KEY, '1');
-    say(first ? greeting() : nextLine(), landing, false, 5200);
-    if (visitor) window.setTimeout(() => { root.dataset.state = 'hidden'; busy = false; }, 5600);
-    else busy = false;
+    say(first ? greeting() : nextLine(), home, false, 5200);
+    busy = false;
   };
 
   const fly = () => {
     if (busy) return;
     const home = homePoint();
-    const vw = window.innerWidth;
-    const visitor = !home;
-    const start = home || { x: vw + 40, y: rnd(160, 320) };
-    const end = home || { x: vw / 2, y: 86 };
+    if (!home) return;                                            // no place in the bar: nothing to hop around
     busy = true;
     hideBubble();
     store.set(localStorage, LAST_KEY, String(Date.now()));
-    const { out, centers } = frames(waypoints(start, end));
     root.dataset.state = 'fly';
     root.classList.add('is-flying');
-    const duration = rnd(9500, 11500);
-    anim = root.animate(out, { duration, easing: 'linear', fill: 'forwards' });
-    track = centers;
-    sparkTimer = window.setInterval(() => {
-      if (!anim || document.hidden) return;
-      const i = clamp(Math.floor((anim.currentTime / duration) * (track.length - 1)), 0, track.length - 1);
-      spark(track[i]);
-    }, 110);
-    anim.onfinish = () => finish(end, visitor);
-    anim.oncancel = () => { window.clearInterval(sparkTimer); busy = false; };
+    anim = root.animate(frames(home), { duration: 3200, easing: 'linear', fill: 'forwards' });
+    anim.onfinish = () => finish(home);
+    anim.oncancel = () => { busy = false; };
   };
 
   /* may he fly now? */

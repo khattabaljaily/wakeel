@@ -6,7 +6,8 @@ from apps.companies.decorators import company_required
 from apps.billing.gateways import payments_open
 
 from . import catalog
-from .charging import get_wallet
+from .middleware import refusal_message
+from .charging import InsufficientCredits, get_wallet
 from .models import WalletTransaction
 
 
@@ -39,7 +40,12 @@ def wallet(request):
                          # "from X / page": a service that grows with the pages or the posts. A design with a price of its own (a
                          # logo, a letterhead) is one price, not a price per page.
                          'per_unit': '' if svc.get('price') is not None else quotes.unit_label(key)})
+    need = request.GET.get('need', '')
+    short = ''
+    if need.isdigit() and len(need) <= 12 and not wallet_row.is_exempt and int(need) > wallet_row.balance:
+        short = refusal_message(InsufficientCredits(int(need), wallet_row.balance))
     return render(request, 'credits/wallet.html', {
+        'short': short,
         'wallet': wallet_row, 'balance': catalog.money(wallet_row.balance), 'page': page, 'services': services,
         'low': not wallet_row.is_exempt and wallet_row.balance < catalog.LOW_BALANCE, 'kind': kind,
         'month': {'added': catalog.money(added), 'used': catalog.money(-used), 'uses': this_month.filter(action=WalletTransaction.AI_SERVICE).count()},

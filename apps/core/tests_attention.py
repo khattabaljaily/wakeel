@@ -192,3 +192,13 @@ class PriceSeparator(TestCase):
         bad = [str(p.relative_to(settings.BASE_DIR)) for p in settings.BASE_DIR.joinpath('templates').rglob('*.html')
                if re.search(r'<span dir="ltr"[^>]*>\s*·', p.read_text(encoding='utf-8'))]
         self.assertEqual(bad, [])
+
+
+class AutoDirectionFields(TestCase):
+    """2026-12-22 (owner's photos): an empty dir="auto" field is left-to-right to the browser, so Arabic hints sat at the far
+    left. Every page shell that carries such fields loads js/fields.js (qa/probe_fields.py measures the result)."""
+
+    def test_page_shells_load_the_script(self):
+        for shell in ('base.html', 'forms/public_base.html', 'sharing/portal.html'):
+            with self.subTest(shell=shell):
+                self.assertIn('js/fields.js', settings.BASE_DIR.joinpath('templates', shell).read_text(encoding='utf-8'))

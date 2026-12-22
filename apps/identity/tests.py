@@ -113,6 +113,14 @@ class LetterheadTests(Base):
         self.company.refresh_from_db()
         self.assertFalse(self.company.letterhead)
 
+    def test_deleting_a_letterhead_that_is_not_there_is_not_logged(self):
+        # Enjaz Comprehensive Test 2026-12-22: a second delete answered 404 but the log still said "Deleted a letterhead".
+        from apps.audit.models import AuditEvent
+        self.add('en')
+        self.client.post(reverse('identity:letterhead_delete', args=['en']))
+        self.assertEqual(self.client.post(reverse('identity:letterhead_delete', args=['en'])).status_code, 404)
+        self.assertEqual(AuditEvent.all_companies.filter(action=AuditEvent.LETTERHEAD_DELETED).count(), 1)
+
     def test_a_file_that_is_not_an_image_is_refused(self):
         self.add('ar', SimpleUploadedFile('x.png', b'not an image', content_type='image/png'))
         self.company.refresh_from_db()

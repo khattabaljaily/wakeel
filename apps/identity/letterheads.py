@@ -137,7 +137,6 @@ def detect(request):
 @require_POST
 def delete(request, language):
     company = request.company
-    audit.record(request, AuditEvent.LETTERHEAD_DELETED, f'Letterhead {language}', language=language)
     if language == company.main_language and company.letterhead:
         company.letterhead.delete(save=False)
         company.asset_sources = {k: v for k, v in company.asset_sources.items() if k != 'letterhead'}
@@ -147,6 +146,8 @@ def delete(request, language):
         if variant is None:
             raise Http404
         variant.delete()
+    # Logged once something was deleted: a letterhead that is not there (404) is not written in the log as deleted.
+    audit.record(request, AuditEvent.LETTERHEAD_DELETED, f'Letterhead {language}', language=language)
     messages.success(request, _('Deleted.'))
     return redirect('identity:letterheads')
 

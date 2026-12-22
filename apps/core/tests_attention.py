@@ -168,3 +168,17 @@ class StartButtons(TestCase):
                 self.assertContains(page, reverse('content:post_create'))
                 self.assertContains(page, reverse('content:plan_create'))
                 self.assertContains(page, 'id="quickTitle"')
+
+
+class PriceOnLightButtons(TestCase):
+    """KT-17 (2026-12-22): the price on «اقرأه لي» was a white badge on a light button, so it could not be read before paying.
+    A white badge belongs only on a dark button."""
+
+    def test_no_white_badge_inside_a_light_button(self):
+        import re
+        bad = []
+        for path in settings.BASE_DIR.joinpath('templates').rglob('*.html'):
+            for element in re.findall(r'<(?:button|a)\b.*?</(?:button|a)>', path.read_text(encoding='utf-8'), re.S):
+                if re.search(r'\bbtn-(soft|light|outline-\w+)\b', element) and re.search(r'badge[^"]*\bbg-white\b', element):
+                    bad.append(str(path.relative_to(settings.BASE_DIR)))
+        self.assertEqual(bad, [])

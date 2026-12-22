@@ -3,7 +3,7 @@
 {% block title %}{% translate "خطط المحتوى" %}{% endblock %}
 {% block page_title %}{% translate "خطط المحتوى" %}{% endblock %}
 {% block subtitle %}<div class="subtitle">{% translate "استراتيجية كل شهر ومنشوراته، كما أعدّها وكيل." %}</div>{% endblock %}
-{% block actions %}<a href="{% url 'companies:autopilot' %}" class="btn btn-light"><i class="bi bi-calendar2-check"></i> {% translate "المخطط الآلي" %}{% if company.autopilot %} {% translate "· يعمل" %}{% endif %}</a><a href="{% url 'content:plan_create' %}" class="btn btn-ai"><i class="bi bi-stars"></i> {% translate "خطة جديدة" %}</a>{% endblock %}
+{% block actions %}{% if membership.can_manage %}<a href="{% url 'companies:autopilot' %}" class="btn btn-light"><i class="bi bi-calendar2-check"></i> {% translate "المخطط الآلي" %}{% if company.autopilot %} {% translate "· يعمل" %}{% endif %}</a>{% endif %}{% if membership.can_edit %}<a href="{% url 'content:plan_create' %}" class="btn btn-ai"><i class="bi bi-stars"></i> {% translate "خطة جديدة" %}</a>{% endif %}{% endblock %}
 {% block content %}
 {% if plans %}
 <div class="row g-4">
@@ -31,7 +31,7 @@
     <div class="icon"><i class="bi bi-stars"></i></div>
     <h3>{% translate "ابدأ بخطتك الأولى" %}</h3>
     <p>{% translate "اختر الشهر والمنصات، وسيعدّ وكيل الاستراتيجية وكل المنشورات وتصاميمها." %}</p>
-    <a href="{% url 'content:plan_create' %}" class="btn btn-ai btn-lg"><i class="bi bi-magic"></i> {% translate "أعدّ خطة المحتوى" %}</a>
+    {% if membership.can_edit %}<a href="{% url 'content:plan_create' %}" class="btn btn-ai btn-lg"><i class="bi bi-magic"></i> {% translate "أعدّ خطة المحتوى" %}</a>{% endif %}
 </div></div>
 {% endif %}
 {% endblock %}

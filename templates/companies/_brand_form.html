@@ -137,7 +137,7 @@
             {{ form.auto_tasks }} <label class="form-check-label" for="{{ form.auto_tasks.id_for_label }}">{{ form.auto_tasks.label }}</label>
             <div class="form-text">{{ form.auto_tasks.help_text }}</div>
         </div>
-        <a href="{% url 'identity:letterheads' %}" class="btn btn-outline-primary"><i class="bi bi-file-earmark-richtext"></i> {% translate "Letterheads" %}</a>
+        {% if not wizard %}<a href="{% url 'identity:letterheads' %}" class="btn btn-outline-primary"><i class="bi bi-file-earmark-richtext"></i> {% translate "Letterheads" %}</a>{% endif %}
     </div>
 </div></div>
 

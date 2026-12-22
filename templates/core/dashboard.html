@@ -94,16 +94,16 @@
 
 <h2 class="h6 text-muted mb-2"><i class="bi bi-stars"></i> {% translate "التسويق هذا الشهر" %}</h2>
 <div class="row g-3 mb-4">
-    <div class="col-6 col-xl-3"><a href="{% url 'content:calendar' %}" class="wk-card wk-stat"><div class="wk-stat__icon tone-primary"><i class="bi bi-collection"></i></div><div><div class="wk-stat__value">{{ counts.total }}</div><div class="wk-stat__label">{% blocktranslate trimmed with month_name=month_name %}منشورات {{ month_name }}{% endblocktranslate %}</div></div></a></div>
-    <div class="col-6 col-xl-3"><a href="{% url 'content:post_list' %}?status=review" class="wk-card wk-stat"><div class="wk-stat__icon tone-review"><i class="bi bi-hourglass-split"></i></div><div><div class="wk-stat__value">{{ counts.review }}</div><div class="wk-stat__label">{% translate "بانتظار المراجعة" %}</div></div></a></div>
-    <div class="col-6 col-xl-3"><a href="{% url 'content:post_list' %}?status=approved" class="wk-card wk-stat"><div class="wk-stat__icon tone-approved"><i class="bi bi-patch-check"></i></div><div><div class="wk-stat__value">{{ counts.approved }}</div><div class="wk-stat__label">{% translate "معتمدة للنشر" %}</div></div></a></div>
-    <div class="col-6 col-xl-3"><a href="{% url 'content:post_list' %}?status=published" class="wk-card wk-stat"><div class="wk-stat__icon tone-published"><i class="bi bi-send-check"></i></div><div><div class="wk-stat__value">{{ counts.published }}</div><div class="wk-stat__label">{% translate "تم نشرها" %}</div></div></a></div>
+    <div class="col-6 col-xl-3"><a {% if membership.role != 'client' %}href="{% url 'content:calendar' %}" {% endif %}class="wk-card wk-stat"><div class="wk-stat__icon tone-primary"><i class="bi bi-collection"></i></div><div><div class="wk-stat__value">{{ counts.total }}</div><div class="wk-stat__label">{% blocktranslate trimmed with month_name=month_name %}منشورات {{ month_name }}{% endblocktranslate %}</div></div></a></div>
+    <div class="col-6 col-xl-3"><a {% if membership.role != 'client' %}href="{% url 'content:post_list' %}?status=review" {% endif %}class="wk-card wk-stat"><div class="wk-stat__icon tone-review"><i class="bi bi-hourglass-split"></i></div><div><div class="wk-stat__value">{{ counts.review }}</div><div class="wk-stat__label">{% translate "بانتظار المراجعة" %}</div></div></a></div>
+    <div class="col-6 col-xl-3"><a {% if membership.role != 'client' %}href="{% url 'content:post_list' %}?status=approved" {% endif %}class="wk-card wk-stat"><div class="wk-stat__icon tone-approved"><i class="bi bi-patch-check"></i></div><div><div class="wk-stat__value">{{ counts.approved }}</div><div class="wk-stat__label">{% translate "معتمدة للنشر" %}</div></div></a></div>
+    <div class="col-6 col-xl-3"><a {% if membership.role != 'client' %}href="{% url 'content:post_list' %}?status=published" {% endif %}class="wk-card wk-stat"><div class="wk-stat__icon tone-published"><i class="bi bi-send-check"></i></div><div><div class="wk-stat__value">{{ counts.published }}</div><div class="wk-stat__label">{% translate "تم نشرها" %}</div></div></a></div>
 </div>
 
 <div class="row g-4">
     <div class="col-xl-8">
         <div class="wk-card">
-            <div class="wk-card-head"><h2><i class="bi bi-lightning-charge text-warning"></i> {% translate "المنشورات القادمة" %}</h2><a href="{% url 'content:calendar' %}" class="small fw-semibold">{% translate "التقويم الكامل" %}</a></div>
+            <div class="wk-card-head"><h2><i class="bi bi-lightning-charge text-warning"></i> {% translate "المنشورات القادمة" %}</h2>{% if membership.role != 'client' %}<a href="{% url 'content:calendar' %}" class="small fw-semibold">{% translate "التقويم الكامل" %}</a>{% endif %}</div>
             <div class="wk-card-body">
                 {% if upcoming %}
                 <div class="wk-post-grid" style="grid-template-columns: repeat(auto-fill, minmax(190px, 1fr))">
@@ -117,10 +117,10 @@
     </div>
     <div class="col-xl-4">
         <div class="wk-card mb-4">
-            <div class="wk-card-head"><h2><i class="bi bi-stars text-primary"></i> {% translate "خطط المحتوى" %}</h2><a href="{% url 'content:plan_list' %}" class="small fw-semibold">{% translate "الكل" %}</a></div>
+            <div class="wk-card-head"><h2><i class="bi bi-stars text-primary"></i> {% translate "خطط المحتوى" %}</h2>{% if membership.role != 'client' %}<a href="{% url 'content:plan_list' %}" class="small fw-semibold">{% translate "الكل" %}</a>{% endif %}</div>
             <div class="list-group list-group-flush">
                 {% for plan in plans %}
-                <a href="{{ plan.get_absolute_url }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+                <a {% if membership.role != 'client' %}href="{{ plan.get_absolute_url }}" {% endif %}class="list-group-item{% if membership.role != 'client' %} list-group-item-action{% endif %} d-flex align-items-center gap-3 py-3">
                     <span class="wk-stat__icon tone-primary" style="width:40px;height:40px;font-size:1rem"><i class="bi bi-calendar3"></i></span>
                     <span class="flex-grow-1 overflow-hidden"><span class="d-block fw-semibold text-truncate">{{ plan.title|default:_("خطة قيد الإعداد") }}</span><span class="small-muted">{{ plan.month|date:"F Y" }}</span></span>
                     {% if plan.status == 'generating' %}<span class="spinner-border spinner-border-sm text-primary"></span>{% elif plan.status == 'failed' %}<i class="bi bi-exclamation-circle text-danger"></i>{% endif %}
@@ -131,7 +131,7 @@
             </div>
         </div>
         <div class="wk-card">
-            <div class="wk-card-head"><h2><i class="bi bi-palette text-primary"></i> {% translate "هوية العلامة" %}</h2><a href="{% url 'companies:brand' %}" class="small fw-semibold">{% translate "تعديل" %}</a></div>
+            <div class="wk-card-head"><h2><i class="bi bi-palette text-primary"></i> {% translate "هوية العلامة" %}</h2>{% if membership.can_manage %}<a href="{% url 'companies:brand' %}" class="small fw-semibold">{% translate "تعديل" %}</a>{% endif %}</div>
             <div class="wk-card-body">
                 <div class="d-flex gap-2 mb-3">
                     <span class="rounded-3 flex-fill" style="height:44px;background:{{ company.primary_color }}"></span>

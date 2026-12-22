@@ -112,6 +112,9 @@ def studio(request):
     company = request.company
     sections, made = [], 0
     owned = owned_by(company)
+    if not request.membership.can_manage:      # the company details page is for owners and admins (KT-16): no link to it
+        brand = reverse('companies:brand')
+        owned = {k: {**v, 'url': ''} if v.get('url') == brand else v for k, v in owned.items()}
     for group in service.GROUPS:
         cards = []
         for key, (g, _en, _ar, _ai) in service.ELEMENTS.items():

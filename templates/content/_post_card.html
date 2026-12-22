@@ -1,6 +1,6 @@
 {% load i18n %}{% load wakeel %}<div class="wk-post" data-post="{{ post.pk }}">
     {% if selectable %}<input type="checkbox" class="form-check-input wk-post__select" value="{{ post.pk }}">{% endif %}
-    <a class="wk-post-link" href="{% url 'content:post_edit' post.pk %}" aria-label="{{ post.title }}"></a>
+    {% if membership.role != 'client' %}<a class="wk-post-link" href="{% url 'content:post_edit' post.pk %}" aria-label="{{ post.title }}"></a>{% endif %}
     <div class="wk-post__thumb">
         {% if post.is_video %}
             <div class="video"><i class="bi bi-camera-reels"></i><div class="small mt-1">{% translate "فيديو قصير" %}</div></div>

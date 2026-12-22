@@ -34,6 +34,6 @@
 </nav>
 {% endif %}
 {% else %}
-<div class="wk-card"><div class="wk-empty"><div class="icon"><i class="bi bi-collection"></i></div><h3>{% translate "لا توجد منشورات" %}</h3><p>{% translate "أعدّ خطة محتوى أو أنشئ منشوراً يدوياً." %}</p><a href="{% url 'content:plan_create' %}" class="btn btn-ai"><i class="bi bi-stars"></i> {% translate "خطة محتوى جديدة" %}</a></div></div>
+<div class="wk-card"><div class="wk-empty"><div class="icon"><i class="bi bi-collection"></i></div><h3>{% translate "لا توجد منشورات" %}</h3><p>{% translate "أعدّ خطة محتوى أو أنشئ منشوراً يدوياً." %}</p>{% if membership.can_edit %}<a href="{% url 'content:plan_create' %}" class="btn btn-ai"><i class="bi bi-stars"></i> {% translate "خطة محتوى جديدة" %}</a>{% endif %}</div></div>
 {% endif %}
 {% endblock %}

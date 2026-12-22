@@ -44,8 +44,17 @@ pages = {
 # 2026-12-21 is kept in sweep_discovered.txt. Ids are stable on a fresh seed; a portal token is today's.
 import os, re
 planned = {u for v in pages.values() for _n, u in v}
+# A public form's code is random per seed too (2026-12-22: the list kept round 2's code, so later sweeps shot a 404
+# "no such form" while the gate's discovered.txt named the real one): it is today's form, under a stable page name.
+from apps.forms.models import Form
+form_code = Form.all_companies.filter(audience='public').order_by('pk').values_list('code', flat=True).first()
+assert form_code, 'the seed has no public form'
 for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sweep_discovered.txt')):
     path = re.sub(r'^/s/c/[^/]+/', f'/s/c/{portal.token}/', line.strip())
+    if path.startswith('/f/'):
+        if f'/f/{form_code}/' not in planned:
+            pages['anon'].append(['form-public', f'/f/{form_code}/']); planned.add(f'/f/{form_code}/')
+        continue
     if not path or path in planned:
         continue
     role = 'root' if path.startswith('/ops/') else 'anon' if path.startswith(('/s/', '/admin/', '/meta/', '/f/')) else 'owner'

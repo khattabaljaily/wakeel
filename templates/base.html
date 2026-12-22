@@ -108,9 +108,9 @@
             <a class="rail-btn" href="{% url 'core:dashboard' %}" data-tip="{% translate "لوحة التحكم" %}"{% if request.path == '/app/' %} aria-current="page"{% endif %}><i class="bi bi-grid-1x2"></i><span class="lbl">{% translate "لوحة التحكم" %}</span></a>
             {% if membership and membership.role != 'client' %}<a class="rail-btn" href="{% url 'core:search' %}" data-tip="{% translate "Search" %}"{% nav_current '/app/search/' %}><i class="bi bi-search"></i><span class="lbl">{% translate "Search" %}</span></a>{% endif %}
 
-            <a class="rail-btn" data-tip="{% translate "بيانات الشركة وهويتها" %}" href="{% url 'companies:brand' %}"{% nav_current '/company/brand/' %}><i class="bi bi-palette"></i><span class="lbl">{% translate "بيانات الشركة وهويتها" %}</span></a>
+            {% if membership.can_manage %}<a class="rail-btn" data-tip="{% translate "بيانات الشركة وهويتها" %}" href="{% url 'companies:brand' %}"{% nav_current '/company/brand/' %}><i class="bi bi-palette"></i><span class="lbl">{% translate "بيانات الشركة وهويتها" %}</span></a>{% endif %}
 
-            <div class="rail-grp {% nav_group '/app/ai/' %}" data-grp="studio">
+            {% if membership.role != 'client' %}<div class="rail-grp {% nav_group '/app/ai/' %}" data-grp="studio">
                 <button type="button" class="rail-btn rail-grp-head" data-grp-toggle aria-expanded="false" data-tip="{% translate "AI studio" context "menu section" %}"><i class="bi bi-palette"></i><span class="lbl">{% translate "AI studio" context "menu section" %}</span><i class="bi bi-chevron-down rail-chev"></i></button>
                 <div class="rail-grp-body">
                     <span class="rail-fly-title" aria-hidden="true">{% translate "AI studio" context "menu section" %}</span>
@@ -119,7 +119,7 @@
                     {% if membership.can_edit %}<a class="rail-btn" href="{% url 'presentations:list' %}"{% nav_current '/app/ai/presentations/' %}><i class="bi bi-easel"></i><span class="lbl">{% translate "Smart presentations" context "navigation" %}</span></a>{% endif %}
                     {% if membership.can_edit %}<a class="rail-btn" href="{% url 'assistant:chat' %}"{% nav_current '/app/ai/marid/' %}><i class="bi bi-chat-heart"></i><span class="lbl">{% translate "Marid" context "navigation" %}</span></a>{% endif %}
                 </div>
-            </div>
+            </div>{% endif %}
 
             {% if membership.role != 'client' %}<div class="rail-grp {% nav_group '/app/mail/' '/app/announcements/' '/app/forms/' %}" data-grp="comms">
                 <button type="button" class="rail-btn rail-grp-head" data-grp-toggle aria-expanded="false" data-tip="{% translate "E-mail and communication" context "menu section" %}"><i class="bi bi-envelope"></i><span class="lbl">{% translate "E-mail and communication" context "menu section" %}</span><i class="bi bi-chevron-down rail-chev"></i></button>
@@ -131,7 +131,7 @@
                 </div>
             </div>{% endif %}
 
-            <div class="rail-grp {% nav_group '/app/documents/' %}" data-grp="docs">
+            {% if membership.role != 'client' %}<div class="rail-grp {% nav_group '/app/documents/' %}" data-grp="docs">
                 <button type="button" class="rail-btn rail-grp-head" data-grp-toggle aria-expanded="false" data-tip="{% translate "Documents and files" context "menu section" %}"><i class="bi bi-layers"></i><span class="lbl">{% translate "Documents and files" context "menu section" %}</span><i class="bi bi-chevron-down rail-chev"></i></button>
                 <div class="rail-grp-body">
                     <span class="rail-fly-title" aria-hidden="true">{% translate "Documents and files" context "menu section" %}</span>
@@ -141,9 +141,9 @@
                     <a class="rail-btn" href="{% url 'documents:templates' %}"{% nav_current '/app/documents/d/templates/' %}><i class="bi bi-file-earmark-richtext"></i><span class="lbl">{% translate "Document templates" context "navigation" %}</span></a>
                     {% if membership.can_manage %}<a class="rail-btn" href="{% url 'sharing:list' %}"{% nav_current '/app/documents/share/' %}><i class="bi bi-link-45deg"></i><span class="lbl">{% translate "Shared links" context "navigation" %}</span></a>{% endif %}
                 </div>
-            </div>
+            </div>{% endif %}
 
-            <a class="rail-btn" href="{% url 'assets:list' %}" data-tip="{% translate "Digital assets" context "navigation" %}"{% if request.resolver_match.app_name == 'assets' %} aria-current="page"{% endif %}><i class="bi bi-hdd-network"></i><span class="lbl">{% translate "Digital assets" context "navigation" %}</span>{% if asset_alerts %}<span class="rail-badge" title="{% translate "Due for renewal within 30 days, or late" %}">{{ asset_alerts }}</span>{% endif %}</a>
+            {% if membership.role != 'client' %}<a class="rail-btn" href="{% url 'assets:list' %}" data-tip="{% translate "Digital assets" context "navigation" %}"{% if request.resolver_match.app_name == 'assets' %} aria-current="page"{% endif %}><i class="bi bi-hdd-network"></i><span class="lbl">{% translate "Digital assets" context "navigation" %}</span>{% if asset_alerts %}<span class="rail-badge" title="{% translate "Due for renewal within 30 days, or late" %}">{{ asset_alerts }}</span>{% endif %}</a>{% endif %}
 
             <div class="rail-grp {% nav_group '/app/tasks/' '/app/contacts/' '/app/notes/' %}" data-grp="team">
                 <button type="button" class="rail-btn rail-grp-head" data-grp-toggle aria-expanded="false" data-tip="{% translate "Team workspace" context "menu section" %}"><i class="bi bi-people"></i><span class="lbl">{% translate "Team workspace" context "menu section" %}</span><i class="bi bi-chevron-down rail-chev"></i></button>
@@ -155,7 +155,7 @@
                 </div>
             </div>
 
-            <div class="rail-grp rail-grp-main {% nav_group '/app/plans/' '/app/calendar/' '/app/posts/' '/app/inbox/' '/app/insights/' '/app/competitors/' '/app/ads/' '/company/autopilot/' '/company/media/' '/company/social/' '/company/agency/' %}" data-grp="marketing">
+            {% if membership.role != 'client' %}<div class="rail-grp rail-grp-main {% nav_group '/app/plans/' '/app/calendar/' '/app/posts/' '/app/inbox/' '/app/insights/' '/app/competitors/' '/app/ads/' '/company/autopilot/' '/company/media/' '/company/social/' '/company/agency/' %}" data-grp="marketing">
                 <button type="button" class="rail-btn rail-grp-head" data-grp-toggle aria-expanded="false" data-tip="{% translate "التسويق" %}"><i class="bi bi-stars"></i><span class="lbl">{% translate "التسويق" %}</span><i class="bi bi-chevron-down rail-chev"></i></button>
                 <div class="rail-grp-body">
                     <span class="rail-fly-title" aria-hidden="true">{% translate "التسويق" %}</span>
@@ -171,9 +171,9 @@
                     <a class="rail-btn" href="{% url 'companies:media' %}"{% nav_current '/company/media/' %}><i class="bi bi-images"></i><span class="lbl">{% translate "مكتبة الوسائط" %}</span></a>
                     {% if membership.can_manage %}<a class="rail-btn" href="{% url 'social:accounts' %}"{% nav_current '/company/social/' %}><i class="bi bi-send"></i><span class="lbl">{% translate "حسابات النشر" %}</span></a>{% endif %}
                 </div>
-            </div>
+            </div>{% endif %}
 
-            <div class="rail-sep" role="separator"></div>
+            {% if membership.role != 'client' %}<div class="rail-sep" role="separator"></div>
             <div class="rail-grp {% nav_group '/company/team/' '/company/wallet/' '/company/activity/' %}" data-grp="admin">
                 <button type="button" class="rail-btn rail-grp-head" data-grp-toggle aria-expanded="false" data-tip="{% translate "الإدارة" %}"><i class="bi bi-shield-check"></i><span class="lbl">{% translate "الإدارة" %}</span><i class="bi bi-chevron-down rail-chev"></i></button>
                 <div class="rail-grp-body">
@@ -182,7 +182,7 @@
                     {% if membership.can_manage %}<a class="rail-btn" href="{% url 'audit:activity' %}"{% nav_current '/company/activity/' %}><i class="bi bi-clock-history"></i><span class="lbl">{% translate "Activity" %}</span></a>{% endif %}
                     {% if membership.can_manage %}<a class="rail-btn" href="{% url 'credits:wallet' %}"{% nav_current '/company/wallet/' %}><i class="bi bi-wallet2"></i><span class="lbl">{% translate "Wallet" %}</span>{% if wallet_amount %}<span class="rail-badge rail-badge--money" dir="ltr">{{ wallet_amount }}</span>{% endif %}</a>{% endif %}
                 </div>
-            </div>
+            </div>{% endif %}
         </nav>
         {% endif %}
 

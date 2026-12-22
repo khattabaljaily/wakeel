@@ -3,12 +3,12 @@
 {% block title %}{% translate "Company identity" context "navigation" %}{% endblock %}
 {% block page_title %}{% translate "Company identity" context "navigation" %}{% endblock %}
 {% block subtitle %}<div class="subtitle">{% translate "Everything that makes your company look like itself: logo, colours, fonts, stationery and digital pieces, designed for you in famous, professional fonts." %}</div>{% endblock %}
-{% block actions %}<a class="btn btn-light" href="{% url 'companies:brand' %}"><i class="bi bi-building"></i> {% translate "Company details" context "navigation" %}</a>
+{% block actions %}{% if membership.can_manage %}<a class="btn btn-light" href="{% url 'companies:brand' %}"><i class="bi bi-building"></i> {% translate "Company details" context "navigation" %}</a>{% endif %}
 <a class="btn btn-light" href="{% url 'identity:letterheads' %}"><i class="bi bi-upload"></i> {% translate "Your own files" %}</a>{% endblock %}
 {% block content %}
 <div class="wk-studio">
 {% if not has_name %}<div class="alert alert-warning">{% translate "Add your company name in the company details first: every design is made from it." %}</div>{% endif %}
-{% if company.needs_arabic_name %}<div class="alert alert-warning" data-arabic-name>{% translate "Your official language is Arabic, but the company name has no Arabic letters. Write the Arabic name before ordering a design." %} <a class="alert-link" href="{% url 'companies:brand' %}">{% translate "Company details" context "navigation" %}</a></div>{% endif %}
+{% if company.needs_arabic_name %}<div class="alert alert-warning" data-arabic-name>{% translate "Your official language is Arabic, but the company name has no Arabic letters. Write the Arabic name before ordering a design." %} {% if membership.can_manage %}<a class="alert-link" href="{% url 'companies:brand' %}">{% translate "Company details" context "navigation" %}</a>{% endif %}</div>{% endif %}
 
 <section class="wk-card st-board" aria-label="{% translate 'Your brand kit' %}">
   <div class="st-board__logo">{% if symbol_data %}{{ symbol_data|safe }}{% elif company_logo %}<img src="{{ company_logo }}" alt="{{ company.name }}">{% else %}<span class="st-board__initials">{{ company.initials }}</span>{% endif %}</div>
@@ -76,7 +76,7 @@
         {% if c.working %}<a class="btn btn-sm btn-light flex-grow-1" href="{% url 'brand:detail' c.working.pk %}">{% translate "Open" context "open the result" %}</a>
         {% elif c.locked %}<span class="small-muted">{% translate "Choose your logo first" %}</span>
         {% elif c.asset or c.owned %}
-          <a class="btn btn-sm st-btn-open flex-grow-1" href="{% if c.asset %}{% url 'brand:detail' c.asset.pk %}{% else %}{{ c.owned.url }}{% endif %}">{% translate "Open" context "open the result" %}</a>
+          {% if c.asset or c.owned.url %}<a class="btn btn-sm st-btn-open flex-grow-1" href="{% if c.asset %}{% url 'brand:detail' c.asset.pk %}{% else %}{{ c.owned.url }}{% endif %}">{% translate "Open" context "open the result" %}</a>{% endif %}
           {% if not c.soon %}<button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#d-{{ c.key }}" title="{% if c.asset %}{% translate 'Create again' %}{% else %}{% translate 'Create a new one' %}{% endif %}"><i class="bi bi-arrow-repeat"></i> <span>{% translate "Create again" %}</span></button>{% endif %}
         {% elif c.soon %}<span class="small-muted">{% translate "Coming soon" %}</span>
         {% else %}<button type="button" class="btn btn-sm btn-primary flex-grow-1" data-bs-toggle="modal" data-bs-target="#d-{{ c.key }}"><i class="bi bi-stars"></i> {% translate "Create" %}</button>{% endif %}

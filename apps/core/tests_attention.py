@@ -131,6 +131,36 @@ class StartButtons(TestCase):
                 self.assertNotContains(page, 'id="quickTitle"')
                 self.assertNotContains(page, 'wk-hero')
 
+    def test_every_link_on_the_dashboard_opens_for_the_role_that_sees_it(self):
+        # The re-test on 2eb58bd (KT-16): «تعديل» on the brand identity card sent editors, viewers and clients to a page
+        # that answers 403. A link the role may not follow is not shown, whatever card it sits on.
+        import re
+        exits = ('/accounts/logout/', '/accounts/exit-impersonation/', '/accounts/delete/', '/company/delete/', '/company/leave/')
+        from apps.content.models import ContentPlan
+        today = timezone.localdate()
+        ContentPlan.objects.create(company=self.company, month=today.replace(day=1), platforms=['facebook'])
+        type(self.company).objects.filter(pk=self.company.pk).update(primary_color='#123456')   # an identity card that links to the company details
+        Post.objects.create(company=self.company, title='p', platforms=['facebook'], status=Post.Status.REVIEW,
+                            scheduled_at=timezone.now() + datetime.timedelta(hours=2))   # an upcoming post card and its link
+        for role in Membership.Role.values:
+            with self.subTest(role=role):
+                self.client.logout()
+                page = self.page(role)
+                self.assertEqual(page.status_code, 200)
+                def links(html):
+                    return {h.replace('&amp;', '&').split('#')[0] for h in re.findall(r'href="(/[^"]*)"', html)
+                            if not h.startswith(('/static/', '/media/')) and not h.startswith(exits)}
+                # the dashboard, and every page it links to (two levels: the menu reaches every section)
+                shown = {h: '/app/' for h in links(page.content.decode())}
+                self.assertTrue(shown)
+                for first in sorted(shown):
+                    r = self.client.get(first)
+                    if r.status_code == 200 and 'text/html' in r.get('Content-Type', ''):
+                        for h in links(r.content.decode()):
+                            shown.setdefault(h, first)
+                refused = sorted(f'{h} (on {where})' for h, where in shown.items() if self.client.get(h).status_code == 403)
+                self.assertEqual(refused, [], f'{role} sees links that answer 403')
+
     def test_editors_keep_them(self):
         for role in (Membership.Role.OWNER, Membership.Role.EDITOR):
             with self.subTest(role=role):

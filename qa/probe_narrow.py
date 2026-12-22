@@ -1,14 +1,15 @@
 """Small phones (320 / 360 px), every page in /tmp/wk_kt/sweep_run.json, in English and Arabic.
 
 Fails on (R2-4) a page title wider than its box, (R2-5) a stat value (.wk-stat__value) broken over two lines or wider
-than its card, and (R2-2) a table cell whose content runs past the table's scroll box. Run after make_sweep.py:
+than its card, (R2-2) a table cell whose content runs past the table's scroll box, and (KT-15) any control, heading
+or card that runs past the left or right edge of the screen. Run after make_sweep.py:
     PYTHONPATH=/tmp/wk_kt/pylib ../.env/bin/python probe_narrow.py
 """
 import json, sys
 from playwright.sync_api import sync_playwright
 
 cfg = json.load(open('/tmp/wk_kt/sweep_run.json')); base = cfg['base']
-JS = """() => {
+JS = r"""() => {
   const bad = [];
   const h1 = document.querySelector('.wk-topbar h1');
   if (h1 && h1.scrollWidth > h1.clientWidth + 1) bad.push('h1 overflows: ' + h1.textContent.trim().slice(0, 40));
@@ -34,6 +35,19 @@ JS = """() => {
     if (r.width > box.width + 1) bad.push('cell code wider than its cell: ' + c.textContent.trim());
   }
   if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('page scrolls sideways ' + document.documentElement.scrollWidth);
+  // Past either edge (an overflow to the left is not in scrollWidth): every visible control, heading and card, except the
+  // off-screen sidebar and what sits inside a box that scrolls or clips sideways on purpose.
+  const clipped = el => {      // inside a box that scrolls or clips sideways on purpose (a tab strip, a wide table)
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement)
+      if (getComputedStyle(p).overflowX !== 'visible') return true;
+    return false;
+  };
+  for (const el of document.querySelectorAll('.btn, a, input, select, textarea, h1, h2, h3, .wk-card')) {
+    if (!el.offsetParent || el.closest('.wk-sidebar, .offcanvas, .offcanvas-lg, .dropdown-menu, .modal, [hidden]') || clipped(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width && (r.left < -1 || r.right > innerWidth + 1))
+      bad.push('past the edge: ' + (el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40));
+  }
   return bad;
 }"""
 fails = n = 0

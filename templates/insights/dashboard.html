@@ -37,7 +37,7 @@
 </div>
 {% if evergreen %}
 <div class="wk-card mb-4"><div class="wk-card-head"><h2><i class="bi bi-recycle text-primary"></i> {% translate "منشورات تستحق العودة" %}</h2>
-    <a href="{% url 'companies:autopilot' %}" class="small">{% translate "إعادة نشر تلقائية كل شهر" %}</a></div><div class="wk-card-body">
+    {% if membership.can_manage %}<a href="{% url 'companies:autopilot' %}" class="small">{% translate "إعادة نشر تلقائية كل شهر" %}</a>{% endif %}</div><div class="wk-card-body">
     {% for post, engagement in evergreen %}
     <div class="d-flex align-items-center gap-3 py-2 {% if not forloop.last %}border-bottom{% endif %}">
         <div class="flex-grow-1 overflow-hidden"><a href="{% url 'content:post_edit' post.pk %}" class="fw-semibold text-truncate d-block">{{ post.title }}</a>

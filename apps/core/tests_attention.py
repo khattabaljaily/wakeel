@@ -182,3 +182,13 @@ class PriceOnLightButtons(TestCase):
                 if re.search(r'\bbtn-(soft|light|outline-\w+)\b', element) and re.search(r'badge[^"]*\bbg-white\b', element):
                     bad.append(str(path.relative_to(settings.BASE_DIR)))
         self.assertEqual(bad, [])
+
+
+class PriceSeparator(TestCase):
+    """KT-18 (2026-12-22): «·» inside the left-to-right price span showed after the price in Arabic. It belongs before it."""
+
+    def test_separator_is_outside_the_price_span(self):
+        import re
+        bad = [str(p.relative_to(settings.BASE_DIR)) for p in settings.BASE_DIR.joinpath('templates').rglob('*.html')
+               if re.search(r'<span dir="ltr"[^>]*>\s*·', p.read_text(encoding='utf-8'))]
+        self.assertEqual(bad, [])

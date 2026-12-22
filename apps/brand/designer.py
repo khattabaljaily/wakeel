@@ -64,13 +64,19 @@ Before the HTML write exactly one line: DIRECTION: logo|geometry|minimal|colour 
 
 Reply with one ```html block holding only <style> and the sections asked for, in the order asked, each exactly:
 <section class="piece" data-piece="NAME" dir="rtl|ltr">...</section>
-Sizes: card-front and card-back 90mm x 50mm, letterhead 210mm x 297mm (the letter is printed over it: the header AND every decoration of it stay within the top 55mm, the
-footer AND every decoration of it within the bottom 55mm; between them nothing, except a thin accent inside the outer 12mm of a
+Sizes: card-front and card-back 90mm x 50mm, letterhead 210mm x 297mm (the letter is printed over it: the header AND every decoration of it stay within the top 40mm, the
+footer AND every decoration of it within the bottom 28mm; between them nothing, except a thin accent inside the outer 12mm of a
 side; no date, reference or subject lines, the letter prints its own), envelope 220mm x 110mm,
 invoice 210mm x 297mm, receipt 210mm x 148mm, jacket-front and jacket-back (a file folder's covers) 210mm x 297mm.
+Use the whole sheet. On a letterhead and an invoice the logo and the text start 8 to 12mm from the top edge, the side margins are
+10 to 14mm, and the last line of the footer ends 7 to 10mm from the bottom edge. A receipt and an envelope keep 8 to 12mm on every
+side, a file folder's covers 10 to 14mm, a card 5 to 6mm. The space belongs to the middle, never to the borders: a header or footer
+floating far inside the page, with empty paper outside it, is a mistake.
+On an invoice and a receipt the fields come first: decoration takes at most 25mm of the width and never squeezes them.
 social-cover 820px x 312px (a page's cover; the middle stays visible on phones), social-avatar 540px x 540px (cut to a
 circle: keep the mark well inside), social-post 540px x 540px and social-story 540px x 960px (reusable post designs; where a
-headline goes write the placeholder عنوان المنشور هنا, or Your headline here in a left-to-right language). Screen pieces use px.
+headline goes write the placeholder عنوان المنشور هنا, or Your headline here in a left-to-right language). Screen pieces use px, and no text on them
+is smaller than 16px.
 signature 600px x 220px, an e-mail signature that mail programs must keep: inside its section use ONLY table, tr, td, div,
 span, a, br and img, every style inline in a style attribute, no classes, SVG, positioning, flex or background images;
 font-family Tahoma, Arial; the logo is <img src="{{logo}}" width="..."> only, never the white one.
@@ -89,7 +95,8 @@ exactly one blank written {{name}}, the name in the document language, short and
 Blanks are printed empty when unused, so give each place its own height and width and never sample items, amounts or dates.
 Leave room for long values (text may wrap). An envelope is such a form too, with blanks for who receives it
 ({{المستلم}}, {{عنوان المستلم}}), and so is a file jacket ({{رقم الملف}}, {{العميل}}, {{الموضوع}}, {{التاريخ}}). A file jacket has labelled lines for the file's number, client, subject and date.
-The size and overflow:hidden of .piece are already set. Position everything in mm, mm-based font sizes, no smaller than 2.2mm.
+The size and overflow:hidden of .piece are already set. Position everything in mm, mm-based font sizes, no smaller than 2.5mm (2.2mm on a
+card, 3.5mm on a file folder's covers).
 The logo is <img src="{{logo}}"> (transparent background) or <img src="{{logo_white}}"> (all white, for dark grounds); every piece
 shows the logo at least once. Never redraw, stretch, recolour or box the logo. In right-to-left pieces the symbol stands to the
 right of the company name.
@@ -210,6 +217,25 @@ _CHECK_JS = """() => { const out = [];
   while (w.nextNode()) { const t = w.currentNode, s = t.textContent.trim(); if (!s || t.parentElement.closest('style')) continue;
    const range = document.createRange(); range.selectNodeContents(t);
    for (const b of range.getClientRects()) if (b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 3 || b.bottom > r.bottom + 3) { out.push(n + ': text cut at the edge: ' + s.slice(0, 40)); break; }
+  }
+  const nodes = [], walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { const t = walk.currentNode; if (t.textContent.trim() && !t.parentElement.closest('style')) nodes.push(t); }
+  const mm = 25.4 / 96, least = n.startsWith('jacket') ? 3.5 : n.startsWith('social') ? 16 * mm : n.startsWith('card') ? 2.2 : /^(letterhead|envelope|invoice|receipt)/.test(n) ? 2.5 : 0;
+  const small = nodes.filter(t => parseFloat(getComputedStyle(t.parentElement).fontSize) * mm < least - 0.05);
+  if (small.length) out.push(`${n}: ${small.length} texts are too small to read (such as "${small[0].textContent.trim().slice(0, 30)}"); the smallest size here is ${n.startsWith('social') ? '16px' : least + 'mm'}`);
+  // how far the content stands from the edges: [most at the top, most at the side the reading starts, most at the bottom, the margins wanted]
+  const LIMITS = { letterhead: [14, 16, 12, '8 to 12'], invoice: [14, 16, 12, '8 to 12'], receipt: [13, 14, 0, '8 to 12'], envelope: [13, 13, 13, '8 to 12'],
+                   'jacket-front': [16, 16, 0, '10 to 14'], 'jacket-back': [16, 16, 0, '10 to 14'] }[n];
+  const boxes = imgs.map(i => i.getBoundingClientRect()).filter(b => b.width > 8);
+  for (const t of nodes) { const range = document.createRange(); range.selectNodeContents(t); boxes.push(...[...range.getClientRects()].filter(b => b.width > 1)); }
+  if (LIMITS && boxes.length) {
+   const left = (Math.min(...boxes.map(b => b.left)) - r.left) * mm, right = (r.right - Math.max(...boxes.map(b => b.right))) * mm, rtl = getComputedStyle(p).direction === 'rtl';
+   const found = [['top', (Math.min(...boxes.map(b => b.top)) - r.top) * mm, LIMITS[0]], [rtl ? 'right' : 'left', rtl ? right : left, LIMITS[1]],
+                  ['bottom', (r.bottom - Math.max(...boxes.map(b => b.bottom))) * mm, LIMITS[2]]];
+   for (const [side, d, most] of found) {
+    if (most && d > most) out.push(`${n}: the content stands ${d.toFixed(0)}mm from the ${side} edge and empty paper is wasted there; bring it to ${LIMITS[3]}mm`);
+    else if (d < 4) out.push(`${n}: the content is only ${Math.max(0, d).toFixed(1)}mm from the ${side} edge, where printers cut; keep ${LIMITS[3]}mm`); }
+   if ((n === 'invoice' || n === 'receipt') && (rtl ? left : right) > 45) out.push(`${n}: ${(rtl ? left : right).toFixed(0)}mm of the width hold no field; make the decoration narrower and give the fields the room`);
   } }
  return out; }"""
 
@@ -220,10 +246,10 @@ def writing_area_problems(png):
     with Image.open(io.BytesIO(png)) as im:
         top, bottom = safearea._margins(im)
     out = []
-    if top > 68:
-        out.append(f'letterhead: the header or its decoration reaches {top - 9}mm down; keep all of it within the top 55mm')
-    if bottom > 69:
-        out.append(f'letterhead: the footer or its decoration reaches {bottom - 10}mm up; keep all of it within the bottom 55mm')
+    if top > 9 + 44:
+        out.append(f'letterhead: the header or its decoration reaches {top - 9}mm down; keep all of it within the top 40mm')
+    if bottom > 10 + 32:
+        out.append(f'letterhead: the footer or its decoration reaches {bottom - 10}mm up; keep all of it within the bottom 28mm')
     return out
 
 
@@ -259,7 +285,7 @@ def facts_of(company, person=None):
     person = person or {}
     facts = {'language': language, 'name': company.name_for(language) or company.name, 'registered_name': company.name,
              'phone': person.get('phone') or company.phone, 'email': person.get('email') or company.official_email or company.email,
-             'website': company.website, 'address': company.address_for(language), 'currency': company.currency, 'cr_number': company.cr_number,
+             'website': re.sub(r'^https?://(www\.)?|/+$', '', company.website or ''), 'address': company.address_for(language), 'currency': company.currency, 'cr_number': company.cr_number,
              'tax_number': company.tax_number,
              'person_name': person.get('name') or ('الاسم الكامل' if language == 'ar' else 'Full name'),
              'job_title': person.get('title') or ('المسمى الوظيفي' if language == 'ar' else 'Job title')}
@@ -380,6 +406,13 @@ def design(chat, facts, logo_bytes, cap, names=tuple(PIECES), family='', rounds=
     if previous:
         brief += ('\n\nThis is the client\'s current design. Make the changes they wish for, and keep everything else as it is:\n'
                   + previous)
+        try:                                        # a design made before a rule existed: its measured faults are fixed on the way
+            shots, _texts, faults = renderer(assemble(previous, logo, white))
+            faults = faults + (writing_area_problems(shots['letterhead']) if 'letterhead' in shots else [])
+        except Exception:
+            faults = []
+        if faults:
+            brief += '\n\nFix these measured faults of it too:\n' + '\n'.join(faults)
     if family:
         brief += '\n\nPieces already made for this client. Keep exactly their identity (signature element, colours, type):\n' + family
     content = [_image_block(logo), {'type': 'text', 'text': 'The logo is above (shown on white).\n' + brief}]

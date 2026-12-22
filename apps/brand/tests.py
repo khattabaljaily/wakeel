@@ -1041,3 +1041,28 @@ class LearningTests(TestCase):
         new = BrandAsset.all_companies.create(company=mine, element='envelope', tier='standard')
         with company_context(mine):
             self.assertEqual(service.taste_of(new), ['calm colours'])
+
+
+class SheetUseTests(SimpleTestCase):
+    """2026-12-22 (owner's photo): the header and footer floated far inside the page, with empty paper outside them. The render
+    measures how far the content stands from the edges, and the designer is told."""
+
+    def problems(self, name, css, text='نص', size='4mm'):
+        body = (f'<style>.c{{position:absolute;font-size:{size};line-height:1;{css}}}</style><section class="piece" data-piece="{name}" dir="rtl">'
+                f'<img src="{{{{logo}}}}" style="position:absolute;top:10mm;right:12mm;width:20mm"><div class="c">{text}</div></section>')
+        logo, white = designer.prepare_logo(png('blue'))
+        return designer.render(designer.assemble(body, logo, white))[2]
+
+    def test_a_footer_far_from_the_edge_is_named_and_a_good_one_is_not(self):
+        self.assertTrue(any('from the bottom edge and empty paper' in p for p in self.problems('letterhead', 'bottom:33mm;right:12mm')))
+        self.assertEqual(self.problems('letterhead', 'bottom:8mm;right:12mm'), [])
+
+    def test_tiny_text_and_squeezed_fields_are_named(self):
+        self.assertTrue(any('too small to read' in p for p in self.problems('letterhead', 'bottom:8mm;right:12mm', size='2mm')))
+        self.assertTrue(any('hold no field' in p for p in self.problems('receipt', 'bottom:10mm;right:12mm')))
+
+    def test_the_web_address_is_printed_without_its_scheme(self):
+        from types import SimpleNamespace
+        company = SimpleNamespace(main_language='ar', name_for=lambda l: 'x', name='x', phone='', official_email='', email='', website='https://www.example.com/',
+                                  address_for=lambda l: '', currency='', cr_number='', tax_number='')
+        self.assertEqual(designer.facts_of(company)['website'], 'example.com')

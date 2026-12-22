@@ -343,7 +343,7 @@ class TallFooterTests(SimpleTestCase):
         self.page(106).save(out, 'PNG')
         self.assertIn('footer', designer.writing_area_problems(out.getvalue())[0])
         out = io.BytesIO()
-        self.page(50).save(out, 'PNG')
+        self.page(26).save(out, 'PNG')
         self.assertEqual(designer.writing_area_problems(out.getvalue()), [])
 
 

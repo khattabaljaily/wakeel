@@ -33,7 +33,9 @@ SYSTEM = (
     'left-to-right correctly (direction and text-anchor). Make it clean, modern and print-ready. ' + client.UNTRUSTED_NOTE)
 LETTERHEAD_BRIEF = (
     'Design an A4 letterhead as a full-page SVG, viewBox="0 0 794 1123": a refined header with the company name and contact '
-    'details, a slim footer with the address and registration numbers, and a completely empty white body between them. Leave a clear '
+    'details, a slim footer with the address and registration numbers, and a completely empty white body between them. Use the whole '
+    'sheet: the header starts 30 to 45 units from the top edge and ends above 150, the side margins are 38 to 53 units, and the last '
+    'line of the footer ends 27 to 38 units from the bottom edge, never floating far inside the page. Leave a clear '
     'empty box of 160x70 at the top start corner for the logo and do not draw any logo yourself.')
 
 
